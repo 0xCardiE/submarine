@@ -1,3 +1,4 @@
+import {deckSmoke} from './deck'
 import {clearance,remember as rememberTrack,strand,refloat,restoreStranding} from './shoals'
 import {inspectFleet} from './fleet'
 import {orderPad,repeatPress,drawOrder} from './orders'
@@ -377,7 +378,7 @@ function station(name){
  dive(0);toast('Surfacing · '+(name==='deck'?'deck':'bridge')+' opens at 0 m');p.board=name;return
  }
  held=0;turnHold=null
- if(stationName==='deck'&&name!=='deck'&&deckLook){Object.assign(p,deckLook);deckLook=null}
+ if(stationName==='deck'&&name!=='deck'&&deckLook){p.mountLook=p.bearing;Object.assign(p,deckLook);deckLook=null}
  if(name==='deck'&&stationName!=='deck'){deckLook={bearing:p.bearing,tilt:p.tilt};magnify(1);p.tilt=-.075}
  if(name==='view'&&stationName!=='view')priorView=stationName
  $('turnText').textContent=name==='bridge'?'Look':'Scope'
@@ -681,7 +682,7 @@ function action(gun=false){
  if(!gun&&p.depth>12){dive(8);return}
  if(gun&&p.time<p.gunReady)return
  if(!gun&&p.runs.filter(r=>!r.gun).length>=4)return toast('Four wakes still running')
- if(gun?!p.rounds:!p.torps)return toast('Out of stores · Chart → Base')
+ if(gun?!p.rounds:!p.torps)return toast('Out of stores · Select a port')
  if(!gun&&p.flood[4]>=10)return toast('Stores flooded · check Damage')
  const doors=loaded()
  if(!gun&&!doors.length)return toast('Reloading')
@@ -708,12 +709,30 @@ function resolve(shot,{x,z,ship:s,reason}){
  p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({x:s.x,z:s.z,time:p.time});record(identity(s)+' sinking'+(home()?' · return available':''))
  }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
 }
-function effects(){
+function effects(muzzle){
  if(p.depth>12&&stationName!=='view')return
  if(stationName==='view'&&(p.depth>0||stern))return
  let horizon=h*(.553+(p.tilt||0)-heave(t,weather.storm))
  const q=p.runs.find(r=>r.gun)
- if(q&&stationName!=='view'){
+ if(muzzle&&muzzle.age<1.8){
+ const dir=q?delta(az(p,q.to)-p.bearing)*rad:0
+ const dx=Math.tan(clamp(dir,-1,1))*w/spread
+ deckSmoke(c,muzzle.x+dx,muzzle.y,muzzle.age,Math.min(w/810,h/460))
+ if(q&&Math.abs(dir)<1){
+ const u=Math.min(fraction(q,p.time),muzzle.age*1.7)
+ const point=k=>{
+ const f=1-(1-k)**3
+ return [muzzle.x+dx+(w/2-muzzle.x)*f,muzzle.y+(horizon-muzzle.y)*f-h*(.072+.18*(q.arc??30)/100)*Math.sin(Math.PI*k)]
+ }
+ c.save();c.globalCompositeOperation='lighter';c.shadowColor='#ff8824';c.shadowBlur=10
+ for(let j=16;j>=0;j--){
+ const [x,y]=point(Math.max(0,u-j*.003))
+ c.globalAlpha=1-j/17
+ ring(x,y,(6-4.25*u)*(1-j/24),j?'#ff8d35':'#fffad1',true)
+ }
+ c.restore()
+ }
+ }else if(q&&stationName!=='view'){
  const u=fraction(q,p.time),angle=delta(az(p,q.to)-p.bearing)*rad
  if(Math.abs(angle)<1){
  const x=w/2+Math.tan(angle)*w/spread,y=horizon+(1-u)*h*.29-h*(.09+.38*((q.arc??30)/100))*Math.sin(Math.PI*u)
@@ -1124,10 +1143,10 @@ function frame(now){
  if(stationName==='deck')spread=Math.max(1.05,w/h*.49)
  if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
  if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
- render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern)
+ const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom)
  c.save()
  if(stationName==='scope'){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
- effects()
+ effects(muzzle)
  strikeEffect()
  if(stationName==='scope')paintScope()
  if(stationName==='deck'){

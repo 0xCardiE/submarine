@@ -109,7 +109,13 @@ export function soundEvent(kind,d=0){
  layer(b?1700:640,.54,a*2.35,.002,.37)
  layer(104,.9,6*a,.007,1.65);layer(54,1.4,8*a,.042,3.6)
  for(let i=0;i<5;i++)layer(110+i*65,.65,1.45*a,.03,1.65,.1+i*.089,(i%2?.53:-.53))
- if(b){layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54);return}
+ if(b){
+ // A short crack, the deck vibrating, then a soft rolling echo.
+ layer(3500,.8,.82,.001,.12)
+ layer(73,1.6,3.8,.008,.53,.018)
+ layer(315,1.1,.94,.045,1.05,.26,-.46)
+ layer(188,1.3,1.18,.065,1.43,.47,.54)
+ layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54);return}
  }
  if(kind==='dud'){layer(240,9,1.8*a,.007,.73);layer(900,.8,.58*a,.03,.35);return}
  if(kind==='launch'){

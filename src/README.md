@@ -76,3 +76,7 @@ Run `node fleet.cjs` to check the gallery, mission start, exposure state and ret
 ### Exterior checks
 
 Run `node screws.cjs` to test the full swept radius of both rotors against the hull. With the built game served on port 3000, run `node exterior.cjs` for the waterline, damage, mobile layout, and travel at 13 and 14 kt. The test compares positions with elapsed game time and checks both stationary and moving lookout reports.
+
+### Scope motion and deck animation
+
+With the game on port 3000, run `node sea-motion.cjs` to sample consecutive sea frames at 8 m and 9 kt across all three zoom settings. The test checks temporal contrast in a water-only crop. Run `node deck-view.cjs` for the rotating mount, shot animation and portrait layout. Set `CAPTURE` to a temporary path prefix to save the frames.

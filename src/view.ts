@@ -1,3 +1,4 @@
+import {deckModel} from './deck'
 import {land} from './world'
 import {vessel} from './vessel'
 import {sinkTime} from './encounter'
@@ -9,13 +10,13 @@ export const rad=Math.PI/180
 const shader=`
 uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
 uniform sampler2D tex,mirror;
-uniform float mist,immersion;
+uniform float mist,immersion,optics;
 uniform vec4 courses[4],wakes[4];
 uniform vec4 boat;
 
 
 uniform vec3 splash;
-uniform vec2 travel,worldEye;
+uniform vec2 worldEye;
 varying vec2 v;
 float n(vec2 p){return texture2D(tex,p/256.).r;}
 float f(vec2 p){return n(p)*.49+n(p*2.08)*.26+n(p*4.3)*.14+n(p*8.6)*.07+n(p*17.4)*.04;}
@@ -51,8 +52,8 @@ void main(){
  float z=eye/max(-h,.0003);
  // Superimposed deep-water swells of different wavelengths.
  vec2 direction=vec2(sin(a),cos(a));
- vec2 sea=direction*z+travel;
- vec2 seaPoint=worldEye+direction*z;
+ vec2 sea=direction*z+worldEye;
+ vec2 seaPoint=sea;
  float longA=dot(seaPoint,vec2(.034,.021))-t*.83;
  float longB=dot(seaPoint,vec2(.017,-.057))-t*1.01;
  float longC=dot(seaPoint,vec2(.09,.016))-t*1.39;
@@ -61,10 +62,20 @@ void main(){
  float swell3=dot(sea,vec2(.26,-.04))-t*1.6;
  float lift=(.03+.16*storm)*(sin(swell1)+.46*sin(swell2)+1.4*sin(swell3));
  z*=1.-lift/eye*(1.-smoothstep(24.,85.,z));
- float crest=sin(z*.69-t*1.9+sin(a*14.+z*.23)*.9)+.55*sin(z*1.63+t*2.52+a*9.);
+ // Keep wave phases in chart coordinates at every magnification.
+ float crest=sin(dot(sea,vec2(.38,.57))-t*1.9+sin(swell3)*.9)+.55*sin(dot(sea,vec2(-1.22,.96))+t*2.52);
+ // Favour coherent wave faces over unresolved ripples in the distance.
+ float resolve=optics*(1.-smoothstep(80.,290.,z));
+ vec2 patchUV=sea*.31+vec2(.04,-.07)*t;
+ float chop=n(patchUV)+.44*n(patchUV*2.45);
+ float roll=dot(sea,vec2(.36,.76))-2.62*t+1.23*sin(dot(sea,vec2(.37,-.084))+.45*t)+chop*1.14;
+ float crossSea=dot(sea,vec2(-.66,.35))+.91*t+.8*sin(swell3);
+ float face=sin(roll)+.45*sin(crossSea)+.5*(chop-.7);
+ float breaking=smoothstep(.72,1.42,face);
+
  z*=1.+.054*storm*crest*(1.-smoothstep(12.,65.,z));
  vec2 dir=vec2(sin(a),cos(a));
- vec2 pp=dir*z+travel;
+ vec2 pp=dir*z+worldEye;
  float far=exp(h*12.);
  float calm=1.-smoothstep(45.,350.,z);
  float detail=1.-smoothstep(12.,125.,z);
@@ -80,7 +91,9 @@ void main(){
  slope*=.23+.72*detail;
  slope+=(vec2(n(pp*.12+t*.12),n(pp*.21-t*.18))-.5)*.17;
  slope+=(.11+.69*storm)*(vec2(.034,.021)*cos(longA)+.56*vec2(.017,-.057)*cos(longB)-.27*vec2(.09,.016)*sin(longC))*(1.-smoothstep(180.,850.,z));
- slope+=storm*vec2(.085*sin(z*.98+t),.125*crest)*calm;
+ slope*=1.-.24*resolve;
+ slope+=resolve*(.114+.07*storm)*(vec2(.36,.76)*cos(roll)+vec2(-.34,.19)*cos(crossSea));
+ slope+=storm*vec2(.085*sin(swell2),.125*crest)*calm;
  slope+=calm*(.055+.12*storm)*(vec2(.51,.21)*cos(swell1)+vec2(-.11,.48)*cos(swell2)+vec2(.37,-.07)*cos(swell3));
  vec3 N=normalize(vec3(slope.x,1.,slope.y));
  vec3 refl=reflect(normalize(vec3(dir.x,h,dir.y)),N);
@@ -99,6 +112,14 @@ void main(){
  float comb=sin(dot(seaPoint,vec2(.34,.21))-t*.74+1.6*n(seaPoint*.28));
  float flecks=smoothstep(.72,.93,n(seaPoint*.66+vec2(.23*t,.12*t))+.17*(yy2-.5));
  c=mix(c,vec3(.76,.87,.91),.69*flecks*smoothstep(.65,.97,comb)*(1.-smoothstep(26.,135.,z)));
+ // Broken foam and glints ride the moving ridge, fading before the horizon.
+ float lace=n(sea*vec2(2.6,.93)+vec2(.05,-.09)*t);
+ float spindrift=f(sea*vec2(4.6,2.7)+vec2(.22,-.4)*t);
+ float whitecap=smoothstep(.71,.95,spindrift+.33*chop)*smoothstep(.2,.82,face);
+ c=mix(c,vec3(.76,.87,.91),resolve*.81*whitecap);
+ float cap=breaking*smoothstep(.49,.85,.67*lace+.29*chop+.14*yy);
+ c*=1.+resolve*(.16*face-.05);
+ c=mix(c,vec3(.75,.875,.91),resolve*(.07*breaking+.88*cap));
  float foam=smoothstep(1.02,1.52,crest+.43*(yy2-.5))*smoothstep(.38,.96,storm)*calm;
  c=mix(c,vec3(.7,.82,.84),foam*.75);
  c=mix(c*.28+vec3(.005,.028,.052)+vec3(.18,.29,.45)*gold*br,c,day);
@@ -257,8 +278,8 @@ export function createView(canvas,height){
  for(let tx of [noise]){tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.magFilter=tx.minFilter=T.LinearFilter;tx.needsUpdate=true}
  const mirror=new T.WebGLRenderTarget(640,320)
  const towns=portsView(scene)
- let u:any={worldEye:{value:new T.Vector2()},boat:{value:new T.Vector4()},courses:{value:Array.from({length:4},()=>new T.Vector4())},wakes:{value:Array.from({length:4},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise},travel:{value:new T.Vector2()}}
- for(let name of 'immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
+ let u:any={worldEye:{value:new T.Vector2()},boat:{value:new T.Vector4()},courses:{value:Array.from({length:4},()=>new T.Vector4())},wakes:{value:Array.from({length:4},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
+ for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
  sky.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:shader,depthTest:false,depthWrite:false})))
  const sun=new T.DirectionalLight(0xffcc89,3.2);sun.position.set(-5,3,-2)
  const ambient=new T.HemisphereLight(0xfff4e3,0x8db4d8,1.32)
@@ -332,6 +353,8 @@ export function createView(canvas,height){
  }))
  spray.frustumCulled=false;scene.add(spray)
  const own=vessel();scene.add(own.group)
+ const mount=deckModel();own.group.add(mount.base)
+ let lastBoat,shotAt=-1,burst=10,previous=0,lastLook=null,sway=0
  const pool=new Map()
  function getActor(s){
  let key=s.i+':'+s.type
@@ -359,15 +382,26 @@ export function createView(canvas,height){
  }
  return pool.get(key)
  }
- return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView)=>{
+ return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1)=>{
  const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=outside&&(rear||p.depth>10.55)
  const waterline=outside&&!below?T.MathUtils.smoothstep(p.depth,2,7):0
+ const fired=p.gunReady-3.6
+ if(lastBoat!==p){lastBoat=p;shotAt=-1;burst=10;lastLook=null}
+ const elapsed=Math.max(0,t-previous)
+ // Let the camera lean into a turn, then settle behind the rotating prop.
+ const turn=deck&&lastLook!==null?Math.sin((p.bearing-lastLook)*rad):0
+ sway=deck?T.MathUtils.clamp(sway*Math.exp(-elapsed*7)+turn*3.1,-.38,.38):0
+ lastLook=deck?p.bearing:null
+ if(fired>=0&&shotAt!==fired&&p.time-fired<.6){shotAt=fired;burst=.038}
+ else burst+=elapsed
+ previous=t
+ const age=Math.min(10,burst),recoil=Math.exp(-age*7)
  const yaw=p.heading*rad,a=outside?yaw+orbit:p.bearing*rad
  // Pull back from the screws as the stern camera moves around the hull.
  const close=rear?Math.max(0,Math.cos(orbit))**2:0
  const radiusBoat=rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),13,waterline)
- const east=outside?-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):bridge?(deck?15:4.16)*Math.sin(yaw):0
- const north=outside?-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):bridge?(deck?15:4.16)*Math.cos(yaw):0
+ const east=outside?-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-3.92*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
+ const north=outside?-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-3.92*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
  surface.position.set(ox-p.x,0,p.z-oz);surface.visible=p.depth<=12
@@ -400,8 +434,8 @@ export function createView(canvas,height){
  dots.needsUpdate=true;particles.setDrawRange(0,total)
  }
  u.worldEye.value.set(p.x+east,p.z+north)
- u.travel.value.copy(u.worldEye.value)
  u.immersion.value=p.depth
+ u.optics.value=scope?Math.log2(zoom)*.5:0
  const {phase,day,sunHeight,storm,flash}=weather
  u.mist.value=weather.fog
  towns(p,t,day,below)
@@ -411,10 +445,16 @@ export function createView(canvas,height){
  const wave=(.072+storm*.33)*Math.sin(t*1.23)
  const lift=outside?radiusBoat*rise*h/w*spread:0
  let eye=rear?lift-3.02:outside?lift+1:bridge?(deck?3.5:6.58)+wave:1.65+Math.max(0,1-p.depth/8)*4
+ if(deck){
+ eye=4.18+wave+.09*recoil
+ bob+=.025+recoil*(.058+.016*Math.cos(age*56))
+ }
  if(outside){
  bob=T.MathUtils.lerp(rise-.045,.095,waterline)
  eye=T.MathUtils.lerp(eye,1.15+rise*2.2,waterline)
  }
+ mount.base.visible=p.depth<1.6
+ mount.pose(yaw-(deck?p.bearing:p.mountLook??p.heading)*rad,p.arc??30,age)
  own.group.visible=outside||bridge
  if(own.group.visible){
  own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed,p.depth,p.hull)
@@ -481,5 +521,9 @@ export function createView(canvas,height){
  if(scope){renderer.setScissor(Math.floor(canvas.width/2-radius),Math.floor(canvas.height/2-radius),radius*2,radius*2);renderer.setScissorTest(true)}
  renderer.setClearColor(0,1);renderer.clear();renderer.render(sky,fixed);renderer.render(scene,cam)
  if(scope)renderer.setScissorTest(false)
+ if(deck){
+ const pos=mount.tip.getWorldPosition(new T.Vector3()).project(cam)
+ return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age}
+ }
  }
 }

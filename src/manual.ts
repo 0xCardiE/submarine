@@ -81,7 +81,7 @@ Use Sound to record a report. A ring shows where each vessel was at the time of 
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
 |
-<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. Drag horizontally to turn the view and vertically to move the arcade marker. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range displays the current distance. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
+<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range displays the current distance. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
 |
 A supply stop restores all stores. Tap the gold diamond on the chart to return to the base or call at a port.`],
 ['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the crew assignment. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
