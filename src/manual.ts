@@ -1,5 +1,5 @@
 export const book=[
-['First command','Your first ten minutes',`Select <strong>New career</strong>, choose your boat and starting area, then read the sailing orders. You begin on the surface in June 1940. Select <strong>Cast off</strong> to follow the plotted route or <strong>Review chart</strong> to take the controls yourself.
+['First command','Your first ten minutes',`Select <strong>New career</strong>, choose your boat and starting area, then read the sailing orders. You begin submerged in June 1940. Your starting depth varies with the harbour. Select <strong>Cast off</strong> to follow the plotted route or <strong>Review chart</strong> to take the controls yourself.
 |
 Your first assignment is a survey. The marker on the chart shows the destination. When the crew completes the survey, select <strong>Return</strong> on the chart. Choose your shore leave after docking.
 |
@@ -34,7 +34,7 @@ Surface running spends fuel, and the generator charges the battery. Below the su
 Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets give orders to the ballast crew. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
 |
 A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
-['The watch','Ships and sea traffic',`The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen or select <strong>Ships</strong> in the scope to rotate the four ship models. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
 |
 Ships cruise between changes of course, turn around headlands and can scatter when alarmed. The log records changes of state. Regular services continue across the gulf when you leave the area.
 |
@@ -90,7 +90,7 @@ The four door controls change which compartments exchange water. Select a room t
 |
 Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the keypad. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
 |
-When an alarm spreads, the group can split up and the escort can leave formation. An incoming warning names the escort. An orange trail crosses the view or chart before impact. A red flash and a hull report show the damage. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. Practice run has no pursuit.`],
+When an alarm spreads, the group can split up and the escort can leave formation. An incoming warning names the escort. An orange trail crosses the view or chart before impact. A red flash and a hull report show the damage. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. The patrol panel shows Hidden, Exposed, Spotted or Pursuit. Practice run has no pursuit.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Chart → Base orders the direct return passage. You can cancel en route. Check the chart for intervening land and steer around it if necessary.
 |
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.

@@ -51,8 +51,8 @@ Use node stations.cjs to exercise all stations including a drill and chart visit
 
 - crew.ts manages personnel, recovery, damage and motion.
 - traffic.ts uses lanes.json for regular sailings and local routes. harbour.ts renders stylized settlements and beacons near ports.
-- voices.json contains short synthetic responses rendered offline using FFmpeg with Flite. No network speech service is used.
-- The data files are included. Optional regeneration uses bash paths.sh after building, and python3 voices.py with an FFmpeg build that includes Flite.
+- voices.json contains 21 offline Kokoro clips. The game plays the bundled audio with Web Audio.
+- The data files are included. Optional route regeneration uses bash paths.sh after building. To render the voice lines again, install kokoro-onnx==0.6.1 and FFmpeg, download kokoro-v1.0.onnx and voices-v1.0.bin from the [v1.0 model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) outside the repository and run `python3 voices.py /path/to/models`. The voice is am_michael at speed 1.0.
 - node watch.cjs checks career orders, a round trip, leave, handover, damage and save recovery. node routes.cjs checks manual length and saved chart legs.
 - Keep a backup of earlier saves. Importing a third-edition patrol initializes crew and schedules and can reposition its traffic.
 
@@ -64,3 +64,11 @@ Tap a reading to set a precise order. orders.ts provides the numeric keypad, hel
 Actions use fictional geometry and compressed time. No timing meter, distance selector or selected contact is required. Multiple wakes can travel independently. A convoy can split up and rejoin its original route. Its escort can leave the route to pursue the player. A sinking vessel stays visible for up to 70 game seconds. Training retains stationary practice ships.
 
 Run node events.cjs to exercise collisions, misses, optional failures, escape and escort behavior in six areas. Run node services.cjs for regular traffic. Run node verify.cjs against the hosted build to exercise the navigation, cameras, open-water actions, saves and mobile layout. The three hull choices use different performance settings and share a stylized exterior.
+
+## Fleet and sound update
+
+Open **Ship gallery** from the main menu to rotate the original ship meshes. The gallery and patrol renderer share geometry from fleet.ts. The sea and moving waterline use a common swell pattern. Hull motion uses four samples and a smoothed bank during turns. This is a visual approximation of buoyancy. The two close camera modes still use the existing submarine model.
+
+Visual references include [SS Jeremiah O’Brien](https://commons.wikimedia.org/wiki/File:Jeremiah_O.Brien_2022-c.jpg), [Hat Creek](https://commons.wikimedia.org/wiki/File:Type_T2-SE-A1_tanker_Hat_Creek_underway_at_sea_on_16_August_1943.jpg), [HMCS Regina](https://commons.wikimedia.org/wiki/File:HMCS_Regina_K234_CT-252.jpg) and the [Three.js water masking discussion](https://discourse.threejs.org/t/parametric-boat-with-dynamic-water-masking/88150). No photos or marketplace meshes are embedded.
+
+Run `node fleet.cjs` to check the gallery, mission start, exposure state and return to submerged play. Practice remains a separate exercise. Existing saves preserve their current depth.

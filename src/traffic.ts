@@ -1,4 +1,4 @@
-import {stepGuard,vitality} from './encounter'
+import {stepGuard,vitality,alarm,recall} from './encounter'
 import {land,dist,az,clamp,delta,wrap,move} from './world'
 import lanes from './lanes.json'
 export const docks=lanes.docks
@@ -108,9 +108,6 @@ export function advanceTraffic(p,dt,record){
  if(stepGuard(s,p,dt))continue
  }
  if(s.line==null){s.line=lanes.groups[p.zone][s.i%4];s.progress=0}
- if(s.type!==3&&!s.docked&&s.flee<=p.time&&p.depth===0&&Math.hypot(s.x-p.x,s.z-p.z)<1250&&s.alarm!==true){
- s.flee=p.time+110;s.breakAt=p.time||.001;s.breakOrigin=s.course;s.alarm=true;record(identity(s)+' is breaking away')
- }
  s.progress+=s.pace*dt*(vitality(s)<.6?.74:1)
  if(breakAway(p,s,dt))continue
  locate(s,dt)
@@ -133,4 +130,26 @@ export function routesOnChart(c,X,Y){
  c.save();c.setLineDash([2,5]);c.strokeStyle='#9dcacb4f';c.lineWidth=1
  for(const r of routes.slice(0,lanes.services)){c.beginPath();for(let point of r.points)c.lineTo(X(point.x),Y(point.z));c.stroke()}
  c.restore()
+}
+
+// Fictional encounter states. Practice is isolated from live patrols.
+export function updateWatch(p,dt,record,speak){
+ if(p.mode==='training'||p.end)return false
+ if(p.depth>0){
+ if(p.exposed){
+ p.exposed=false
+ if(p.surfaceAlert){p.surfaceAlert=false;recall(p);speak('Back under cover.');record('Submerged · contact broken')}
+ }
+ return false
+ }
+ p.exposed=true
+ if(p.escort||p.time<(p.coolOff||0))return false
+ const visitor=p.ships.filter(s=>s.sunk===null&&!s.docked&&dist(p,s)<2400).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ if(!visitor)return false
+ alarm(p,visitor,record)
+ if(!p.escort)return false
+ p.surfaceAlert=true
+ speak('We have been spotted!')
+ record('Spotted · '+identity(p.ships[p.guard])+' responding')
+ return true
 }

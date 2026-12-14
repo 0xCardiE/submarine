@@ -1,6 +1,6 @@
 import clips from './voices.json'
 import {conditions} from './conditions'
-let ac,bus,motor,gain,rumble,water,rainBus,nextWave=0,nextRain=0
+let ambience,ac,bus,motor,gain,rumble,water,rainBus,nextWave=0,nextRain=0
 // Fresh, overlapping stereo breakers with independent swells, spray and rain.
 function wash(output,now,dur,cut,volume,pan,drizzle=false){
  const src=ac.createBufferSource(),buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate),d=buf.getChannelData(0)
@@ -22,6 +22,7 @@ export function startSound(){
  bus=ac.createGain();bus.gain.value=audible?.55:0;const limiter=ac.createDynamicsCompressor()
  limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=5
  bus.connect(limiter);limiter.connect(ac.destination)
+ ambience=ac.createGain();ambience.connect(bus)
  motor=ac.createBufferSource()
  const engine=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),arr=engine.getChannelData(0)
  let bass=0,rough=0
@@ -31,7 +32,7 @@ export function startSound(){
  rough=rough*.88+.12*(Math.random()*2-1);bass=bass*.991+rough*.009
  arr[i]=bass*3+weight*(rough*.42+.47*Math.sin(t*301.593)+.16*Math.sin(t*502.655))
  }
- motor.buffer=engine;motor.loop=true;gain=ac.createGain();gain.gain.value=0;motor.connect(gain);gain.connect(bus);motor.start()
+ motor.buffer=engine;motor.loop=true;gain=ac.createGain();gain.gain.value=0;motor.connect(gain);gain.connect(ambience);motor.start()
  room=ac.createConvolver()
  const ir=ac.createBuffer(2,ac.sampleRate*1.6,ac.sampleRate)
  for(let channel=0;channel<2;channel++){
@@ -43,7 +44,7 @@ export function startSound(){
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
  rumble=buf
  water=ac.createGain();rainBus=ac.createGain()
- water.connect(bus);rainBus.connect(bus)
+ water.connect(ambience);rainBus.connect(ambience)
 }
 export function mute(){startSound();audible=!audible;if(!audible)stopVoice();bus.gain.setTargetAtTime(audible?.55:0,ac.currentTime,.04)}
 export function mix(p,playing){
@@ -52,10 +53,23 @@ export function mix(p,playing){
  motor.playbackRate.setTargetAtTime((under?.68:.87)+throttle*.75+.014*Math.sin(now*3),now,.07)
  gain.gain.setTargetAtTime(playing?(.13+throttle*.53)*(under?.58:1):0,now,.08)
  const {rain,storm}=conditions(p)
- water.gain.setTargetAtTime(playing?(p.depth>12?.14:1)*(.73+.52*storm):0,now,.08)
- rainBus.gain.setTargetAtTime(playing&&p.depth<=12?rain*.62:0,now,.15)
+ water.gain.setTargetAtTime(playing?(under?p.depth>12?.11:.35:1)*(.73+.52*storm):0,now,.08)
+ rainBus.gain.setTargetAtTime(playing&&p.depth<=12?rain*(under?.13:.62):0,now,.15)
  if(!playing)return
  mechanical(p,now)
+ if(now>nextCreak){
+ const side=Math.random()-.5
+ const pitch=230+Math.random()*180
+ for(let j=0;j<6;j++)layer(pitch*(1-.027*j),24,.56,.035,.43,j*.075,side)
+ layer(102,6,.83,.08,.91,.2,side)
+ nextCreak=now+3+Math.random()*11
+ }
+ if(!under&&now>=nextSpray&&p.speed>1){
+ const side=Math.random()>.5?.82:-.82
+ wash(water,now,1.8+storm,2900,.05+.18*throttle,side)
+ layer(210,.85,.7,.13,1.35,0,side)
+ nextSpray=now+.9+Math.random()*1.7
+ }
  if(now>=nextWave){
  let length=2.7+Math.random()*3,pan=Math.random()*1.5-.75
  wash(water,now,length,240+Math.random()*380,.34+storm*.12,pan)
@@ -67,7 +81,7 @@ export function mix(p,playing){
  nextRain=now+1.5
  }
 }
-let room,nextField=0,nextFire=0
+let room,nextField=0,nextFire=0,nextCreak=0,nextSpray=0
 // From a fresh region of the noise bed, excite a resonant cavity with a short transient.
 function layer(hz,q,level,attack,decay,delay=0,pan=0){
  if(!ac||!audible)return
@@ -75,7 +89,7 @@ function layer(hz,q,level,attack,decay,delay=0,pan=0){
  src.buffer=rumble;src.loop=true;src.playbackRate.value=.945+Math.random()*.11
  filter.type='bandpass';filter.frequency.value=hz*(.96+.08*Math.random());filter.Q.value=q
  amp.gain.setValueAtTime(0,start);amp.gain.linearRampToValueAtTime(level,start+attack);amp.gain.exponentialRampToValueAtTime(.00001,start+attack+decay)
- lr.pan.value=pan;src.connect(filter);filter.connect(amp);amp.connect(lr);lr.connect(bus);lr.connect(room)
+ lr.pan.value=pan;src.connect(filter);filter.connect(amp);amp.connect(lr);lr.connect(ambience);lr.connect(room)
  src.start(start,Math.random()*3.8);src.stop(start+attack+decay+.01)
 }
 export function cue(from=490,to=320,dur=.17,loud=.17,noise=false){
@@ -115,9 +129,13 @@ export function voice(enabled?:boolean){
 }
 let active,revision=0
 const decoded=new Map<string,Promise<AudioBuffer>>()
-function stopVoice(){revision++;active?.stop();active=null;voiceTime=0}
+function stopVoice(){
+ revision++;active?.stop();active=null;voiceTime=0
+ if(ac)ambience.gain.setTargetAtTime(1,ac.currentTime,.12)
+}
 export async function reply(text){
- if(!ac||!audible||!voiceOn||!clips[text]||ac.currentTime<voiceTime)return
+ const urgent=['Incoming!','We have been spotted!','Damage reported!'].includes(text)
+ if(!ac||!audible||!voiceOn||!clips[text]||(!urgent&&ac.currentTime<voiceTime))return
  const id=++revision
  voiceTime=ac.currentTime+1.35
  try{
@@ -126,8 +144,11 @@ export async function reply(text){
  if(id!==revision)return
  active?.stop()
  const src=active=ac.createBufferSource(),g=ac.createGain()
- src.buffer=buf;g.gain.value=.83;src.connect(g);g.connect(bus)
- src.onended=()=>{g.disconnect();if(active===src)active=null}
+ voiceTime=ac.currentTime+buf.duration+.12
+ ambience.gain.setTargetAtTime(.42,ac.currentTime,.04)
+ src.buffer=buf;g.gain.value=.93;src.connect(g);g.connect(bus)
+ const send=ac.createGain();send.gain.value=.18;g.connect(send);send.connect(room)
+ src.onended=()=>{g.disconnect();send.disconnect();if(active===src){active=null;ambience.gain.setTargetAtTime(1,ac.currentTime,.22)}}
  src.start()
  }catch{decoded.delete(text)}
 }

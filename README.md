@@ -12,6 +12,12 @@ Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file i
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
+## Ship gallery
+
+Choose **Ship gallery** to rotate and zoom the four vessels. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.
+
+![Cargo steamer in the ship gallery](docs/fleet.jpg)
+
 ## Run locally
 
 From the repository root, serve the included eighth-edition build with Python.
