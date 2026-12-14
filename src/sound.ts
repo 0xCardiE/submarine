@@ -50,7 +50,7 @@ export function startSound(){
 export function mute(){startSound();audible=!audible;if(!audible)stopVoice();bus.gain.setTargetAtTime(audible?.55:0,ac.currentTime,.04)}
 export function mix(p,playing){
  if(!ac)return
- let now=ac.currentTime,under=p.depth>.1,throttle=p.speed/15
+ let now=ac.currentTime,under=p.depth>.1,throttle=Math.abs(p.speed)/15
  motor.playbackRate.setTargetAtTime((under?.68:.87)+throttle*.75+.014*Math.sin(now*3),now,.07)
  gain.gain.setTargetAtTime(playing?(.13+throttle*.53)*(under?.58:1):0,now,.08)
  const {rain,storm}=conditions(p)
@@ -65,7 +65,7 @@ export function mix(p,playing){
  layer(102,6,.83,.08,.91,.2,side)
  nextCreak=now+3+Math.random()*11
  }
- if(!under&&now>=nextSpray&&p.speed>1){
+ if(!under&&now>=nextSpray&&Math.abs(p.speed)>1){
  const side=Math.random()>.5?.82:-.82
  wash(water,now,1.8+storm,2900,.05+.18*throttle,side)
  layer(210,.85,.7,.13,1.35,0,side)

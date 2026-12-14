@@ -17,12 +17,12 @@ The scope shows the direction you are looking. Select <strong>Align</strong> to 
 |
 Tap any of the three large readings to open the compass, engine telegraph or depth gauge. Drag the needle, use arrow keys or type an order, then confirm. You can also tap the rim of a lower dial. Tap <strong>− / +</strong> for one degree, knot or metre at a time. Hold for larger changes.
 |
-Try a depth of 18 m in deep water. The arrow shows the direction of travel. When the boat levels at 18 m, the arrow disappears. <strong>Stations → Engine → Level off</strong> replaces the order with the nearest whole metre. The gauge limits depth according to the seabed and hull condition.
+The orange PD 8 mark shows periscope depth. Select Periscope on the depth dial and confirm to order 8 m. Try a depth of 18 m in deep water. The arrow shows the direction of travel. When the boat levels at 18 m, the arrow disappears. <strong>Stations → Engine → Level off</strong> replaces the order with the nearest whole metre. The gauge limits depth according to the seabed and hull condition.
 |
-<strong>Scope · 8 m</strong> returns you to the glass. The view goes underwater below twelve metres. <strong>Surface</strong> orders zero metres. Speed takes time to change too. Set zero knots to coast to a stop. A manual heading or speed change clears a plotted route.`],
+<strong>Scope · 8 m</strong> returns you to the glass. The view goes underwater below twelve metres. <strong>Surface</strong> orders zero metres. Speed takes time to change too. Set zero knots to coast to a stop. Choose Astern on the speed dial or decrease the order below zero to back up at up to 5 kt. The bow keeps its heading while the orange chart line shows sternward travel. To back east, point the bow west. A manual heading or speed change clears a plotted route.`],
 ['Navigation','Across the Adriatic',`Select <strong>Chart → All</strong> for the full gulf, including Venice, Trieste, the Dalmatian islands and the approaches to Otranto. Drag the paper to pan. Use the wheel to zoom around your boat and resume following it. The two scale buttons preserve a panned centre. <strong>Boat</strong> returns the chart to your position.
 |
-Tap open sea to set a waypoint. A dashed line joins the boat to it. The helm follows a straight course. Choose Route + to queue up to twelve more legs. Shift-click also queues a leg. A port must come last. Check every segment for land. Manual speed and heading orders cancel a waypoint.
+Tap open sea to set a waypoint. The helm plots around land and shoals at your ordered depth. The dashed line shows the current leg. Solid lines show the rest of the passage. Choose Route + to queue up to twelve more legs. Shift-click also queues a leg. A port must come last. If the helm cannot find a passage, try a shallower depth or choose another waypoint. Manual speed and heading orders cancel a waypoint.
 |
 A port dot represents the mapped town. Click near its label or dot to select a nearby water approach. At a port the boat can take on fresh stores. Watch the keel reading. Below 2 m of clearance the clock returns to normal speed. The hull can strike a shoal while the boat is still offshore. Speed increases impact damage. Select <strong>Refloat &amp; back off</strong> to surface and reverse along your track. The hull keeps taking damage until you break free. If it reaches zero, the patrol is lost.
 |
@@ -91,7 +91,7 @@ The four door controls change which compartments exchange water. Select a room t
 Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
 |
 When an alarm spreads, the group can split up and the escort can leave formation. An incoming warning names the escort. An orange trail crosses the view or chart before impact. A red flash and a hull report show the damage. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. The patrol panel shows Hidden, Exposed, Spotted or Pursuit. Practice run has no pursuit.`],
-['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Tapping the diamond orders the direct return passage. You can cancel en route. Check the chart for intervening land and steer around it if necessary.
+['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Tap the diamond to plot a return passage around the coast. Tap it again to cancel.
 |
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.
 |

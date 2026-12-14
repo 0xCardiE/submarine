@@ -1,4 +1,4 @@
-import {drawOrder} from './orders'
+import {drawOrder,periscopeMark} from './orders'
 const el=(s):any=>document.getElementById(s)
 const tau=2*Math.PI
 export const rooms=['Motors','Diesels','Control','Quarters','Stores']
@@ -12,20 +12,21 @@ export function dial(id,label,value,max,text,marks=8,target=null){
  ;['#ffe9a8','#795221','#d5a35b','#57391d','#d5ac60'].forEach((col,i)=>g.addColorStop(i/4,col))
  disk(149,'#060d10');disk(144,g);disk(133,'#26211c');disk(128,'#eedfbd');disk(123,'#dcd0b0')
  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#192124'
- const compass=max===360
+ const compass=max===360,min=id==='telegraph'?-5:0,span=max-min
  for(let j=0;j<=marks*5;j++){
  const angle=tau*(compass?j/(marks*5):-.357+j/(marks*5)*.714)
  c.save();c.rotate(angle);c.fillRect(-1.5,-122,3,j%5?7:15)
  if(!(j%5)&&(!compass||j<marks*5)){
  c.translate(0,-90);c.rotate(-angle);c.font='23px B'
- c.fillText(compass?['N','NE','E','SE','S','SW','W','NW'][j/5]:Math.round(j*max/(marks*5)),0,0)
+ c.fillText(compass?['N','NE','E','SE','S','SW','W','NW'][j/5]:Math.round(min+j*span/(marks*5)),0,0)
  }
  c.restore()
  }
  c.font='25px B';c.fillText(label,0,compass?38:68)
  c.font='bold 22px M';if(!compass)c.fillText(text,0,95)
- if(target!==null)drawOrder(c,tau*(compass?target/max:-.357+.714*target/max),true)
- c.rotate(tau*(compass?value/max:-.357+.714*value/max));c.fillStyle='#913021'
+ if(target!==null)drawOrder(c,tau*(compass?target/max:-.357+.714*(target-min)/span),true)
+ if(id==='depthDial')periscopeMark(c,tau*(-.357+.714*8/max),true)
+ c.rotate(tau*(compass?value/max:-.357+.714*(value-min)/span));c.fillStyle='#913021'
  c.beginPath();c.moveTo(0,-114);c.lineTo(7,22);c.lineTo(-7,22);c.fill()
  disk(12,'#141b20');disk(8,g);c.restore()
 }

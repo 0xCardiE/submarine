@@ -52,7 +52,7 @@ export function harbourRest(p){
 export function maneuver(p,b,dt,turn,speed,storm){
  let pilot=skill(p,0),eng=skill(p,1)
  const toward=(a,v,step)=>a+clamp(v-a,-step,step)
- const maxTurn=b.turn*pilot*(.74+.26*Math.min(p.speed/6,1))*(1-p.wear*.38)
+ const maxTurn=b.turn*pilot*(.74+.26*Math.min(Math.abs(p.speed)/6,1))*(1-p.wear*.38)
  p.yaw=toward(p.yaw,clamp(turn*.7,-maxTurn,maxTurn),dt*maxTurn*.74)
  p.heading=(p.heading+clamp(p.yaw*dt,-Math.abs(turn),Math.abs(turn))+360)%360
  if(Math.abs(turn)<.02){p.heading=p.course;p.yaw=0}
@@ -63,7 +63,7 @@ export function maneuver(p,b,dt,turn,speed,storm){
  if(Math.abs(error)<.018||error*(p.dive-p.depth)<=0){p.depth=p.dive;p.vertical=0}
  let resistance=1-(p.depth===0?.13*storm:0)-p.wear*.23-Math.min(.15,Math.abs(p.yaw)*.014)
  const desired=speed*resistance*(p.blackout>0?.25:1)
- p.speed=toward(p.speed,desired,dt*(p.speed>desired?.58:.36)*eng)
+ p.speed=toward(p.speed,desired,dt*(Math.abs(p.speed)>Math.abs(desired)||p.speed*desired<0?.58:.36)*eng)
 }
 export function crewMarkup(){
  return '<h2>Watch bill</h2><p id="standing"></p><div id="crewlist">'+roster.map(([name,role],i)=>'<section><label>'+(i<3?'Gold':'Blue')+' / '+role+'</label><h3>'+name+'</h3><span></span><progress max="100"></progress></section>').join('')+'</div><div class="row"><button id="swapWatch">Relieve watch</button><button id="autoWatch">Auto rotation</button><button id="voiceBtn">Voice</button></div><p id="health"></p>'

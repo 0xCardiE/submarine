@@ -412,7 +412,7 @@ export function createView(canvas,height){
  const ratio=Math.min(devicePixelRatio,1.5,1550/w)
  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w*ratio,h*ratio,false)
  const fx=p.splash
- u.boat.value.set(east,north,yaw,(outside||bridge||scope)&&!below?Math.min(1,p.speed*.088):0)
+ u.boat.value.set(east,north,yaw+(p.speed<0?Math.PI:0),(outside||bridge||scope)&&!below?Math.min(1,Math.abs(p.speed)*.088):0)
  u.wakes.value.forEach(v=>v.set(0,0,0,0));u.splash.value.set(0,0,0)
  p.runs.filter(q=>!q.gun).concat(p.fade?[p.fade]:[]).slice(0,4).forEach((q,i)=>{
  const x=q.to.x-q.from.x,y=q.to.z-q.from.z,len=Math.hypot(x,y)||1

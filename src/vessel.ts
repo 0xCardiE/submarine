@@ -228,13 +228,13 @@ export function vessel(){
  aerials.position.y=-Math.min(1,depth/1.6)*5.7
  screws.visible=below
  wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
- foam.visible=speed>.1
+ foam.visible=Math.abs(speed)>.1
  if(foam.visible&&below){
- foam.material.opacity=Math.min(.57,speed*.08)
+ foam.material.opacity=Math.min(.57,Math.abs(speed)*.08)
  for(let i=0;i<positions.count;i++){
- let k=(i*.61803398875+phase*.10+100)%1
+ let k=(i*.61803398875+Math.sign(speed)*phase*.10+100)%1
  let a=i*11.3+phase*.32,r=.4+.53*Math.cos(i*3.1)+k*1.45
- positions.setXYZ(i,(i%2?3.22:-3.22)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,35.1+k*12)
+ positions.setXYZ(i,(i%2?3.22:-3.22)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,35.1+Math.sign(speed)*k*12)
  }
  positions.needsUpdate=true
  }

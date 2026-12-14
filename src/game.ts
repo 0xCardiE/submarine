@@ -1,7 +1,8 @@
+import {plan,autoSpeed} from './navigation'
 import {deckSmoke} from './deck'
 import {clearance,remember as rememberTrack,strand,refloat,restoreStranding} from './shoals'
 import {inspectFleet} from './fleet'
-import {orderPad,repeatPress,drawOrder} from './orders'
+import {orderPad,repeatPress,drawOrder,periscopeMark} from './orders'
 import {styleControls} from './interface'
 import {gameReach,outfit,play,sweep,at,fraction,sinkTime,alarm,recall,pressure,vitality} from './encounter'
 import {soundEvent,signal} from './sound'
@@ -19,7 +20,7 @@ styleControls(dlg)
 const paths={binocs:'M2 14l4-10h3l1 10M14 14l1-10h3l4 10M10 12h4M10 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M22 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',helm:'M12 2v20M2 12h20M5 5l14 14M5 19L19 5M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0',waves:'M2 12h3l2-7 4 14 3-11 3 7 2-3h3',crew:'M5 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M2 20a7 6 0 0 1 14 0M16 5q6 4 0 7m1 3q5 1 5 5',scope:'M5 18V10a7 7 0 0 1 7-7h6v6h-5a2 2 0 0 0-2 2v7M3 19h11M18 2v8M2 22h15',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17',book:'M5 3h15v18H5Q2 21 3 18V6Q3 3 5 3ZM4 17h16M8 3v14M11 8h6',mute:'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',sound:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',menu:'M3 6h18M3 12h18M3 18h18',battery:'M2 6h18v12H2ZM22 10v4M5 9v6m4-6v6m4-6v6',fuel:'M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2ZM9 15q0 3 3 3',hull:'M2 12l10-4 10 4-4 8H6ZM6 10V6h12v4M12 9v10M10 6V3h4v3',camera:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'}
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll('button').forEach(b=>b.innerHTML=b.innerHTML.replace(/@(\w+)/,(_,k)=>icon(k)))
-const keys=['heading','speed','depth'],limits=[360,20,100],units=['°',' KT',' M'],steps=[1,1,1],stats=['hull','battery','fuel']
+const keys=['heading','speed','depth'],mins=[0,-5,0],limits=[360,20,100],units=['°',' KT',' M'],steps=[1,1,1],stats=['hull','battery','fuel']
 keys.forEach((k,i)=>{
  $('stats').insertAdjacentHTML('beforebegin','<div class="dial"><canvas width="300" height="300" id="g'+i+'" aria-label="Set '+k+'"></canvas><div><label>'+k+'</label><button aria-label="Set '+k+'" class="reading" id="v'+i+'"></button><div class="row controls"><button id="d'+i+'" aria-label="Decrease '+k+'">−</button><button id="u'+i+'" aria-label="Increase '+k+'">+</button></div><button class="order" id="order'+i+'" aria-label="Change '+k+' order"></button></div></div>')
  for(const [id,sign] of [['d',-1],['u',1]] as const)repeatPress($(id+i),n=>{if(active&&!dlg.open)adjust(i,sign*(n>9&&i===0?5:1))})
@@ -30,7 +31,7 @@ keys.forEach((k,i)=>{
  if(Math.hypot(x,y)<r.width*.25)return editOrder(i)
  const angle=Math.atan2(x,-y)/rad
  if(!i)command(0,wrap(Math.round(angle)))
- else if(Math.abs(angle)<=145)command(i,Math.round((clamp(angle,-135,135)+135)*limits[i]/270))
+ else if(Math.abs(angle)<=145)command(i,Math.round(mins[i]+(clamp(angle,-135,135)+135)*(limits[i]-mins[i])/270))
  }
 })
 for(let k of stats)$('stats').insertAdjacentHTML('beforeend','<div>'+icon(k)+k.toUpperCase()+'<span id="'+k+'"></span><progress id="p'+k+'" max="100"></progress></div>')
@@ -43,15 +44,17 @@ function gauge(i,value,target){
  ;['#eddaa0','#867854','#302f29','#b7a16b','#544e3f'].forEach((v,i)=>gr.addColorStop(i/4,v))
  circ(148,gr);circ(141,'#050a0d');circ(134,'#384950');circ(130,'#101e24')
  c.textAlign='center';c.textBaseline='middle'
- for(let j=0;j<=(i?30:35);j++){
- let a=(zero+j*2*r/(i?30:36))*rad,major=j%(i?5:3)===0
+ const marks=[36,25,30][i],min=mins[i],span=limits[i]-min
+ for(let j=0;j<=(i?marks:35);j++){
+ let a=(zero+j*2*r/marks)*rad,major=j%(i?5:3)===0
  c.save();c.rotate(a);c.fillStyle=major?'#f5e4bd':'#8c9c9b';c.fillRect(-1.6,-122,3.2,major?16:9)
- if(major){c.translate(0,-89);c.rotate(-a);c.font=(i?'24px M':'25px B');if(!i&&j===0)c.fillStyle='#ffae68';c.fillText(i?Math.round(j*limits[i]/30):['N','30','60','E','120','150','S','210','240','W','300','330'][j/3],0,0)}
+ if(major){c.translate(0,-89);c.rotate(-a);c.font=(i?'24px M':'25px B');if(i<2&&j===0)c.fillStyle='#ffae68';c.fillText(i?Math.round(min+j*span/marks):['N','30','60','E','120','150','S','210','240','W','300','330'][j/3],0,0)}
  c.restore()
  }
  if(i){c.fillStyle='#93a4a7';c.font='23px M';c.fillText(i===1?'KT':'M',0,78)}
- drawOrder(c,(zero+target/limits[i]*2*r)*rad)
- c.rotate((zero+value/limits[i]*2*r)*rad)
+ drawOrder(c,(zero+(target-min)/span*2*r)*rad)
+ if(i===2)periscopeMark(c,(zero+8/span*2*r)*rad)
+ c.rotate((zero+(value-min)/span*2*r)*rad)
  c.fillStyle='#ef8955';c.beginPath();c.moveTo(0,-104);c.lineTo(-8,20);c.lineTo(8,20);c.fill()
  if(!i){c.fillStyle='#d3dccd';c.beginPath();c.moveTo(0,81);c.lineTo(-8,0);c.lineTo(8,0);c.fill()}
  circ(13,gr);circ(6,'#16242b');c.restore()
@@ -166,8 +169,7 @@ function castOff(){
  let a=p.assignment
  if(!a)return
  const path=a.done?[...a.route.slice(0,-1).reverse(),p.base]:a.route
- order(path[0],a.done&&path.length===1?'Rendezvous':'')
- p.route=path.slice(1).map((q,i)=>({...q,port:a.done&&i===path.length-2?'Rendezvous':''}))
+ if(!plot(path.map((q,i)=>({...q,port:a.done&&i===path.length-1?'Rendezvous':''}))))return
  station('chart');scale=Math.max(12500,dist(p,a.point)*2.6);focus=null;setRate(60)
 }
 function ordersDialog(){
@@ -295,7 +297,7 @@ function manual(i=0){
 }
 function restore(q){
  let finite=a=>Number.isFinite(a),point=s=>s&&finite(s.x)&&finite(s.z)&&!outside(s.x,s.z)
- if(!q||q.version!==2||!point(q)||!point(q.base)||!Number.isInteger(q.model)||!fleet[q.model]||!Number.isInteger(q.zone)||!zones[q.zone]||!Array.isArray(q.events)||!Array.isArray(q.ships)||(q.ships.length<1||q.ships.length>100)||!q.ships.every((s,i)=>point(s)&&s.i===i&&[s.course,s.goal,s.hp,s.pace,s.change,s.flee,s.flash].every(finite))||!['time','heading','speed','depth','throttle','course','dive','hull','battery','fuel','bearing','score','kills','patrol','torps','rounds','ready','quota'].every(k=>finite(q[k]))||q.time<0||q.time>1e10||q.speed<0||q.speed>20||q.way&&!point(q.way)||q.shot&&(!Number.isInteger(q.shot.i)||!q.ships[q.shot.i]||!finite(q.shot.when)||!finite(q.shot.damage))||!['','Patrol complete','Hull breached','Power lost','Out of stores','Lost on the shoal','War ended'].includes(q.end))return open('Invalid save','Choose a compatible Adriatic Watch save.')
+ if(!q||q.version!==2||!point(q)||!point(q.base)||!Number.isInteger(q.model)||!fleet[q.model]||!Number.isInteger(q.zone)||!zones[q.zone]||!Array.isArray(q.events)||!Array.isArray(q.ships)||(q.ships.length<1||q.ships.length>100)||!q.ships.every((s,i)=>point(s)&&s.i===i&&[s.course,s.goal,s.hp,s.pace,s.change,s.flee,s.flash].every(finite))||!['time','heading','speed','depth','throttle','course','dive','hull','battery','fuel','bearing','score','kills','patrol','torps','rounds','ready','quota'].every(k=>finite(q[k]))||q.time<0||q.time>1e10||q.speed< -5||q.throttle< -5||q.throttle>20||q.speed>20||q.way&&!point(q.way)||q.shot&&(!Number.isInteger(q.shot.i)||!q.ships[q.shot.i]||!finite(q.shot.when)||!finite(q.shot.damage))||!['','Patrol complete','Hull breached','Power lost','Out of stores','Lost on the shoal','War ended'].includes(q.end))return open('Invalid save','Choose a compatible Adriatic Watch save.')
  const legacy=!q.crew
  q={...systems(q),...commission(),...q}
  if(legacy)populate(q)
@@ -315,6 +317,7 @@ function restore(q){
  if(q.runs&&(!Array.isArray(q.runs)||q.runs.length>5||!q.runs.every(r=>r&&point(r.from)&&point(r.to)&&[r.damage,r.start,r.when].every(finite)&&r.start<r.when)))return open('Invalid save','Invalid passage data.')
  if(q.shot&&(!point(q.shot.from)||!point(q.shot.to)||!finite(q.shot.start)))q.shot=null
  queue=false;$('queue').classList.remove('on');q.tilt=finite(q.tilt)?clamp(q.tilt,-.23,.23):0;p=q;enter()
+ if(p.way&&!p.end&&!p.ground&&!plot([p.way,...p.route].filter(o=>!o.auto)))halt()
 }
 function slots(write){
  open(write?'Save game':'Load game',[1,2,3].map(i=>'<button class="slot" id="slot'+i+'"><b>0'+i+'</b><span></span></button>').join('')+'<button id="file" class="full">'+(write?'Export JSON':'Import JSON')+'</button>')
@@ -443,9 +446,9 @@ $('drift').onclick=()=>{if(!p.debris||!p.escort)return;p.debris=false;recall(p);
 $('silent').onclick=switchSilent;$('party').onclick=switchParty
 $('pd').onclick=()=>dive(8);$('up').onclick=()=>dive(0);$('blow').onclick=()=>{p.blow=true;dive(0)}
 function sailBase(){
- if(p.way?.port==='Rendezvous'){halt();return}
+ if((p.route.at(-1)||p.way)?.port==='Rendezvous'){halt();return}
  if(p.assignment&&p.assignment.done&&dist(p,p.assignment.point)<500)return castOff()
- station('chart');focus=null;order(p.base,'Rendezvous');setRate(60)
+ station('chart');focus=null;if(plot([{...p.base,port:'Rendezvous'}]))setRate(60)
 }
 $('recover').onclick=()=>{
  if(!p.ground||p.end)return
@@ -536,7 +539,12 @@ function dive(v){
 }
 function throttle(v){
  if(p.ground)return toast('Aground · refloat first')
-if(v>4)p.quiet=false;p.way=null;p.route=[];p.throttle=clamp(v,0,speedLimit());cue(100+v*10,215);reply(v?'Ahead, aye.':'All stop.')}
+ if(Math.abs(v)>4)p.quiet=false
+ p.way=null;p.route=[];p.throttle=clamp(v,-Math.min(5,speedLimit()),speedLimit())
+ cue(100+p.throttle*10,215)
+ if(p.throttle<0)toast('Astern · '+(-p.throttle)+' kt')
+ else reply(p.throttle?'Ahead, aye.':'All stop.')
+}
 function depthLimit(){return Math.max(0,Math.floor(Math.min(testDepth(),underHull(p,p.heading)-draft-.25)))}
 function orders(){return [wrap(Math.round(p.course)),Math.min(p.throttle,speedLimit()),Math.round(p.dive),wrap(Math.round(p.bearing))]}
 function editOrder(i){
@@ -556,18 +564,39 @@ function adjust(i,s){
  if(p.end)return
  command(i,orders()[i]+steps[i]*s)
 }
-$('stop').onclick=()=>throttle(0);$('cruise').onclick=()=>throttle(Math.ceil(speedLimit()*.66));$('full').onclick=()=>throttle(speedLimit())
+$('astern').onclick=()=>throttle(-3);$('stop').onclick=()=>throttle(0);$('cruise').onclick=()=>throttle(Math.ceil(speedLimit()*.66));$('full').onclick=()=>throttle(speedLimit())
 $('surface').onclick=()=>dive(0);$('glass').onclick=()=>dive(8);$('deep').onclick=()=>dive(36)
 $('shaft').innerHTML='<i></i>'.repeat(12)
 $('queue').onclick=()=>{queue=!queue;$('queue').classList.toggle('on',queue);toast(queue?'Route mode · tap water to add legs':'Direct course mode')}
-function order(point,port='',keep=false){
- if(p.ground)return toast('Aground · refloat first')
-
- if(outside(point.x,point.z)||bottom(point.x,point.z)<3)return toast('Select open water inside the chart')
- if(!keep)p.route=[];p.quiet=false;p.way={x:point.x,z:point.z,port};p.course=az(p,point);p.throttle=boat().max
- if(port&&!(port==='Rendezvous'&&p.assignment))dive(0)
+function routeDistance(){
+ let prev=p,total=0
+ for(const q of [p.way,...p.route]){total+=dist(prev,q);prev=q}
+ return total
+}
+function steer(next){
+ p.way=next;p.course=az(p,next);p.quiet=false;p.throttle=boat().max
+ if(next.surface)dive(0)
+}
+function plot(points,append=false){
+ if(p.ground||!points.length)return false
+ let start=append?(p.route.at(-1)||p.way):p
+ const path=[]
+ for(const point of points){
+ const port=point.port||'',surface=!!port&&!(port==='Rendezvous'&&p.assignment)
+ const dest={x:point.x,z:point.z,port}
+ const legs=plan(start,dest,surface?0:p.dive)
+ if(!legs){
+ toast(!surface&&p.dive?'No safe route · try a shallower depth or open water':'No safe route · choose open water')
+ return false
+ }
+ if(surface)legs[0].surface=true
+ path.push(...legs);start=dest
+ }
+ if(append)p.route.push(...path)
+ else{steer(path.shift());p.route=path}
  if(!rate)setRate(1)
- toast((port||'Waypoint')+' · '+distance(dist(p,point))+' · direct course')
+ toast((points.at(-1).port||'Route')+' · '+distance(routeDistance()))
+ return true
 }
 function distance(d){return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'}
 function halt(){p.route=[];p.speed=p.throttle=0;p.way=null;setRate(1)}
@@ -586,7 +615,9 @@ function tick(dt){
  if(p.way)p.course=az(p,p.way)
  let b=boat(),lastDepth=p.depth
  const lastHeading=p.heading
- maneuver(p,b,dt,delta(p.course-p.heading),!p.depth&&!p.fuel?0:Math.min(speedLimit(),p.throttle),weather.storm)
+ const limit=speedLimit(),drive=clamp(p.throttle,-Math.min(5,limit),limit)
+ const desired=p.way?(p.depth>p.dive?0:autoSpeed(p,drive)):drive
+ maneuver(p,b,dt,delta(p.course-p.heading),!p.depth&&!p.fuel?0:desired,weather.storm)
  p.propPhase=((p.propPhase||0)+dt*p.speed*.78)%(Math.PI*200)
  if(stationName==='bridge'&&!p.fixedLook)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
 
@@ -597,7 +628,10 @@ function tick(dt){
  if(!p.fuel&&!p.battery)return finish('Power lost')
  const q=move(p,p.heading,p.speed*.51444*dt)
  const room=underHull(q,p.heading)-draft-p.depth
- if(room<=0){
+ if(room<=0&&p.way){
+ p.heading=p.course=lastHeading;p.depth=p.dive=lastDepth;p.yaw=p.vertical=0
+ halt();record('Route stopped · insufficient keel clearance')
+ }else if(room<=0){
  const loss=strand(p,lastDepth,lastHeading)
  halt();boom();reply('Damage reported!');record('Grounded · hull −'+loss+'%')
  if(!p.hull)return finish('Lost on the shoal')
@@ -609,11 +643,11 @@ function tick(dt){
  }
  if(!p.ground){
  checkDuty()
- if(p.way&&dist(p,p.way)<(p.way.port?160:60)){
+ if(p.way&&dist(p,p.way)<(p.way.port?160:p.route.length?8:60)){
  let port=p.way.port
  if(port&&p.depth>0){p.speed=p.throttle=0;p.dive=0}
  else if(port&&!(port==='Rendezvous'&&home())){dock(port==='Rendezvous'?'Home base':port);return}
- else if(p.route.length&&!port){let next=p.route.shift();order(next,next.port,true)}
+ else if(p.route.length&&!port){steer(p.route.shift())}
  else{halt();record('Waypoint reached');cue(340,750,.7)}
  }
  if(home()&&(['battle','training'].includes(p.mode)?p.time-(p.lastLoss||0)>=sinkTime:dist(p,p.base)<220&&p.depth===0))return finish('Patrol complete')
@@ -852,13 +886,12 @@ main.onpointerup=e=>{
  else if(near(p.base)<15)sailBase()
  else if(p.assignment&&!p.assignment.done&&near(p.assignment.point)<16)castOff()
  else if((queue||e.shiftKey)&&p.way&&!p.way.port){
- let next=port?water(port,6):q
- if(bottom(next.x,next.z)<3)toast('Choose open water')
- else if(p.route.length>=12||p.route.some(o=>o.port))toast('Route full or ends at port')
- else{p.route.push({x:next.x,z:next.z,port:port?.name||''});toast('Route · '+(p.route.length+1)+' legs')}
+ const next=port?(docks[port.id]||water(port,10)):q
+ if(p.route.filter(o=>!o.auto).length>=12||p.route.some(o=>o.port))toast('Route full or ends at port')
+ else plot([{...next,port:port?.name||''}],true)
  }
- else if(port)order(water(port,6),port.name)
- else order(q)
+ else if(port)plot([{...(docks[port.id]||water(port,10)),port:port.name}])
+ else plot([q])
  }
  drag=null
 }
@@ -1026,7 +1059,7 @@ function paintChart(){
  occupied.push({x,y});label(port.name,x,y-12,'#fff2cd',scale>180000?11:13)
  })
  c.shadowBlur=0
- let x=X(p.x),y=Y(p.z),to=p.way||(!p.free&&p.base)
+ let x=X(p.x),y=Y(p.z),to=p.way
  if(to){
  c.setLineDash([6,6]);line(x,y,X(to.x),Y(to.z),'#ffd88eab');c.setLineDash([])
  ring(X(to.x),Y(to.z),7,'#ffc56b')
@@ -1052,17 +1085,18 @@ function paintChart(){
  }
  if(scale<15000&&!(p.escort&&s.i===p.guard))label(identity(s),a+22,b+(s.i===1?22:-27),col)
  }
- c.save();c.translate(x,y);c.rotate(p.heading*rad);line(0,0,0,-48,'#acf1ef')
+ c.save();c.translate(x,y);c.rotate(p.heading*rad);line(0,0,0,p.speed<0?48:-48,p.speed<0?'#ffba73':'#acf1ef')
  c.beginPath();c.moveTo(0,-12);c.lineTo(7,9);c.lineTo(0,6);c.lineTo(-7,9);c.closePath();c.fillStyle='#caffff';c.fill();c.restore()
  line(24,h-33,24+st*f,h-33,'#fff',3);label(distance(st),24+st*f/2,h-48,'#fff')
  label('N ↑',w/2,24,'#fff',16)
- if(w>820)label(p.way?'Destination · '+distance(dist(p,p.way)):'Drag to pan  /  Click water to sail',w/2,h-30,'#d7e8e4')
+ if(w>820)label(p.way?'Destination · '+distance(routeDistance()):'Drag to pan  /  Click water to sail',w/2,h-30,'#d7e8e4')
 }
 function machinery(){
  let {burn,charge}=power(),b=boat()
  $('boat').textContent=b.name
  $('mode').textContent=(p.depth?'Electric motor':'Diesel generator')+' · '+(p.depth===p.dive?'Level':p.depth<p.dive?'Diving':'Ascending')
- let cells=[['Boat speed',p.speed.toFixed(1)+' kt','Order '+Math.min(p.throttle,speedLimit())+' kt',p.speed/b.max*100],['Battery',p.battery.toFixed(1)+'%',(charge>0?'+':'')+charge.toFixed(1)+'% / h',p.battery],['Fuel',p.fuel.toFixed(1)+'%',burn.toFixed(2)+'% / h',p.fuel],['Depth',p.depth.toFixed(1)+' m','Order '+p.dive+' m',p.depth],['Keel clearance',Math.max(0,bottom(p.x,p.z)-p.depth-2).toFixed(1)+' m','Estimated',null],['Hull',p.hull+'%','Integrity',p.hull]]
+ $('astern').classList.toggle('on',p.throttle<0)
+ let cells=[['Boat speed',p.speed.toFixed(1)+' kt','Order '+Math.min(p.throttle,speedLimit())+' kt',Math.abs(p.speed)/b.max*100],['Battery',p.battery.toFixed(1)+'%',(charge>0?'+':'')+charge.toFixed(1)+'% / h',p.battery],['Fuel',p.fuel.toFixed(1)+'%',burn.toFixed(2)+'% / h',p.fuel],['Depth',p.depth.toFixed(1)+' m','Order '+p.dive+' m',p.depth],['Keel clearance',Math.max(0,clearance(p)).toFixed(1)+' m','Estimated',null],['Hull',p.hull+'%','Integrity',p.hull]]
  $('power').innerHTML=cells.map(([k,v,s,r])=>'<div><label>'+k+'</label><b>'+v+'</b>'+s+(r!==null?'<br><progress max="100" value="'+r+'"></progress>':'')+'</div>').join('')
 }
 function ui(){
@@ -1085,7 +1119,7 @@ function ui(){
  $('recover').textContent=p.ground?.working?'Backing off…':'Refloat & back off'
  $('mission').textContent=boat().name+' / '+(p.free?'CRUISE':'PATROL '+pad(p.patrol))
  $('goal').textContent=p.end||(p.assignment&&!home()?assignments[p.assignment.task]:p.escort>0?'Escort · '+Math.ceil(p.escort)+' s':p.free?'Free cruise':p.mode==='training'?'Practice ships':home()?'Return to base':'Sink rival ships')
- $('detail').textContent=p.way?distance(dist(p,p.way))+' to destination':home()?distance(dist(p,p.base))+' to base':p.assignment&&!home()?distance(dist(p,p.assignment.point))+' · '+p.assignment.port:p.free?clock():p.kills+' / '+p.quota+' sunk'
+ $('detail').textContent=p.way?distance(routeDistance())+' to destination':home()?distance(dist(p,p.base))+' to base':p.assignment&&!home()?distance(dist(p,p.assignment.point))+' · '+p.assignment.port:p.free?clock():p.kills+' / '+p.quota+' sunk'
  const ordered=orders()
  const offset=Math.round(delta(p.bearing-p.heading))
  $('scopeAngle').textContent=deg(p.bearing)
@@ -1102,7 +1136,7 @@ function ui(){
  const key=n+'|'+ordered[i];if(lastGauge[i]!==key){gauge(i,n,ordered[i]);$('v'+i).innerHTML=i===0?deg(n):(i===1||n%1?n.toFixed(1):n)+'<span>'+units[i]+'</span>';lastGauge[i]=key}
  const moving=i===2?p.depth!==p.dive:Math.abs(i===0?delta(p.heading-p.course):n-ordered[i])>.05
  $('order'+i).classList.toggle('pending',moving)
- $('order'+i).textContent=(moving&&i===2?(p.depth<p.dive?'↓ ':'↑ '):'Set ')+[deg(p.course),ordered[1]+' kt',ordered[2]+' m'][i]
+ $('order'+i).textContent=i===1&&ordered[1]<0?'Astern '+(-ordered[1])+' kt':(moving&&i===2?(p.depth<p.dive?'↓ ':'↑ '):'Set ')+[deg(p.course),ordered[1]+' kt',ordered[2]+' m'][i]
  })
  for(let k of stats){$(k).textContent=Math.ceil(p[k])+'%';$('p'+k).value=p[k]}
  $('type').textContent=home()&&map?'Rendezvous':!optical()?'Ship time':nearest?(nearest.flee>p.time?'Breaking away':'Rival fleet'):surfaced()?'Bridge':'Periscope'
@@ -1188,7 +1222,7 @@ function frame(now){
  $('smoke').style.opacity=String(Math.min(.64,p.smoke/110))
  if(panel){}
  else if(map)paintChart()
- else if(engine)Array.from($('shaft').children).forEach((el:any,i)=>el.style.transform='scaleY('+(1+.22*Math.sin(t*(3+p.speed)+i*.9))+')')
+ else if(engine)Array.from($('shaft').children).forEach((el:any,i)=>el.style.transform='scaleY('+(1+.22*Math.sin(t*(3+Math.abs(p.speed))+i*.9))+')')
  else{
  const lens=Math.min(h*.45,w*.465)
  main.style.setProperty('--lens',lens+'px')

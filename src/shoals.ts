@@ -11,7 +11,7 @@ export function remember(p){
  }
 }
 export function strand(p,lastDepth,lastHeading){
- const loss=Math.round(6+p.speed**1.35+Math.abs(p.vertical)*4)
+ const loss=Math.round(6+Math.abs(p.speed)**1.35+Math.abs(p.vertical)*4)
  p.hull=Math.max(0,p.hull-loss)
  p.depth=p.dive=lastDepth
  p.course=p.heading=lastHeading
