@@ -415,7 +415,7 @@ function switchSilent(){p.quiet=!p.quiet;if(p.quiet)throttle(3);record(p.quiet?'
 function switchParty(){p.party=p.party===-1?p.flood.indexOf(Math.max(...p.flood)):-1;if(p.party!==-1&&p.fire>=0)p.party=p.fire;cue()}
 $('crash').onclick=()=>dive(36)
 function setCamera(rear){
- stern=rear;orbit=rear?-.22:-.98;orbitRise=rear?.15:.34
+ stern=rear;orbit=rear?0:-.98;orbitRise=rear?.15:.34
  $('wide').classList.toggle('on',!rear);$('stern').classList.toggle('on',rear)
 }
 $('inspect').onclick=()=>station(stationName==='view'?priorView:'view')
@@ -569,6 +569,7 @@ function tick(dt){
  halt();boom();reply('Damage reported!');record('Grounded · hull −'+loss+'%')
  if(!p.hull)return finish('Lost on the shoal')
  }else{
+ p.logMetres=(p.logMetres||0)+dist(p,q)
  p.x=q.x;p.z=q.z
  if(room<2&&!p.shallow){setRate(1);record('Shoal water · check keel clearance')}
  p.shallow=room<2
@@ -594,6 +595,19 @@ function tick(dt){
  return !result
  })
  if(updateWatch(p,dt,record,reply))setRate(1)
+}
+let sight=null
+function lookout(){
+ if(!nearest||!['scope','deck','bridge'].includes(stationName)||p.end){sight=null;return}
+ const s=nearest
+ if(!sight||sight.owner!==p||sight.i!==s.i)sight={owner:p,i:s.i,x:s.x,z:s.z,time:p.time,speed:null}
+ const elapsed=p.time-sight.time
+ if(elapsed>=2){
+ sight.speed=Math.round(dist(sight,s)/elapsed/.51444)
+ Object.assign(sight,{x:s.x,z:s.z,time:p.time})
+ }
+ const interval=s.known?50:200
+ sight.range='≈ '+Math.max(interval,Math.round(s.d/interval)*interval).toLocaleString('en-US')+' m'
 }
 function contacts(dt){
  targets=p.ships.filter(s=>Math.abs(p.x-s.x)<6300&&Math.abs(p.z-s.z)<6300).map(s=>{
@@ -991,6 +1005,7 @@ function ui(){
  $('date').textContent=dateTime().toUTCString().slice(5,16).toUpperCase()
  const room=clearance(p)
  $('place').textContent='KEEL '+Math.max(0,room).toFixed(1)+' M · BOTTOM '+Math.round(room+p.depth+draft)+' M'
+ $('distanceLog').textContent='LOG '+Math.floor(p.logMetres||0).toLocaleString('en-US')+' M'
  $('place').style.color=room<2?'#ffb678':''
  $('shoal').hidden=!!p.end||(!p.ground&&room>=2)
  $('soundings').textContent=p.ground?'AGROUND · Hull '+Math.ceil(p.hull)+'%':'SHOAL WATER · '+room.toFixed(1)+' m under keel'
@@ -1056,6 +1071,12 @@ function ui(){
  $('goal').textContent='Escort · '+distance(dist(p,guard))
  $('detail').textContent=identity(guard)+'  /  '+deg(az(p,guard))
  }
+ if(sight&&nearest&&!overview){
+ $('contact').textContent=identity(nearest)+' · '+sight.range
+ $('mission').textContent='Lookout report'
+ $('goal').textContent=nearest.known?shipTypes[nearest.type]+' · '+tons[nearest.type].toLocaleString('en-US')+' t':'Identifying vessel'
+ $('detail').textContent=sight.range+'  /  '+(sight.speed===null?'Timing…':sight.speed?'≈ '+sight.speed+' kt':'0 kt')
+ }
  if(nearest&&!overview&&nearest.hp<nearest.maxHp&&!home())$('type').textContent=(nearest.burning?'Fire':'Damage')+' · '+Math.ceil(vitality(nearest)*100)+'% hull'
  if(stationName==='boat'){
  $('type').textContent='Damage party'
@@ -1063,7 +1084,7 @@ function ui(){
  }
  if(stationName==='view'){
  $('type').textContent=boat().name
- $('contact').textContent=stern?p.speed.toFixed(1)+' kt':p.depth>.2?'Submerged':'On surface'
+ $('contact').textContent=stern?p.speed.toFixed(1)+' kt':p.depth>10.55?'Submerged':p.depth>=7?'Scope raised':p.depth>.2?'Near surface':'On surface'
  }
  if(engine)machinery()
 }
@@ -1089,6 +1110,7 @@ function frame(now){
  if(weather.storm>.8&&t>thunderAt){flashAt=t;thunderAt=t+12+Math.random()*25;cue(145,32,3.8,.85,true)}
  weather.flash=Math.max(0,1-(t-flashAt)*3)
  contacts(dt*(rate?1:0))
+ lookout()
  
  main.classList.toggle('emergency',p.blackout>0)
  $('smoke').style.opacity=String(Math.min(.64,p.smoke/110))

@@ -72,3 +72,7 @@ Open **Ship gallery** from the main menu to rotate the original ship meshes. The
 Visual references include [SS Jeremiah O’Brien](https://commons.wikimedia.org/wiki/File:Jeremiah_O.Brien_2022-c.jpg), [Hat Creek](https://commons.wikimedia.org/wiki/File:Type_T2-SE-A1_tanker_Hat_Creek_underway_at_sea_on_16_August_1943.jpg), [HMCS Regina](https://commons.wikimedia.org/wiki/File:HMCS_Regina_K234_CT-252.jpg) and the [Three.js water masking discussion](https://discourse.threejs.org/t/parametric-boat-with-dynamic-water-masking/88150). No photos or marketplace meshes are embedded.
 
 Run `node fleet.cjs` to check the gallery, mission start, exposure state and return to submerged play. Practice remains a separate exercise. Existing saves preserve their current depth.
+
+### Exterior checks
+
+Run `node screws.cjs` to test the full swept radius of both rotors against the hull. With the built game served on port 3000, run `node exterior.cjs` for the waterline, damage, mobile layout, and travel at 13 and 14 kt. The test compares positions with elapsed game time and checks both stationary and moving lookout reports.

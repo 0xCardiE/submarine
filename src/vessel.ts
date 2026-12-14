@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {mergeGeometries,mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // Bow is local -Z. Fittings share a single batch and a salt-weathered finish.
 export function vessel(){
@@ -117,7 +117,13 @@ export function vessel(){
  piece(new T.TorusGeometry(.44,.102,10,32).rotateY(Math.PI/2),j*1.75,4.23,-.6,0xc45c31)
  for(let k of [-1,1])box(j*1.75,4.23+.43*k,-.6,.21,.21,.22,ivory)
  }
- for(let [z,h] of [[-.8,4.4],[.4,3.3],[2.5,5.7]]){
+ disc(0,7.36,-.8,.185,2.4,metal)
+ disc(0,9.52,-.8,.122,2.25,edge)
+ disc(0,10.52,-.8,.163,.51,black)
+ disc(0,10.8,-.8,.17,.08,brass)
+ box(0,10.59,-.951,.175,.16,.052,0x6799ac)
+ const mastStart=parts.length
+ for(let [z,h] of [[.4,3.3],[2.5,5.7]]){
  disc(0,6.45,z,.23,.54,metal);disc(0,6.2+h/2,z,.088,h,edge)
  disc(0,6.2+h,z,.105,.36,black);disc(0,5.94+h,z,.1,.11,brass)
  }
@@ -125,6 +131,9 @@ export function vessel(){
  for(let sign of [-1,1]){
  rod(vec(sign*1.82,10.43,2.5),vec(0,11.8,2.5),.016,black)
  rod(vec(sign*1.82,10.43,2.5),vec(sign*.9,2.47,30),.018,black)
+ }
+ const aerialParts=parts.splice(mastStart)
+ for(let sign of [-1,1]){
  box(sign*2.7,-2.14,31,5.2,.23,2.72,shade)
  }
  box(0,-1.75,32,.34,6.1,3.4,metal)
@@ -134,12 +143,15 @@ export function vessel(){
  const hubSkin=new T.MeshStandardMaterial({color:0x9f6834,roughness:.38,metalness:.22})
  const wheels=[]
  for(const sign of [-1,1]){
- const x=sign*2.35,y=-2.69
- rod(vec(x*.61,y,22),vec(x,y,33.6),.153,metal,18)
+ const x=sign*3.22,y=-2.69
+ rod(vec(x*.58,y,22),vec(x,y,32.6),.153,metal,18)
  rod(vec(x*.72,-1.62,28.8),vec(x,y,31.9),.17,edge,10)
  rod(vec(sign*.72,-2.16,31.6),vec(x,y,31.9),.106,shade,9)
  const rotor=new T.Group()
- rotor.position.set(x,y,33.75);screws.add(rotor);wheels.push(rotor)
+ rod(vec(x,y,32.5),vec(x,y,34.65),.14,brass,24)
+ rod(vec(x,y,32.1),vec(x,y,32.83),.245,shade,24)
+ rod(vec(x,y,32.78),vec(x,y,32.92),.209,edge,24)
+ rotor.name='Screw';rotor.position.set(x,y,34.65);screws.add(rotor);wheels.push(rotor)
  const cap=new T.Mesh(new T.SphereGeometry(.31,26,16).scale(1,1,1.9),hubSkin)
  rotor.add(cap)
  for(let j=0;j<4;j++){
@@ -148,12 +160,14 @@ export function vessel(){
  profile.bezierCurveTo(1.43,.13,1.25,.63,1.03,.69)
  profile.bezierCurveTo(.79,.73,.61,.22,.11,.14)
  profile.closePath()
- const blade=new T.ExtrudeGeometry(profile,{depth:.052,bevelEnabled:true,bevelSize:.02,bevelThickness:.016,bevelSegments:2})
+ let blade=new T.ExtrudeGeometry(profile,{depth:.052,bevelEnabled:true,bevelSize:.02,bevelThickness:.016,bevelSegments:2})
  const points=blade.attributes.position
  for(let k=0;k<points.count;k++){
  const twist=sign*(.88-.44*points.getX(k)),v=points.getY(k),w=points.getZ(k)
  points.setY(k,v*Math.cos(twist)-w*Math.sin(twist));points.setZ(k,v*Math.sin(twist)+w*Math.cos(twist))
  }
+ blade.deleteAttribute('normal');blade.deleteAttribute('uv')
+ blade=mergeVertices(blade)
  blade.computeVertexNormals()
  const vane=new T.Mesh(blade,brassBlade)
  vane.rotation.z=j*Math.PI/2+.24*sign;rotor.add(vane)
@@ -167,19 +181,37 @@ export function vessel(){
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a*=1.-smoothstep(.2,.5,length(gl_PointCoord-.5));\n#include <opaque_fragment>')
  }
  foam.frustumCulled=false;screws.add(foam)
+ const wear={value:0}
  const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.65})
  mat.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 localPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPos=position;')
- shader.fragmentShader='varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.uniforms.wear=wear
+ shader.fragmentShader='uniform float wear;varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float wash=.91+.06*sin(localPos.x*118.+sin(localPos.z*2.3))+.05*sin(211.*localPos.x+localPos.z);
  float grain=fract(sin(dot(floor(localPos*52.),vec3(3.27,5.21,7.77)))*378.52);
  diffuseColor.rgb*=wash+.12*(grain-.5);
  if(localPos.y<.47)diffuseColor.rgb*=.5;
  if(localPos.y<-.42)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.043,.026),.68);
+ if(wear>0.){
+   vec2 panel=localPos.zy;
+   float chip=.09*sin(panel.x*7.+sin(panel.y*13.))+.16*grain+.05*sin(panel.y*21.);
+   for(int i=0;i<4;i++){
+     float damage=clamp((wear-float(i)*.21)*5.,0.,1.);
+     if(damage<=0.)continue;
+     vec2 q=panel-(i==0?vec2(-13.,.84):i==1?vec2(16.,-.54):i==2?vec2(1.,3.55):vec2(-23.,-2.));
+     q.y+=q.x*.093;
+     float d=length(q*vec2(.31,.83))+chip;
+     float s=.42+damage*.79;
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.043,.018),.85*(1.-smoothstep(.6*s,1.52*s,d)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.25),1.-smoothstep(.0,.13,abs(d-.66*s)));
+     if(d<.59*s)diffuseColor.rgb=vec3(.006,.009,.009)+grain*.01;
+   }
+ }
  `)
  }
  const body=new T.Mesh(mergeGeometries(parts),mat)
- group.add(body)
+ const aerials=new T.Mesh(mergeGeometries(aerialParts),mat)
+ group.add(body,aerials)
  // A shaded bridge lip frames the forward view.
  const coaming=new T.Group()
  for(let i=-1;i<=1;i++){
@@ -190,16 +222,19 @@ export function vessel(){
  }
  group.add(coaming)
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,show:(bridge,below,storm,phase,speed)=>{
+ return {group,show:(bridge,below,storm,phase,speed,depth,hull)=>{
+ wear.value=1-hull/100
+ aerials.visible=depth<1.6
+ aerials.position.y=-Math.min(1,depth/1.6)*5.7
  screws.visible=below
  wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
  foam.visible=speed>.1
  if(foam.visible&&below){
  foam.material.opacity=Math.min(.57,speed*.08)
  for(let i=0;i<positions.count;i++){
- let k=(i*.61803398875+phase*.10)%1
+ let k=(i*.61803398875+phase*.10+100)%1
  let a=i*11.3+phase*.32,r=.4+.53*Math.cos(i*3.1)+k*1.45
- positions.setXYZ(i,(i%2?2.35:-2.35)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,34.2+k*12)
+ positions.setXYZ(i,(i%2?3.22:-3.22)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,35.1+k*12)
  }
  positions.needsUpdate=true
  }

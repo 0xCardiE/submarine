@@ -12,6 +12,16 @@ Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file i
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
+## Exterior and lookout
+
+Press **X** to inspect your boat. At 8 m the orbit camera follows the raised periscope. Choose **Stern** for a submerged view of the twin propellers. Scars on the plating reflect hull condition and disappear after repairs.
+
+![Raised periscope and wake at 8 m](docs/waterline.jpg)
+
+![Twin propellers from the stern camera](docs/stern.jpg)
+
+The log shows metres travelled this patrol. In Scope and Gun Deck the lookout reports estimated distance and speed for the ship in view, adding class and tonnage once identified. Practice ships are stationary. Choose a mission or career to watch moving ships.
+
 ## Ship gallery
 
 Choose **Ship gallery** to rotate and zoom the four vessels. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.
@@ -20,7 +30,7 @@ Choose **Ship gallery** to rotate and zoom the four vessels. Patrols begin subme
 
 ## Run locally
 
-From the repository root, serve the included eighth-edition build with Python.
+From the repository root, serve the included build with Python.
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1 --directory output

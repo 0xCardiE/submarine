@@ -282,3 +282,9 @@ dialog:has(#gallery){width:min(1060px,96vw)}
 #recover{margin:7px auto 0;background:#f6c575;color:#18242a;padding:7px 18px;font:17px B}
 #recover:disabled{opacity:.7}
 @media(max-width:690px){#shoal{top:26%;font-size:11px}}
+
+#distanceLog{color:#a1e2d5;letter-spacing:1px}
+@media(max-width:790px) and (min-height:551px){
+ main:is([data-mode=scope],[data-mode=view],[data-mode=deck]) #info{display:block;top:44px;font-size:10px}
+ #info #date,#info #place{display:none}
+}

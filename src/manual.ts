@@ -69,7 +69,7 @@ book.splice(6,0,
 |
 <strong>Scope depth</strong> orders eight metres. <strong>Surface</strong> orders zero. These controls are beside the glass. The depth dial continues to move after you give the order. The bridge closes as soon as you order a dive.
 |
-Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge, Gun Deck and the exterior camera run at normal speed. The numbers at lower right change magnification.
+Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. At 8 m the camera follows the raised periscope above the waves. Hull damage leaves scars until repairs. The log counts metres travelled this patrol. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge, Gun Deck and the exterior camera run at normal speed. The numbers at lower right change magnification.
 |
 The turquoise <strong>BOW</strong> marker tracks your heading on the compass strip. An arrow points left or right when the bow is outside the strip. The lower-left dial shows the exact heading. Tap <strong>Scope</strong> below the glass to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. Silent limits speed. Blow orders a faster ascent.`],
 ['Sea state','Reading the sky',`Choose your starting watch in New career. Weather develops automatically as you sail. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
@@ -116,7 +116,7 @@ Try the drill on the Damage page, then check Crew. A leak can admit water while 
 |
 Select <strong>Chart → Ports</strong> to read port notices and check the next change for listed ships. Select <strong>Toggle shipping lanes</strong> to show the regular routes. A lane tells you where the service runs. The ship may be elsewhere along it.
 |
-A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The watch records its name and class when identification is complete.
+A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The lookout report shows estimated distance, then speed after a short observation. Identification adds name, class and tonnage. Practice vessels stay at 0 kt.
 |
 The recognition book illustrates the four classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
 ['Sailing orders','Your first career patrol',`Start a career in the Vis area to sail from Komiža on 10 June 1940. Read the dated bulletin and orders. Choose <strong>Cast off</strong> to follow the plotted legs or <strong>Review chart</strong> to inspect the passage. Retrieve unfinished orders from Chart → Ports.
