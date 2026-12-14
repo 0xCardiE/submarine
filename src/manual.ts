@@ -72,7 +72,7 @@ book.splice(6,0,
 Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge, Deck gun and the exterior camera run at normal speed. The numbers at lower right change magnification.
 |
 Below the glass, <strong>Boat</strong> is the current heading. Tap <strong>Scope</strong> beside it to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. Silent limits speed. Blow orders a faster ascent.`],
-['Sea state','Reading the sky',`Select a starting watch and weather in New career. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
+['Sea state','Reading the sky',`Choose your starting watch in New career. Weather develops automatically as you sail. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
 |
 Rain beads and runs down the glass. Moonlight glitters on clear nights. In heavy seas the horizon moves, ships pitch and spray breaks across the water. Thunder follows the changing storm. Distant vessels can disappear from the optical view while the chart retains a contact.
 |

@@ -8,7 +8,7 @@ const errors=[]
 p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
 const click=id=>p.locator('#'+id).click(),pic=async tag=>{await p.waitForTimeout(300);await p.screenshot({path:'menu-'+tag+'.jpg'});console.log(tag)}
 await p.goto('http://localhost:3000')
-await click('new');assert.equal(await p.locator('#assignments,#fault').count(),0);await pic('career')
+await click('new');assert.equal(await p.locator('#assignments,#fault,#sky,[data-for=sky]').count(),0);await pic('career')
 await click('sail');await click('decline');await click('scope')
 await click('setScope')
 const angle=await p.locator('#boatAngle').innerText()

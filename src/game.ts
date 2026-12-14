@@ -5,7 +5,7 @@ import {soundEvent} from './sound'
 import {lineAt,advanceTraffic,identity,observe,populate,sector,shipTypes,tonnages,docks,shippingBoard,routesOnChart} from './traffic'
 import {commission,skill,relieve,injury,standWatch,harbourRest,maneuver,crewMarkup,displayCrew} from './crew'
 import {reply,voice} from './sound'
-import {conditions,starts,heave} from './conditions'
+import {conditions,starts,heave,initialFront} from './conditions'
 import {rooms,diagram,scopePlot,sideDials} from './instruments'
 import {createView,rad} from './view'
 import {ports,coast,loadWorld,land,height,bottom,water,dist,wrap,clamp,delta,move,az,zones,outside} from './world'
@@ -198,7 +198,7 @@ function fresh(n=1,score=0){
  queue=false;$('queue').classList.remove('on');p={version:2,model,zone,patrol:n,score,free,quota:Math.min(3,n+1),kills:0,time:0,x:start.x,z:start.z,base,heading:90,speed:0,depth:8,bearing:90,tilt:0,course:90,throttle:0,dive:8,hull:100,battery:96,fuel:100,torps:fleet[model].stores,rounds:24,ready:0,shot:null,way:null,end:'',events:['05:40  Watch begins · '+zones[zone].name],ships:[]}
  Object.assign(p,systems(p),commission(prev),{showLanes:true})
  if($('when')){
- p.start=starts[+$('when').value];p.front=+$('sky').value;p.difficulty=+$('challenge').value;p.unreliable=false
+ p.start=starts[+$('when').value];p.front=initialFront();p.difficulty=+$('challenge').value;p.unreliable=false
  }else if(prev){
  p.dayOffset=prev.dayOffset+Math.floor(prev.time/86400)+21;p.difficulty=prev.difficulty;p.unreliable=prev.unreliable;p.careerTons=prev.careerTons;p.rank=prev.rank;p.medals=prev.medals;p.refit=prev.refit;p.front=(n*2)%12
  }
@@ -268,7 +268,7 @@ function open(title,html,paper=false){
 }
 $('close').onclick=()=>dlg.close()
 function setup(){
- open('New career','<small>01 &nbsp; / &nbsp; Select a submarine</small><div class="boats">'+fleet.map((b,i)=>'<button data-boat="'+i+'" class="'+(i===model?'on':'')+'"><small>'+b.role+'</small><svg viewBox="0 0 160 55" fill="currentColor"><g transform="translate('+((2-i)*8)+',0) scale('+(0.8+i*.1)+',1)"><path d="M3 32Q8 24 61 24L66 13H85L89 24Q112 24 149 31L157 19V42L148 35Q115 43 41 41Q6 40 3 32M72 14V3H79V6H75V14M82 14V7H84V14"/><path d="M16 45H135L120 47H29"/></g></svg><strong>'+b.name+'</strong><small>'+b.max+' kt · '+b.sub+' kt ↓</small><small>'+b.stores+' torpedoes</small></button>').join('')+'</div><label>02 &nbsp; / &nbsp; Starting area</label><select id="area">'+zones.map((s,i)=>'<option value="'+i+'" '+(i===zone?'selected':'')+'>'+s.name+'</option>').join('')+'</select><label>03 &nbsp; / &nbsp; Conditions</label><div id="setupTime"><div><label>Watch begins</label><select id="when"><option value="0">Dawn · 05:40</option><option value="1">Noon · 12:00</option><option value="2">Dusk · 18:15</option><option value="3">Night · 23:00</option></select></div><div><label>Weather</label><select id="sky"><option value="0">Fair</option><option value="2">Rain</option><option value="3">Heavy seas</option></select></div><div><label>Difficulty</label><select id="challenge"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Advanced</option><option value="3">Ultimate</option></select></div></div><p id="brief">June 1940 – May 1945 · Complete assignments, earn promotions and choose shore leave between patrols.</p><button id="sail" class="gold full">Start career &nbsp; ›</button>')
+ open('New career','<small>01 &nbsp; / &nbsp; Select a submarine</small><div class="boats">'+fleet.map((b,i)=>'<button data-boat="'+i+'" class="'+(i===model?'on':'')+'"><small>'+b.role+'</small><svg viewBox="0 0 160 55" fill="currentColor"><g transform="translate('+((2-i)*8)+',0) scale('+(0.8+i*.1)+',1)"><path d="M3 32Q8 24 61 24L66 13H85L89 24Q112 24 149 31L157 19V42L148 35Q115 43 41 41Q6 40 3 32M72 14V3H79V6H75V14M82 14V7H84V14"/><path d="M16 45H135L120 47H29"/></g></svg><strong>'+b.name+'</strong><small>'+b.max+' kt · '+b.sub+' kt ↓</small><small>'+b.stores+' torpedoes</small></button>').join('')+'</div><label>02 &nbsp; / &nbsp; Starting area</label><select id="area">'+zones.map((s,i)=>'<option value="'+i+'" '+(i===zone?'selected':'')+'>'+s.name+'</option>').join('')+'</select><label>03 &nbsp; / &nbsp; Conditions</label><div id="setupTime"><div><label>Watch begins</label><select id="when"><option value="0">Dawn · 05:40</option><option value="1">Noon · 12:00</option><option value="2">Dusk · 18:15</option><option value="3">Night · 23:00</option></select></div><div><label>Difficulty</label><select id="challenge"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Advanced</option><option value="3">Ultimate</option></select></div></div><p id="brief">June 1940 – May 1945 · Complete assignments, earn promotions and choose shore leave between patrols.</p><button id="sail" class="gold full">Start career &nbsp; ›</button>')
  document.querySelectorAll('[data-boat]').forEach((b:any)=>b.onclick=()=>{model=+b.dataset.boat;document.querySelector('.boats .on').classList.remove('on');b.classList.add('on');startSound();cue()})
  $('sail').onclick=()=>{zone=+$('area').value;fresh()}
 }

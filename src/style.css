@@ -246,7 +246,6 @@ dialog:has(#pad){width:min(360px,94vw);padding:20px 24px}
 @media(max-width:370px){#turn #left,#turn #right{width:34px}#angles>div,#turn #setScope{width:54px}.dial button.order{font-size:9px}#quick button{font-size:10px}}
 @media(max-height:550px){.dial button.order{display:block;font-size:10px;padding:0;margin:2px 0 0}.dial button.reading{font-size:18px;margin:0 0 2px}.controls button{height:22px}.dial label{font-size:9px}#quick,#zoom{bottom:6px}#arcBox{bottom:49px}#arcBox #arc{width:55px}#angles>div,#turn #setScope{width:55px}#angles strong{font-size:15px}#turn #left,#turn #right{padding:2px 5px 5px;width:32px}#turn #align{font-size:13px;padding:5px 6px}#turn{bottom:4px}#angles small{font-size:9px;letter-spacing:.4px}#pad{gap:4px}#keypad button{font-size:16px;padding:5px}dialog:has(#pad){padding:8px 18px}#orderDisplay{padding:5px}#pad #scrub{margin:8px 0}}
 @media(max-height:550px) and (max-width:640px){#zoom,#quick{bottom:47px}#arcBox{bottom:85px}}
-#setupTime>div:last-child{grid-column:1/-1}
 #locker #log{grid-column:1/-1}
 .episodes+.row{justify-content:space-between;margin-top:16px}
 #deckLabel{color:#ffda90;font:15px B;text-transform:uppercase;letter-spacing:1px;padding:0 6px}

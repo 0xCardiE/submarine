@@ -1,5 +1,6 @@
 export const starts=[20400,43200,65700,82800]
 const fronts=[0,.18,.61,1,.75,.19,.04,.48,.96,.53,.2,0]
+export const initialFront=()=>Math.floor(Math.random()*fronts.length)
 export function conditions(p){
  const phase=((p.time+p.start)%86400)/86400*Math.PI*2
  const sunHeight=-Math.cos(phase+.22)
