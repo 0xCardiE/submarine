@@ -4,11 +4,11 @@ try{
 let p=await b.newPage({viewport:{width:1280,height:824}});p.setDefaultTimeout(48000)
 let errors=[];p.on('pageerror',e=>{errors.push(String(e));console.log(e)});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,600))}})
 const wait=ms=>p.waitForTimeout(ms),pic=async path=>{await wait(450);await p.screenshot({path:'seven-'+path+'.jpg'});console.log(path)},click=id=>p.locator('#'+id).click()
-const station=async id=>{if(!['scope','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()}
+const station=async id=>{if(!['scope','deck','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()}
 const change=async(id,n)=>{await click(id);await p.keyboard.type(String(n));await p.keyboard.press('Enter');await p.waitForSelector('dialog',{state:'hidden'})}
 await p.goto('http://localhost:3000');await click('encounter');await click('training')
 await p.waitForFunction(()=>document.querySelector('#scopeAngle').textContent==='090°')
-assert.deepEqual(await p.locator('nav button').allInnerTexts(),['SCOPE','CHART','STATIONS'])
+assert.deepEqual(await p.locator('nav button').allInnerTexts(),['SCOPE','GUN DECK','CHART','STATIONS'])
 await pic('initial')
 const before=await p.locator('#scopeAngle').textContent()
 const r=await p.locator('#right').boundingBox();await p.mouse.move(r.x+15,r.y+15);await p.mouse.down();await wait(1900);await p.mouse.up()
@@ -42,6 +42,6 @@ await p.keyboard.press('x');await p.waitForSelector('main[data-mode=chart]')
 await click('menu');await click('saveGame');await click('slot1');const q=await p.evaluate(()=>JSON.parse(localStorage.getItem('aw2-1')))
 assert(q.propPhase>0);assert.equal(q.arc,100);assert.equal(q.depth,0);assert.equal(q.course,130)
 await click('menu');await click('loadGame');await click('slot1')
-await p.waitForFunction(()=>document.querySelector('#arcValue').textContent==='100%'&&document.querySelector('#boatAngle').textContent==='130°')
+await p.waitForFunction(()=>document.querySelector('#arcValue').textContent==='100%'&&document.querySelector('#v0').textContent==='130°')
 assert.deepEqual(errors,[]);console.log('PASS')
 }finally{await b.close()}})()

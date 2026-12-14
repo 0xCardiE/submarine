@@ -4,7 +4,7 @@ try{
 let p=await b.newPage({viewport:{width:1280,height:824}});p.setDefaultTimeout(41000)
 let errors=[];p.on('pageerror',e=>{errors.push(String(e));console.log(e)});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,1600))}})
 const wait=ms=>p.waitForTimeout(ms),pic=async path=>{await wait(550);await p.screenshot({path:'trial-'+path+'.jpg'});console.log(path)},click=id=>p.locator('#'+id).click()
-const station=async id=>{if(!['scope','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()}
+const station=async id=>{if(!['scope','deck','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()}
 const choose=async(id,i)=>{await p.locator('[data-for='+id+']').click();await p.locator('.picklist button').nth(i).click()}
 await p.goto('http://localhost:3000');await click('encounter');await pic('missions');await click('training')
 await p.waitForFunction(()=>document.querySelector('#contact').textContent.includes('Orione'));await pic('scope')

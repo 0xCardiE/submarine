@@ -15,12 +15,13 @@ dialog{background:#12232bf7;border:1px solid #927e57;border-radius:8px;width:min
 STYLEHERE</style>
 <section id="title"><div id="front"><small>Adriatic Sea &nbsp; / &nbsp; 1940–45</small><h2>Adriatic <em>Watch</em></h2><div id="options"><button disabled id="new" class="gold">Preparing charts…</button></div><div id="links"><a download href="Adriatic-Watch.html">Download game</a><a href="Source.zip" download>Source code</a></div></div></section><header><div class="row"><svg id="logo" viewBox="0 0 100 48" fill="currentColor"><path d="M1 24Q7 19 38 18L41 9H55L58 18Q82 19 90 23L98 15V34L90 28Q76 35 33 34Q8 33 1 24M45 10V1H51V4H48V10M53 10V4H55V10"/><path d="M12 38H88L80 41H21M32 44H70L64 46H38"/></svg><h1>Adriatic <em>Watch</em></h1></div>
 <nav aria-label="Stations">
-<button id="scope" data-station="scope" class="on">@scope<span>Scope</span></button>
-<button id="chart" data-station="chart">@map<span>Chart</span></button>
-<button id="stations" aria-expanded="false">@grid<span>Stations</span></button>
+<button aria-label="Scope" id="scope" data-station="scope" class="on">@scope<span>Scope</span></button>
+<button aria-label="Gun Deck" id="deck" data-station="deck">@hull<span>Gun Deck</span></button>
+<button aria-label="Chart" id="chart" data-station="chart">@map<span>Chart</span></button>
+<button aria-label="Stations" id="stations" aria-expanded="false">@grid<span>Stations</span></button>
 </nav>
 <div id="locker" hidden>
-<button id="deck" data-station="deck">@scope Deck gun</button><button id="bridge" data-station="bridge">@hull Bridge</button><button id="engine" data-station="engine">@battery Engine</button>
+<button id="bridge" data-station="bridge">@hull Bridge</button><button id="engine" data-station="engine">@battery Engine</button>
 <button data-station="sound">@waves Sound</button><button data-station="boat">@helm Damage</button>
 <button data-station="crewroom">@crew Crew</button><button id="log">@book Logbook</button>
 </div>
@@ -42,10 +43,10 @@ STYLEHERE</style>
 <div id="info"><div id="place">VIS CHANNEL</div><div id="date"></div></div>
 <div id="turn" class="row box">
 <button id="left" aria-label="Rotate left">‹</button>
-<span id="deckLabel" hidden>Deck gun · Drag to aim</span><div id="angles"><div><small>Boat</small><strong id="boatAngle"></strong></div><button id="setScope" aria-label="Set scope bearing"><small id="turnText">Scope</small><strong id="scopeAngle"></strong></button>
+<span id="deckLabel" hidden>Gun deck · Drag to aim</span><div id="angles"><button id="setScope" aria-label="Set scope bearing"><small id="turnText">Scope</small><strong id="scopeAngle"></strong></button>
 <button id="align">Align</button><div><small>Offset</small><strong id="offset"></strong></div></div>
 <div id="orbitPanel" hidden><button id="wide">Orbit</button><button id="stern">Stern</button></div>
 <button id="right" aria-label="Rotate right">›</button></div>
-<div id="arcBox" class="box" hidden><label for="arc">Arc</label><input id="arc" aria-label="Arc height" min="0" max="100" step="1" type="range" value="30"><output id="arcValue">30%</output></div>
+<div id="strike" hidden></div><div id="arcBox" class="box" hidden><div id="reach"><strong id="reachNow"></strong><small id="reachNote"></small></div><label for="arc">Arc</label><input id="arc" aria-label="Arc height" min="0" max="100" step="1" type="range" value="30"><output id="arcValue">30%</output></div>
 <div id="zoom" class="group"><button class="on">1×</button><button>2×</button><button>4×</button></div><div id="maptools" class="group" hidden><button id="register">Ports</button><button id="queue" aria-label="Queue waypoints">Route +</button><button id="berth">Base</button><button id="all">All</button><button id="center">Boat</button><button id="minus">−</button><button id="plus">+</button></div><div id="toast" class="box" hidden></div><section id="enginePanel" hidden><div id="machinery"><small>Engineering &nbsp; / &nbsp; <span id="boat"></span></small><h2 id="mode"></h2><div id="shaft"></div><div id="power"></div><div class="row"><label>Engine</label><button id="stop">Stop</button><button id="cruise">Cruise</button><button id="full">Full</button></div><div class="row"><label>Ballast</label><button id="surface">Surface</button><button id="glass">Scope · 8 m</button><button id="deep">Dive · 36 m</button><button id="level">Level off</button></div></div></section><div id="smoke"></div></main>
 <footer><div id="stats"></div><div id="action"><label id="type"></label><div id="contact"></div><div id="loadRow"><i></i><i></i><i></i><i></i><span id="loadText"></span></div><div class="row"><button id="capture" class="gold"></button><button id="gun">Deck gun</button></div></div></footer><dialog><button aria-label="Close" id="close">✕</button><article></article></dialog><input type="file" id="load" accept=".json" hidden><script>BUNDLE</script></html>

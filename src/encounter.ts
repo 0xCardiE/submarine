@@ -6,10 +6,10 @@ export function outfit(s){
 }
 // Arcade courses are fixed in the world. They never store a contact or follow one.
 export const sinkTime=70
+export const gameReach=(arc=30)=>Math.round(180+16.2*arc)
 export function play(p,gun,count){
- const size=gun?.05+.45*(p.arc??30)/100:1
  const span=gun?1.8:38
- return {arc:p.arc??30,damage:gun?1:4*count,when:p.time+span,start:p.time,gun,count,foam:p.foam,from:{x:p.x,z:p.z},to:move(p,gun?p.bearing:p.heading,gun?size*3600:3950),dud:!gun&&p.unreliable&&Math.random()<.14}
+ return {arc:p.arc??30,damage:gun?1:4*count,when:p.time+span,start:p.time,gun,count,foam:p.foam,from:{x:p.x,z:p.z},to:move(p,gun?p.bearing:p.heading,gun?gameReach(p.arc):3950),dud:!gun&&p.unreliable&&Math.random()<.14}
 }
 export const fraction=(q,time)=>clamp((time-q.start)/(q.when-q.start),0,1)
 export function at(q,time){
@@ -44,7 +44,7 @@ export function alertGroup(p,s){
  return true
 }
 export function recall(p){
- p.escort=0;p.coolOff=p.time+45;p.guard=-1
+ p.incoming=null;p.escort=0;p.coolOff=p.time+45;p.guard=-1
 }
 export function stepGuard(s,p,dt){
  if(!s.excursion)return false
@@ -77,9 +77,16 @@ export function pressure(p,dt){
  if(!g||g.sunk!==null){recall(p);return 0}
  p.escort-=dt
  if(p.escort<=0){recall(p);return 0}
+ if(p.incoming){
+ if(p.time<p.incoming.end)return 0
+ p.impact={...p.incoming,time:p.time}
+ p.incoming=null
+ return p.impact.loss
+ }
  if(dist(p,g)>510||p.time<p.pulse||!p.difficulty)return 0
  p.pulse=p.time+15
- return [0,11,18,24][p.difficulty]
+ p.incoming={x:g.x,z:g.z,name:g.name||'Escort',start:p.time,end:p.time+4,loss:[0,11,18,24][p.difficulty]}
+ return 0
 }
 
 export function alarm(p,source,record){

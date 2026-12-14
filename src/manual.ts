@@ -20,7 +20,7 @@ Tap any of the three large readings to open a keypad. Enter a whole number or dr
 Try a depth of 18 m in deep water. The arrow shows the direction of travel. When the boat levels at 18 m, the arrow disappears. <strong>Stations → Engine → Level off</strong> replaces the order with the nearest whole metre. The keypad limits depth according to the seabed and hull condition.
 |
 <strong>Scope · 8 m</strong> returns you to the glass. The view goes underwater below twelve metres. <strong>Surface</strong> orders zero metres. Speed takes time to change too. Set zero knots to coast to a stop. A manual heading or speed change clears a plotted route.`],
-['Navigation','Across the Adriatic',`Select <strong>Chart → All</strong> for the full gulf, including Venice, Trieste, the Dalmatian islands and the approaches to Otranto. Drag the paper to pan. Zoom with the wheel or the two scale buttons. <strong>Boat</strong> returns the chart to your position.
+['Navigation','Across the Adriatic',`Select <strong>Chart → All</strong> for the full gulf, including Venice, Trieste, the Dalmatian islands and the approaches to Otranto. Drag the paper to pan. Use the wheel to zoom around your boat and resume following it. The two scale buttons preserve a panned centre. <strong>Boat</strong> returns the chart to your position.
 |
 Tap open sea to set a waypoint. A dashed line joins the boat to it. The helm follows a straight course. Choose Route + to queue up to twelve more legs. Shift-click also queues a leg. A port must come last. Check every segment for land. Manual speed and heading orders cancel a waypoint.
 |
@@ -65,13 +65,13 @@ Coastline © OpenStreetMap contributors, ODbL 1.0. Depth data from EMODnet Bathy
 The world relief grid is sampled at 480 metres with selected 120-metre regional tiles. Deep soundings are capped at 300 metres in this dataset. Vessel traffic, fuel costs, campaign events and boat statistics are invented for play.`]
 ]
 book.splice(6,0,
-['The glass','Scope, bridge and exterior',`Use <strong>Scope</strong> for the circular glass and <strong>Chart</strong> for navigation. <strong>Stations</strong> opens Deck gun, Bridge, Engine, Sound, Damage, Crew and Logbook. Choosing Bridge orders a surface passage and opens the deck view at zero metres.
+['The glass','Scope, bridge and exterior',`Use <strong>Scope</strong> for the circular glass and <strong>Chart</strong> for navigation. <strong>Gun Deck</strong> opens the outdoor station. <strong>Stations</strong> opens Bridge, Engine, Sound, Damage, Crew and Logbook. Choosing Bridge orders a surface passage and opens the deck view at zero metres.
 |
 <strong>Scope depth</strong> orders eight metres. <strong>Surface</strong> orders zero. These controls are beside the glass. The depth dial continues to move after you give the order. The bridge closes as soon as you order a dive.
 |
-Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge, Deck gun and the exterior camera run at normal speed. The numbers at lower right change magnification.
+Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge, Gun Deck and the exterior camera run at normal speed. The numbers at lower right change magnification.
 |
-Below the glass, <strong>Boat</strong> is the current heading. Tap <strong>Scope</strong> beside it to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. Silent limits speed. Blow orders a faster ascent.`],
+The turquoise <strong>BOW</strong> marker tracks your heading on the compass strip. An arrow points left or right when the bow is outside the strip. The lower-left dial shows the exact heading. Tap <strong>Scope</strong> below the glass to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. Silent limits speed. Blow orders a faster ascent.`],
 ['Sea state','Reading the sky',`Choose your starting watch in New career. Weather develops automatically as you sail. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
 |
 Rain beads and runs down the glass. Moonlight glitters on clear nights. In heavy seas the horizon moves, ships pitch and spray breaks across the water. Thunder follows the changing storm. Distant vessels can disappear from the optical view while the chart retains a contact.
@@ -81,7 +81,7 @@ Use Sound to record a report. A ring shows where each vessel was at the time of 
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
 |
-<strong>Stations → Deck gun</strong> opens an outdoor view once the boat surfaces. Drag horizontally to turn the view and vertically to move the arcade marker. The <strong>Arc</strong> slider is another way to adjust the animation. The percentage is a fictional game control. The deck action closes as soon as the boat starts diving.
+<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. Drag horizontally to turn the view and vertically to move the arcade marker. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range displays the current distance. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
 |
 A supply stop restores all stores. Use <strong>Chart → Base</strong> to return to the base or call at a port.`],
 ['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the crew assignment. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
@@ -90,7 +90,7 @@ The four door controls change which compartments exchange water. Select a room t
 |
 Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the keypad. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
 |
-When an alarm spreads, the group can split up and the escort can leave formation. Follow the red ring on the chart and the warning in the corner. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. Practice run has no pursuit.`],
+When an alarm spreads, the group can split up and the escort can leave formation. An incoming warning names the escort. An orange trail crosses the view or chart before impact. A red flash and a hull report show the damage. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. Practice run has no pursuit.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Chart → Base orders the direct return passage. You can cancel en route. Check the chart for intervening land and steer around it if necessary.
 |
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.

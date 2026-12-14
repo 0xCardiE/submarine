@@ -246,10 +246,22 @@ dialog:has(#pad){width:min(360px,94vw);padding:20px 24px}
 @media(max-width:370px){#turn #left,#turn #right{width:34px}#angles>div,#turn #setScope{width:54px}.dial button.order{font-size:9px}#quick button{font-size:10px}}
 @media(max-height:550px){.dial button.order{display:block;font-size:10px;padding:0;margin:2px 0 0}.dial button.reading{font-size:18px;margin:0 0 2px}.controls button{height:22px}.dial label{font-size:9px}#quick,#zoom{bottom:6px}#arcBox{bottom:49px}#arcBox #arc{width:55px}#angles>div,#turn #setScope{width:55px}#angles strong{font-size:15px}#turn #left,#turn #right{padding:2px 5px 5px;width:32px}#turn #align{font-size:13px;padding:5px 6px}#turn{bottom:4px}#angles small{font-size:9px;letter-spacing:.4px}#pad{gap:4px}#keypad button{font-size:16px;padding:5px}dialog:has(#pad){padding:8px 18px}#orderDisplay{padding:5px}#pad #scrub{margin:8px 0}}
 @media(max-height:550px) and (max-width:640px){#zoom,#quick{bottom:47px}#arcBox{bottom:85px}}
-#locker #log{grid-column:1/-1}
+
 .episodes+.row{justify-content:space-between;margin-top:16px}
 #deckLabel{color:#ffda90;font:15px B;text-transform:uppercase;letter-spacing:1px;padding:0 6px}
 #turn #align{min-width:76px}
 @media(max-width:410px){#turn #align{min-width:54px;font-size:12px;padding:5px 2px}}
 @media(max-width:520px){.episodes button{font-size:14px;padding:10px 8px;letter-spacing:.6px}.episodes small{line-height:1.35}.episodes+.row button{font-size:14px;padding:10px 8px}#locker button{font-size:15px;gap:8px;letter-spacing:.9px}}
 @media(max-height:465px){#locker{max-height:calc(100dvh - 60px);overflow-y:auto}#locker button{padding:7px}}
+
+#reach{position:absolute;bottom:calc(100% + 4px);right:0;width:100%;background:#07171de8;border:1px solid #54676b;padding:7px 10px;text-align:right;border-radius:4px}
+#reach strong{font:18px B;letter-spacing:.7px;color:#ffe1ab;text-transform:uppercase}
+#reach small{display:block;font:10px M;letter-spacing:0;margin-top:3px}
+#reach small.far{color:#ff9978}
+#strike{position:absolute;z-index:4;top:30%;left:50%;transform:translateX(-50%);pointer-events:none;background:#340f0aeb;border:1px solid #fa8a64;color:#ffdfbd;font:17px B;letter-spacing:1.5px;text-transform:uppercase;padding:7px 16px;white-space:nowrap;box-shadow:0 2px 12px #16060677}
+main.struck:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 8vh 2vh #ed502699;z-index:4;pointer-events:none;animation:hitFade .85s ease-out forwards}
+@keyframes hitFade{to{opacity:0}}
+@media(max-width:1260px){header h1{display:none}nav button{padding-inline:9px}}
+@media(max-width:790px){.realTime nav span{display:inline}.realTime nav svg{display:none}#strike{font-size:14px;top:23%}}
+@media(max-width:590px){#arcBox{min-width:154px}#reach{padding:4px}#reach strong{font-size:15px}#reach small{font-size:9px}#rates button{padding-inline:2px}nav button{padding-inline:4px}}
+@media(max-width:365px){.realTime nav span{font-size:11px}nav button{padding-inline:3px}header .row button{padding-inline:2px}}
