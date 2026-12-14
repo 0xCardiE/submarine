@@ -1,3 +1,4 @@
+import {shipEffects,descent} from './foundering'
 import {deckModel} from './deck'
 import {land} from './world'
 import {vessel} from './vessel'
@@ -12,7 +13,7 @@ uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swe
 uniform sampler2D tex,mirror;
 uniform float mist,immersion,optics;
 uniform vec4 courses[4],wakes[4];
-uniform vec4 boat;
+uniform vec4 boat,rollers[4];
 
 
 uniform vec3 splash;
@@ -175,6 +176,18 @@ void main(){
  }
  }
  }
+ // Rings from the plunge spread across the surface in world metres.
+ for(int i=0;i<4;i++){
+ vec4 pulse=rollers[i];
+ if(pulse.w>0.){
+ float radius=length(direction*z-pulse.xy);
+ float ridge=radius-pulse.z+(yy-.5)*8.+(yy2-.5)*3.;
+ float foamLine=1.-smoothstep(.2,6.,abs(ridge));
+ float trough=1.-smoothstep(1.,9.,abs(ridge+8.));
+ c*=1.-.4*trough*pulse.w;
+ c=mix(c,vec3(.8,.94,.98)*(.39+.61*day),foamLine*pulse.w*(.51+.43*r));
+ }
+ }
  if(splash.z>0.){
  float radius=length(direction*z-splash.xy);
  float ring=abs(radius-splash.z*13.+(yy-.5)*6.);
@@ -202,14 +215,15 @@ function freighter(i){
  let ctx=canvas.getContext('2d'),gr=ctx.createRadialGradient(32,32,1,32,32,32)
  gr.addColorStop(0,'#fff');gr.addColorStop(1,'#fff0');ctx.fillStyle=gr;ctx.fillRect(0,0,64,64)
  const map=new T.CanvasTexture(canvas)
- for(let k=0;k<32;k++){
+ for(let k=0;k<44;k++){
  const s=new T.Sprite(new T.SpriteMaterial({map,color:k<20?0x242831:0xfff6df,transparent:true,depthWrite:false}))
+ if(k>=20)s.layers.set(1)
  g.add(s)
  }
  const wake=new T.Group()
  for(let j=0;j<32;j++){
  const puff=new T.Sprite(new T.SpriteMaterial({map,color:0xdbf8f2,transparent:true,depthWrite:false}))
- wake.add(puff)
+ puff.layers.set(1);wake.add(puff)
  }
  g.add(wake);g.userData.wake=wake
  return g
@@ -239,11 +253,6 @@ function dress(g,i){
  const x=[-5, -15, -29, -21][i]+2*j
  lamps.push(piece(group,x,[21.6,15.6,25,21.6][i],side*[8.18,8.18,7.18,7.68][i],1.22,1.08,.1,lit))
  }
- let sparks=[]
- for(let j=0;j<20;j++){
- const m=new T.SpriteMaterial({map:g.children[1].material.map,color:j%2?0xff651a:0xffc950,depthWrite:false,blending:T.AdditiveBlending})
- let v=new T.Sprite(m);group.add(v);sparks.push(v)
- }
  let bits=[]
  for(let j=0;j<12;j++)bits.push(piece(group,0,0,0,1+j%4,.6,1.4,cloth))
  return (s,t,day,age)=>{
@@ -254,14 +263,7 @@ function dress(g,i){
  v.children[3].rotation.z=v.children[6].rotation.z=stride
  v.children[4].rotation.z=v.children[5].rotation.z=-stride
  })
- lamps.forEach(v=>v.visible=day<.6)
- sparks.forEach((v,j)=>{
- v.visible=s.burning&&(s.hp>0||age<42)||age<4
- if(!v.visible)return
- let q=(j*.127+t*.87)%1
- v.position.set(-10+Math.sin(j*5+t)*9+q*7,10+q*18,9*Math.sign(Math.cos(j)))
- v.scale.set(8+6*q,16+q*6,1);v.material.opacity=(1-q)*.86
- })
+ lamps.forEach(v=>v.visible=day<.6&&s.hp>0)
  bits.forEach((v,j)=>{
  v.visible=age<6&&age>=0
  if(v.visible){v.position.set((j%2?1:-1)*age*(j+5),Math.max(.7,12+(j+3)*age-6*age*age),Math.sin(j*15)*age*13);v.rotation.z=age*j}
@@ -278,7 +280,7 @@ export function createView(canvas,height){
  for(let tx of [noise]){tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.magFilter=tx.minFilter=T.LinearFilter;tx.needsUpdate=true}
  const mirror=new T.WebGLRenderTarget(640,320)
  const towns=portsView(scene)
- let u:any={worldEye:{value:new T.Vector2()},boat:{value:new T.Vector4()},courses:{value:Array.from({length:4},()=>new T.Vector4())},wakes:{value:Array.from({length:4},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
+ let u:any={worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},courses:{value:Array.from({length:4},()=>new T.Vector4())},wakes:{value:Array.from({length:4},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
  sky.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:shader,depthTest:false,depthWrite:false})))
  const sun=new T.DirectionalLight(0xffcc89,3.2);sun.position.set(-5,3,-2)
@@ -378,6 +380,8 @@ export function createView(canvas,height){
  shader.fragmentShader='varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>','diffuseColor.rgb*=.65+.35*smoothstep(0.,1.4,freeboard);\n#include <roughnessmap_fragment>')
  }
  const core=new T.Sprite(new T.SpriteMaterial({map:(g.children[1] as T.Sprite).material.map,color:0xffb33e,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ core.layers.set(1)
+ core.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),0)]
  scene.add(core,g);pool.set(key,{g,core,update})
  }
  return pool.get(key)
@@ -472,12 +476,23 @@ export function createView(canvas,height){
  ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light
  ambient.color.setHex(below?0x8be4f3:0xfff4e3)
  sun.color.setHex(below?0xb5e7ee:storm>.3?0xddedfb:0xffdcac)
- for(const {g,core} of pool.values())g.visible=core.visible=false
+ let waveIndex=0
+ u.rollers.value.forEach(v=>v.set(0,0,0,0))
+ for(const {g,core,fx} of pool.values()){g.visible=core.visible=false;if(fx)fx.group.visible=false}
  targets.filter(s=>s.visible&&p.depth<=12&&!below).forEach(s=>{
- const i=s.type,{g,core,update}=getActor(s)
+ const i=s.type,actor=getActor(s),{g,core,update}=actor
  const sinking=s.sunk!==null
  let sink=sinking?Math.min(1,(p.time-s.sunk)/sinkTime):0
- let heel=sink*(s.i%2?1:-1)
+ if(sinking){
+ for(const onset of [.22,.39,.56,.69,.79,.84]){
+ const sec=(sink-onset)*sinkTime
+ if(sec<0||sec>11||waveIndex>=4)continue
+ const shift=(onset<.56?40:-24)*sizeOf[i]
+ const strength=T.MathUtils.smoothstep(sec,0,1.3)*(1-T.MathUtils.smoothstep(sec,4,11))
+ u.rollers.value[waveIndex++].set(s.x-p.x-east+shift*Math.sin(s.course*rad),s.z-p.z-north+shift*Math.cos(s.course*rad),12+sec*9,strength)
+ }
+ }
+ const pose=descent(sink,s.i%2?1:-1)
  const span=sizeOf[i],motion=floatShip(s,t,storm,span)
  const turn=((s.course-(g.userData.lastCourse??s.course)+540)%360)-180
  const elapsed=Math.max(.001,t-(g.userData.lastFrame??t))
@@ -485,12 +500,17 @@ export function createView(canvas,height){
  g.userData.bank=T.MathUtils.lerp(g.userData.bank||0,bank,1-Math.exp(-elapsed*.95))
  g.userData.lastFrame=t;g.userData.lastCourse=s.course
  const bob=motion.rise*(s.docked?.25:1)
- g.position.set(s.x-p.x,bob-(sink*6+Math.pow(sink,3.8)*108),p.z-s.z)
- g.rotation.set(motion.roll+g.userData.bank+heel*.97,-Math.PI/2-s.course*rad,motion.pitch+heel*.48,'YXZ')
+ g.position.set(s.x-p.x,bob-pose.drop*span,p.z-s.z)
+ g.rotation.set(motion.roll+g.userData.bank+pose.roll,-Math.PI/2-s.course*rad,motion.pitch+pose.pitch,'YXZ')
  let hit=p.time-s.flash;update(s,t,day,hit)
  core.visible=p.depth<=12&&s.visible&&hit<(s.hp>0?.62:1.6)
  if(core.visible){core.position.copy(g.position);core.position.y+=10+hit*12;core.scale.setScalar((s.hp>0?12:24)+Math.sqrt(hit)*(s.hp>0?48:105));core.material.opacity=Math.max(0,1-hit/1.6);core.rotation.x=t}
  g.visible=p.depth<=12&&s.visible;g.scale.setScalar(span)
+ if(sinking||s.burning||hit<3){
+ if(!actor.fx){actor.fx=shipEffects(core.material.map);scene.add(actor.fx.group)}
+ g.updateMatrixWorld(true)
+ actor.fx.update(g,s,p,t,storm,span,sink,hit,day)
+ }
  const wash=g.userData.wake
  wash.visible=!s.docked&&p.mode!=='training'&&!sinking
  if(wash.visible)wash.children.forEach((v,j)=>{
@@ -499,24 +519,34 @@ export function createView(canvas,height){
  const trail=61+u*(swift?145:90)
  v.position.set(trail,.38+.29*Math.cos(j+t*2.32)-bob/span-motion.pitch*trail,(j%2?1:-1)*(5+u*22+1.6*Math.sin(j+t))+g.userData.bank*u*u*315)
  v.scale.set(30+u*24,3+u*(swift?6:2),1)
- v.material.opacity=(1-u)*(swift?.79:.46)*(.37+.63*day)
+ v.material.opacity=T.MathUtils.smoothstep(u,0,.08)*(1-u)*(swift?.79:.46)*(.37+.63*day)*(.27+.73*Math.abs(Math.sin((s.bearing-s.course)*rad)))
  })
- g.children.slice(1,33).forEach((b:any,k)=>{
+ g.children.slice(1,45).forEach((b:any,k)=>{
  let r=((k+t*1.6)%20)/20
- if(k<20){b.visible=sink<.84;const [x0,y0]=funnel[i]
+ if(k<20){b.visible=!s.burning&&sink<.28;const [x0,y0]=funnel[i]
  const x=s.burning?-8:i===2&&k%2?-14:x0
  b.position.set(x+r*(storm*39+36), (s.burning?13:y0)+Math.sqrt(r)*19+2*r*Math.sin(19*r+t),r*6)
- b.scale.set(4+r*28,5+23*r,1);b.material.opacity=(s.burning?.86:s.docked?.08:.36)*(1-r)*(1-sink)}
+ b.scale.set(4+r*28,5+23*r,1);b.material.opacity=(s.docked?.08:.36)*(1-r)*(1-T.MathUtils.smoothstep(sink,.06,.28))}
  else {
- const x=-72+((k-20)*12+t*7)%144
- b.position.set(x,.45+Math.sin(k+t*3)*.23-bob/span-motion.pitch*x,(2+8*Math.sin((x+75)*Math.PI/150)**.5)*(Math.sin((s.bearing-s.course)*rad)>0?1:-1))
- b.scale.set(18,x<-54?4+storm*3:1.75,1);b.material.opacity=(s.docked||p.mode==='training'||sinking?0:.65)
+ // Both rails carry foam. A head-on crossing must never flip a whole row of sprites.
+ const side=k<32?1:-1,u=(((k-20)%12)/12+t*7/144)%1,x=-72+144*u
+ const facing=side*Math.sin((s.bearing-s.course)*rad)
+ const fade=T.MathUtils.smoothstep(u,0,.075)*(1-T.MathUtils.smoothstep(u,.86,1))
+ const beam=2+8*Math.sqrt(Math.sin((x+75)*Math.PI/150))
+ b.position.set(x,.39+Math.sin(k+t*3)*.17-bob/span-motion.pitch*x,side*beam)
+ const bow=1-T.MathUtils.smoothstep(x,-66,-44)
+ b.scale.set(12+4*Math.abs(facing),1.45+bow*(2.3+storm*1.7),1)
+ b.material.opacity=s.docked||p.mode==='training'||sinking?0:fade*(.22+.42*T.MathUtils.smoothstep(facing,-.28,.28))
  }
  })
  })
+ // Foam, spray and luminous effects are already on the water. Mirroring
+ // their billboards produces a second, unstable light source below the hull.
+ cam.layers.set(0)
  if(p.depth<=12&&!below){
  renderer.setRenderTarget(mirror);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(null)
  }
+ cam.layers.enable(1)
  const radius=Math.ceil(Math.min(h*.45,w*.465)*ratio)+3
  if(scope){renderer.setScissor(Math.floor(canvas.width/2-radius),Math.floor(canvas.height/2-radius),radius*2,radius*2);renderer.setScissorTest(true)}
  renderer.setClearColor(0,1);renderer.clear();renderer.render(sky,fixed);renderer.render(scene,cam)

@@ -1,3 +1,4 @@
+import {sinkTime} from './encounter'
 import clips from './voices.json'
 import {conditions} from './conditions'
 let ambience,ac,bus,motor,gain,rumble,water,rainBus,nextWave=0,nextRain=0
@@ -83,11 +84,17 @@ export function mix(p,playing){
 }
 let room,nextField=0,nextFire=0,nextCreak=0,nextSpray=0
 // From a fresh region of the noise bed, excite a resonant cavity with a short transient.
-function layer(hz,q,level,attack,decay,delay=0,pan=0){
+function layer(hz,q,level,attack,decay,delay=0,pan=0,bend=1){
  if(!ac||!audible)return
  const start=ac.currentTime+delay,src=ac.createBufferSource(),filter=ac.createBiquadFilter(),amp=ac.createGain(),lr=ac.createStereoPanner()
  src.buffer=rumble;src.loop=true;src.playbackRate.value=.945+Math.random()*.11
  filter.type='bandpass';filter.frequency.value=hz*(.96+.08*Math.random());filter.Q.value=q
+ if(bend!==1){
+ const pitch=filter.frequency.value
+ filter.frequency.setValueAtTime(pitch,start)
+ filter.frequency.exponentialRampToValueAtTime(pitch*1.12,start+attack)
+ filter.frequency.exponentialRampToValueAtTime(pitch*bend,start+attack+decay*.78)
+ }
  amp.gain.setValueAtTime(0,start);amp.gain.linearRampToValueAtTime(level,start+attack);amp.gain.exponentialRampToValueAtTime(.00001,start+attack+decay)
  lr.pan.value=pan;src.connect(filter);filter.connect(amp);amp.connect(lr);lr.connect(ambience);lr.connect(room)
  src.start(start,Math.random()*3.8);src.stop(start+attack+decay+.01)
@@ -158,6 +165,27 @@ export async function reply(text){
  src.start()
  }catch{decoded.delete(text)}
 }
+// Trigger from patrol time, so loading a save resumes at the current stage.
+const lastStage=new WeakMap()
+function strain(s,progress,gain,pan){
+ const stage=[0,.09,.19,.28,.39,.5,.61,.69,.75,.81,.86,.92].findLastIndex(k=>progress>=k)
+ if(stage<0||progress>=1||lastStage.get(s)===stage)return
+ lastStage.set(s,stage)
+ const force=gain*(.65+progress)
+ if(stage<10){
+ const pitch=[197,263,178,225][stage%4]
+ for(const ratio of [1,1.51,2.04,3.83]){
+ layer(pitch*ratio,39,force*2.7/Math.sqrt(ratio),.38,3.35,.04*ratio,pan,.51)
+ }
+ layer(87,7,force*4,.23,4.6,.24,pan,.65)
+ for(let j=0;j<4;j++)layer(640+j*43,22,force*.67,.012,.51,.73+j*.115,pan,.72)
+ }
+ if([4,7,9,10,11].includes(stage)){
+ layer(67,1.6,force*6,.15,4.8,0,pan)
+ layer(420,.72,force*1.54,.8,4.6,.11,pan)
+ layer(1650,.83,force*.84,1.2,3.5,.28,pan)
+ }
+}
 function mechanical(p,now){
  if(now>=nextBeat){
  const quiet=p.depth>0
@@ -173,8 +201,9 @@ function mechanical(p,now){
  const d=Math.hypot(s.x-p.x,s.z-p.z)
  if(d>3200)continue
  const gain=1/(1+(d/785)**2)
+ if(s.sunk!=null)strain(s,(p.time-s.sunk)/sinkTime,Math.sqrt(gain)*under,Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180))
  if(!s.docked&&s.hp>0)roar+=gain
- if(s.burning&&(s.hp||p.time-s.sunk<48)&&gain>fire){
+ if(s.burning&&(s.hp||p.time-s.sunk<.58*sinkTime)&&gain>fire){
  fire=gain;side=Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)
  }
  }

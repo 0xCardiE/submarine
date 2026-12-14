@@ -80,3 +80,7 @@ Run `node screws.cjs` to test the full swept radius of both rotors against the h
 ### Scope motion and deck animation
 
 With the game on port 3000, run `node sea-motion.cjs` to sample consecutive sea frames at 8 m and 9 kt across all three zoom settings. The test checks temporal contrast in a water-only crop. Run `node deck-view.cjs` for the rotating mount, shot animation and portrait layout. Set `CAPTURE` to a temporary path prefix to save the frames.
+
+### Ship waterline and sinking checks
+
+Run `node bow-view.cjs` to check the bow foam as an approaching vessel crosses the centre line at 2× and 4×. The test compares frames with nearly identical geometry and a fixed wave clock, then tests the particle loops. Run `node loss-view.cjs` to check flame pixels during a broadside sinking. Both tests take an optional `CAPTURE` path prefix. With the build on port 3000, `node sinking.cjs` checks the metal resonance channels during a saved sinking.
