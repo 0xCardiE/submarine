@@ -1,0 +1,18 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{let b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+try{
+let p=await b.newPage({viewport:{width:1280,height:840}});p.setDefaultTimeout(45000)
+let errors=[];p.on('pageerror',e=>{errors.push(String(e));console.log(e)});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,600))})
+let click=id=>p.locator('#'+id).click(),station=async id=>{if(!['scope','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()},watch=()=>p.waitForTimeout(500),pic=async name=>{await watch();await p.screenshot({path:'test-'+name+'.jpg'});console.log(name)}
+await p.goto('http://localhost:3000');await click('new');await click('career');await click('sail');await pic('orders4');await click('accept')
+await p.waitForFunction(()=>document.querySelector('#goal').textContent.includes('Return'))
+await pic('chart4');await click('register');await pic('ports4');await click('close');await click('capture')
+await p.waitForSelector('#again');await pic('report4');await p.locator('[data-for=shore]').click();await p.locator('.picklist button').nth(0).click();await click('again');await click('decline')
+assert.equal(await p.locator('#date').innerText(),'11 JUN 1940')
+await station('crewroom');await click('swapWatch');await pic('crew4');await station('boat');await click('train');await pic('damage4')
+await click('menu');await click('saveGame');await click('slot1');const q=await p.evaluate(()=>JSON.parse(localStorage.getItem('aw2-1')))
+assert.equal(q.crew.length,6);assert.equal(q.watch,1);assert(q.ships.length>70);assert(q.leaks.some(v=>v>0));assert(q.time>86400)
+await click('menu');await click('loadGame');await click('slot1');await station('crewroom');await watch()
+assert.match(await p.locator('#standing').innerText(),/Blue/)
+assert.deepEqual(errors,[]);console.log('PASS')
+}finally{await b.close()}})()

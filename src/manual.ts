@@ -1,0 +1,128 @@
+export const book=[
+['First command','Your first ten minutes',`Choose <strong>New patrol</strong>, select a boat and take the Vis passage assignment. The boat starts stationary at eight metres. The number above the glass is the direction you are looking. Heading on the brass dial is the direction your boat will travel.
+|
+Drag the glass to change the view. A single tap starts an action, even in open water. There is no lock on a selected ship. The chart and the glass follow the same moving ships. Each ship class has its own hull strength. A hit makes a flash and can leave smoke and lasting fire. Watch the ship list and slip below the water when its remaining strength reaches zero. Other vessels may turn and run.
+|
+Open the chart. The gold diamond marks your rendezvous. After the assignment, select <strong>Return</strong> to order a surface passage there. Check the course for islands. A safe arrival banks your points.
+|
+For a quieter voyage, choose <strong>Free cruise</strong>. There is no required score. Explore the gulf, call at ports and practice handling the boat.`],
+['Boat selection','Three hulls, three voyages',`The boats and flotillas are fictional. Their gauges use knots, metres and a simulated clock. Their performance is tuned for the game.
+|
+<strong>Petrel</strong> is a quick coastal boat. She changes direction and depth rapidly but carries the smallest reserve. Take her for island passages and short sorties.
+|
+<strong>Nautilus</strong> is the balanced boat. Her larger battery buys more time below the surface. She is the default choice for your first command.
+|
+<strong>Atlas</strong> trades agility for fuel capacity, battery endurance and stores. Order a turn early in confined waters. She is suited to a crossing from Italy to Dalmatia.`],
+['Orders','Heading, speed and depth',`Each needle shows what the boat is doing now. The turquoise triangle marks your order. The number beneath the buttons stays visible until you change that order. On small screens, follow the two numbers instead of the needle.
+|
+Tap any of the three large readings to open a keypad. Enter a whole number or drag the slider, then confirm. You can also tap the rim of a lower dial. Tap <strong>− / +</strong> for one degree, knot or metre at a time. Hold for larger changes.
+|
+Try a depth of 18 m in deep water. The arrow shows the direction of travel. When the boat levels at 18 m, the arrow disappears. <strong>Stations → Engine → Level off</strong> replaces the order with the nearest whole metre. The keypad limits depth according to the seabed and hull condition.
+|
+<strong>Scope · 8 m</strong> returns you to the glass. The view goes underwater below twelve metres. <strong>Surface</strong> orders zero metres. Speed takes time to change too. Set zero knots to coast to a stop. A manual heading or speed change clears a plotted route.`],
+['Navigation','Across the Adriatic',`Select <strong>Chart → All</strong> for the full gulf, including Venice, Trieste, the Dalmatian islands and the approaches to Otranto. Drag the paper to pan. Zoom with the wheel or the two scale buttons. <strong>Boat</strong> returns the chart to your position.
+|
+Tap open sea to set a waypoint. A dashed line joins the boat to it. The helm follows a straight course. Choose Route + to queue up to twelve more legs. Shift-click also queues a leg. A port must come last. Check every segment for land. Manual speed and heading orders cancel a waypoint.
+|
+A port dot represents the mapped town. Click near its label or dot to select a nearby water approach. At a port the boat can take on fresh stores. If land blocks your leg the crew stops short when possible. A grounding can cost hull points.
+|
+The chart uses the full repository shoreline. Soundings are estimates. Small coves may have fewer samples than open water. These charts are for the game only.`],
+['Engine room','Power and endurance',`Open <strong>Engine</strong> to see propulsion mode, actual and ordered speed, battery current, fuel burn and clearance. The top of the panel shows the active boat. The engine note rises with shaft speed.
+|
+Surface running spends fuel, and the generator charges the battery. Below the surface the motor draws from the battery. The battery still drains slowly with the propeller stopped. Increasing the speed order increases consumption disproportionately.
+|
+Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets give orders to the ballast crew. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
+|
+A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
+['The watch','Ships and sea traffic',`The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+|
+Ships cruise between changes of course, turn around headlands and can scatter when alarmed. The log records changes of state. Regular services continue across the gulf when you leave the area.
+|
+The game uses abstract combat. See Status lights for the four lamps and the meaning of the readouts.
+|
+Destroying the assigned number of ships opens the return order. Additional victories are optional. A damaged hull lowers the score at the end of the patrol.`],
+['Time and passage','Long voyages',`Use the chart’s time controls to set the speed of the watch. The clock, propulsion, supplies and other vessels advance together. An accelerated day includes dawn, full daylight, dusk and darkness.
+|
+Choose 1×, 5×, 15×, 30× or 60×. At 60× one second represents a minute at sea. Automatic passages use the same limit. Monitor your reserves and plan short legs in narrow water. The watch slows time for a hazard or an arrival.
+|
+The chart can follow your boat while it moves. Dragging it sets a fixed centre. Tap <strong>Boat</strong> to resume following. When the coast closes in, compare the sounding with the keel reading in the engine room.`],
+['Patrol record','Save, load and resume',`Open the top-right menu to save into any of three local slots. A redrafted order or a change of heading is recorded with the rest of the boat. Loading a slot resumes that moment, including moving vessels and active orders.
+|
+<strong>Continue</strong> restores the latest automatic save. Starting a new patrol replaces this automatic record. Save a voyage into a numbered slot first if you intend to return.
+|
+<strong>Export</strong> writes a portable JSON file. Use <strong>Import</strong> on the load screen to carry it between browsers. Browser storage can disappear if you clear site data. This edition uses a new save format.
+|
+The logbook records the most recent entries with their simulation times. Ending an assignment lets you continue into a new patrol with your accumulated score.`],
+['Reference','Keyboard & touch',`<strong>A / D</strong> &nbsp; Order a heading change<br><strong>W / S</strong> &nbsp; Increase or decrease speed<br><strong>Q / E</strong> &nbsp; Rise or dive<br><strong>← / →</strong> &nbsp; Hold to rotate the view<br><strong>F</strong> &nbsp; Align the view with the boat<br><strong>X</strong> &nbsp; Open or close the exterior camera<br><strong>V</strong> &nbsp; Order eight metres<br><strong>B</strong> &nbsp; Open the bridge at the surface<br><strong>Z</strong> &nbsp; Cycle magnification<br><strong>M</strong> &nbsp; Switch between glass and chart<br><strong>R</strong> &nbsp; Engine room<br><strong>Space</strong> &nbsp; Primary game action<br><strong>G</strong> &nbsp; Surface action<br><strong>Esc</strong> &nbsp; Menu or close a panel
+|
+On a phone use the two arrows below the glass or drag the view. Drag vertically to look up or down. Double-tap the sea to level the view. Tap the instrument buttons for small corrections. Rotate the device for a wider view. The menu, save screens and manual pause the watch.
+|
+The speaker in the upper bar controls all sound. If the browser has suspended audio, tap it to restore sound.`],
+['Chart office','Sources & credits',`Adriatic Watch is an original fictional submarine game built with Three.js. The coast, named ports, terrain and bathymetry come from <a target="_blank" href="https://github.com/0xCardiE/adriatic1575/tree/main/game/public/maps">0xCardiE / adriatic1575</a>.
+|
+Coastline © OpenStreetMap contributors, ODbL 1.0. Depth data from EMODnet Bathymetry, CC BY 4.0. Terrain from Copernicus GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
+|
+The world relief grid is sampled at 480 metres with selected 120-metre regional tiles. Deep soundings are capped at 300 metres in this dataset. Vessel traffic, fuel costs, campaign events and boat statistics are invented for play.`]
+]
+book.splice(6,0,
+['The glass','Scope, bridge and exterior',`Use <strong>Scope</strong> for the circular glass and <strong>Chart</strong> for navigation. <strong>Stations</strong> opens Bridge, Engine, Sound, Damage, Crew and Logbook. Choosing Bridge orders a surface passage and opens the deck view at zero metres.
+|
+<strong>Scope depth</strong> orders eight metres. <strong>Surface</strong> orders zero. These controls are beside the glass. The depth dial continues to move after you give the order. The bridge closes as soon as you order a dive.
+|
+Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge and the exterior camera run at normal speed. The numbers at lower right change magnification.
+|
+Below the glass, <strong>Boat</strong> is the current heading. Tap <strong>Scope</strong> beside it to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> centres the glass and keeps it with the bow through a turn. Panning releases it. Silent limits speed. Blow orders a faster ascent.`],
+['Sea state','Reading the sky',`Select a starting watch and weather in New Patrol. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
+|
+Rain beads and runs down the glass. Moonlight glitters on clear nights. In heavy seas the horizon moves, ships pitch and spray breaks across the water. Thunder follows the changing storm. Distant vessels can disappear from the optical view while the chart retains a contact.
+|
+Use Sound to record a report. A ring shows where each vessel was at the time of the report. The label is its age in minutes. Reports disappear from the chart after fifteen minutes. Wreck crosses remain for two game hours.`],
+['Status lights','Reading the four lamps',`The four strips above the action buttons show the game’s automatic loading cycle. Green means ready. Amber fills while the timer runs. An empty strip with no timer means that position is out of stock. The chart keeps the same readout.
+|
+A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
+|
+At the surface the <strong>Arc</strong> slider changes the height of the animated deck shot. The percentage is a fictional game control. The deck action closes as soon as the boat starts diving.
+|
+A supply stop restores all stores. Use <strong>Chart → Base</strong> to return to the base or call at a port.`],
+['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the crew assignment. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
+|
+The four door controls change which compartments exchange water. Select a room to send the damage party there. After the assigned task the party moves to other damage. Stand down releases them. A fire consumes air and damages the hull while it burns.
+|
+Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the keypad. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
+|
+When an alarm spreads, the group can split up and the escort can leave formation. Follow the red ring on the chart and the warning in the corner. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. Training has no pursuit.`],
+['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Chart → Base orders the direct return passage. You can cancel en route. Check the chart for intervening land and steer around it if necessary.
+|
+A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.
+|
+The battery refit extends electrical endurance, the fuel tank extends cruising range, and the pumps accelerate water removal. A mission return after meeting your quota ends the patrol and applies the same replenishment.`],
+['Assignments','The service record',`Training provides four stationary hulls. Single Battle offers eight original Adriatic scenarios and a random choice. New Patrol includes convoy duty, free sailing and an extended career. Select the boat and difficulty before departure.
+|
+A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Single Battle opens with a contact card.
+|
+Your report lists score and tonnage separately. A high hull rating earns a medal, and 600 points earns promotion. The local Hall of Fame lists the top ten recorded results. Recognition school is available on the same page.
+|
+Choose Patrol track at the debrief to scrub through the recent voyage. It shows your boat’s course at thirty-second intervals. The track is limited to 600 samples.`])
+
+book.push(
+['Watch bill','Taking over the watch',`Select <strong>Stations → Crew</strong> to meet the two watches. Each has a pilot, engineer and chief. The bars show how much energy remains as fatigue rises. Experience travels with the crew when you change boats between assignments.
+|
+Gold and Blue trade places every four hours of game time. <strong>Relieve watch</strong> puts the other team on duty immediately and starts a fresh four hours. Switch automatic rotation off to make each handover yourself.
+|
+A tired or injured watch works more slowly. Rest helps the off-duty crew recover. Smoke and emergency work increase fatigue. A port call gives the crew time to recover and restores worn machinery.
+|
+Try the drill on the Damage page, then check Crew. A leak can admit water while the party works. A blackout temporarily reduces power. Smoke can linger after a fire goes out. Select <strong>Voice</strong> to silence spoken reports while keeping the sea and machinery audible.`],
+['Port register','Following the regular services',`In free cruise, patrol and career, 72 named ships travel 24 regular routes. They continue their voyages beyond your horizon. Ships pause at either end of a route and then make the return crossing.
+|
+Select <strong>Chart → Ports</strong> to read port notices and check the next change for listed ships. Select <strong>Toggle shipping lanes</strong> to show the regular routes. A lane tells you where the service runs. The ship may be elsewhere along it.
+|
+A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The watch records its name and class when identification is complete.
+|
+The recognition book illustrates the four classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
+['Sailing orders','Your first career patrol',`Start a career in the Vis area to sail from Komiža on 10 June 1940. Read the dated bulletin and orders. Choose <strong>Cast off</strong> to follow the plotted legs or <strong>Review chart</strong> to inspect the passage. Retrieve unfinished orders from Chart → Ports.
+|
+The first assignment is a survey. The boat stops near the marker and logs completion. Choose <strong>Return</strong> for the passage back. Keep the chart open to follow the last leg into port.
+|
+Later orders include dispatch and supply stops on the surface, and a convoy inspection. For the inspection, identify a ship and visit the rendezvous. If you have reached the marker first, open the glass there.
+|
+The report lets you replay the track, change commands and choose shore leave. The shipping timetable advances while you are away. The campaign closes on 8 May 1945.`])

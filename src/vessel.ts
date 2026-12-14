@@ -1,0 +1,209 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+// Bow is local -Z. Fittings share a single batch and a salt-weathered finish.
+export function vessel(){
+ const group=new T.Group(),parts=[]
+ const metal=0x46575a,shade=0x253437,edge=0x718283,black=0x131f23,brass=0xc19d59,rust=0x905837,ivory=0xe7dcb9
+ const vec=(x,y,z)=>new T.Vector3(x,y,z)
+ let seed=873
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)
+ function piece(g,x,y,z,color,rotation=null){
+ if(rotation)g.applyQuaternion(rotation)
+ g.translate(x,y,z)
+ let b=g.index?g.toNonIndexed():g;b.clearGroups();b.deleteAttribute('uv')
+ const c=new T.Color(color),colors=new Float32Array(b.attributes.position.count*3)
+ for(let i=0;i<colors.length;i+=3){colors[i]=c.r;colors[i+1]=c.g;colors[i+2]=c.b}
+ b.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(b)
+ }
+ const box=(x,y,z,w,h,d,c)=>piece(new T.BoxGeometry(w,h,d),x,y,z,c)
+ const disc=(x,y,z,r,h,c,n=22)=>piece(new T.CylinderGeometry(r,r,h,n),x,y,z,c)
+ function rod(a,b,r,c,n=7){
+ const dir=b.clone().sub(a),center=a.clone().lerp(b,.5)
+ piece(new T.CylinderGeometry(r,r,dir.length(),n),center.x,center.y,center.z,c,new T.Quaternion().setFromUnitVectors(vec(0,1,0),dir.normalize()))
+ }
+ function ring(x,y,z,r,thickness,c){
+ piece(new T.TorusGeometry(r,thickness,7,32).rotateX(Math.PI/2),x,y,z,c)
+ }
+ const radius=z=>3.58*Math.sqrt(Math.max(.00001,1-(Math.abs(z)/36)**(z>0?2.36:3.48)))
+ const shell=[]
+ for(let j=0;j<=96;j++){
+ let z=-36+j*.75;shell.push(new T.Vector2(radius(z),z))
+ }
+ const hull=new T.LatheGeometry(shell,56).rotateX(Math.PI/2)
+ piece(hull,0,-1.98,0,shade)
+ for(let j=-33;j<=33;j+=3.75)piece(new T.TorusGeometry(radius(j),.022,5,50),0,-1.98,j,black)
+ // Tapered steel casing, timber walkway and drainage slots.
+ const width=z=>2.45*Math.max(.065,Math.sqrt(Math.max(0,1-(Math.abs(z)/33)**3)))
+ function strake(y,drop,col){
+ const shape=new T.Shape()
+ for(let j=-33;j<=33;j++)shape[j===-33?'moveTo':'lineTo'](-width(j),-j)
+ for(let j=33;j>=-33;j--)shape.lineTo(width(j),-j)
+ shape.closePath()
+ piece(new T.ExtrudeGeometry(shape,{depth:drop,bevelEnabled:false}).rotateX(-Math.PI/2),0,y-drop,0,col)
+ }
+ strake(1.69,1.53,metal);strake(1.76,.08,shade)
+ const woods=[0x675748,0x776551,0x695f51,0x766857,0x645646,0x806e5a]
+ for(let j=-11;j<=11;j++){
+ let x=j*.195
+ const stop=33*Math.cbrt(1-((Math.abs(x)+.18)/2.45)**2)
+ for(let start=-stop;start<stop;){
+ const end=Math.min(stop,start+3.8+random()*2.2)
+ box(x,1.775,(start+end)/2,.183,.034,end-start-.016,woods[Math.floor(random()*woods.length)])
+ if(start<1&&start>-24)disc(x,1.795,start+.09,.017,.007,black,6)
+ start=end
+ }
+ }
+ for(const sign of [-1,1]){
+ for(let j=-30;j<30;j++){
+ const x=width(j)*sign
+ box(x,1.19,j,.062,.28,.59,black)
+ rod(vec(x,1.77,j),vec(width(j+1)*sign,1.77,j+1),.064,edge)
+ if(j%2===0)disc(x,1.826,j,.05,.034,shade,6)
+ }
+ for(let j=-30;j<=30;j+=3){
+ const x=(width(j)-.12)*sign
+ disc(x,1.89,j,.085,.2,shade);disc(x,2.29,j,.038,1.06,metal)
+ disc(x,2.77,j,.057,.086,brass)
+ if(j===30)break
+ const end=(width(j+3)-.12)*sign
+ for(const y of [2.28,2.78]){
+ for(let k=0;k<4;k++){
+ const point=q=>vec(x+(end-x)*q,y-.082*Math.sin(q*Math.PI),j+3*q)
+ rod(point(k/4),point((k+1)/4),y>2.5?.022:.014,shade,5)
+ }
+ }
+ }
+ for(let j of [-24,-14,11,23]){
+ const x=sign*1.52
+ box(x,1.83,j,.47,.12,1,black)
+ for(let z of [j-.25,j+.25]){disc(x,2.02,z,.125,.36,metal);disc(x,2.21,z,.17,.055,edge)}
+ }
+ }
+ for(let z of [-25,-12,12,24]){
+ disc(0,1.83,z,.98,.12,black);disc(0,1.95,z,.91,.18,metal)
+ disc(0,2.06,z,.74,.08,shade);ring(0,2.12,z,.661,.038,edge)
+ disc(0,2.13,z,.096,.23,brass);ring(0,2.26,z,.33,.028,rust)
+ for(let i=0;i<16;i++){
+ const a=i*Math.PI/8
+ disc(.827*Math.sin(a),2.047,z+.827*Math.cos(a),.035,.056,edge,6)
+ if(i%4===0)rod(vec(0,2.26,z),vec(.33*Math.sin(a),2.26,z+.33*Math.cos(a)),.021,metal)
+ }
+ box(0,2.06,z+.733,.37,.11,.14,edge)
+ }
+ // Painted grilles along each side of the upper walkway.
+ for(let sign of [-1,1])for(let z of [-21,-17,-8,8,17,21]){
+ box(sign*1.22,1.81,z,.59,.038,1.96,black)
+ for(let k=-8;k<=8;k++)box(sign*1.22,1.847,z+.11*k,.63,.043,.052,metal)
+ }
+ for(let k=0;k<6;k++)ring(1.26,1.857+k*.046,-10,.41,.031,0x948267)
+ for(let z of [-29,28]){
+ disc(0,1.98,z,.48,.38,shade);disc(0,2.21,z,.56,.11,edge)
+ disc(0,2.38,z,.28,.25,metal);disc(0,2.53,z,.37,.06,brass)
+ }
+ // Raised bridge, windscreen rim, observation posts and companionway.
+ const tower=(y,r,d,h,c)=>piece(new T.CylinderGeometry(r,r+.06,h,42).scale(1,1,d/r),0,y,.7,c)
+ tower(3.43,1.71,4.93,3.54,metal)
+ tower(5.18,1.78,4.96,.14,shade)
+ tower(5.63,1.56,4.24,.96,edge)
+ tower(6.13,1.64,4.33,.12,shade)
+ tower(6.21,1.45,4.09,.055,black)
+ for(const j of [-1,1]){
+ for(let k=0;k<7;k++){
+ box(j*1.72,2.2+k*.39,1,.14,.056,.71,edge)
+ box(j*1.58,5.75,-.7+k*.46,.06,.24,.31,black)
+ }
+ for(let k of [-1,1])disc(j*1.8,3.5,1+.36*k,.04,2.79,shade)
+ piece(new T.TorusGeometry(.44,.102,10,32).rotateY(Math.PI/2),j*1.75,4.23,-.6,0xc45c31)
+ for(let k of [-1,1])box(j*1.75,4.23+.43*k,-.6,.21,.21,.22,ivory)
+ }
+ for(let [z,h] of [[-.8,4.4],[.4,3.3],[2.5,5.7]]){
+ disc(0,6.45,z,.23,.54,metal);disc(0,6.2+h/2,z,.088,h,edge)
+ disc(0,6.2+h,z,.105,.36,black);disc(0,5.94+h,z,.1,.11,brass)
+ }
+ box(0,10.43,2.5,3.68,.09,.13,metal)
+ for(let sign of [-1,1]){
+ rod(vec(sign*1.82,10.43,2.5),vec(0,11.8,2.5),.016,black)
+ rod(vec(sign*1.82,10.43,2.5),vec(sign*.9,2.47,30),.018,black)
+ box(sign*2.7,-2.14,31,5.2,.23,2.72,shade)
+ }
+ box(0,-1.75,32,.34,6.1,3.4,metal)
+ const screws=new T.Group()
+ group.add(screws)
+ const brassBlade=new T.MeshStandardMaterial({color:0xd9a45b,roughness:.36,metalness:.31,side:T.DoubleSide})
+ const hubSkin=new T.MeshStandardMaterial({color:0x9f6834,roughness:.38,metalness:.22})
+ const wheels=[]
+ for(const sign of [-1,1]){
+ const x=sign*2.35,y=-2.69
+ rod(vec(x*.61,y,22),vec(x,y,33.6),.153,metal,18)
+ rod(vec(x*.72,-1.62,28.8),vec(x,y,31.9),.17,edge,10)
+ rod(vec(sign*.72,-2.16,31.6),vec(x,y,31.9),.106,shade,9)
+ const rotor=new T.Group()
+ rotor.position.set(x,y,33.75);screws.add(rotor);wheels.push(rotor)
+ const cap=new T.Mesh(new T.SphereGeometry(.31,26,16).scale(1,1,1.9),hubSkin)
+ rotor.add(cap)
+ for(let j=0;j<4;j++){
+ const profile=new T.Shape()
+ profile.moveTo(.12,-.14);profile.bezierCurveTo(.47,-.27,.88,-.42,1.2,-.12)
+ profile.bezierCurveTo(1.43,.13,1.25,.63,1.03,.69)
+ profile.bezierCurveTo(.79,.73,.61,.22,.11,.14)
+ profile.closePath()
+ const blade=new T.ExtrudeGeometry(profile,{depth:.052,bevelEnabled:true,bevelSize:.02,bevelThickness:.016,bevelSegments:2})
+ const points=blade.attributes.position
+ for(let k=0;k<points.count;k++){
+ const twist=sign*(.88-.44*points.getX(k)),v=points.getY(k),w=points.getZ(k)
+ points.setY(k,v*Math.cos(twist)-w*Math.sin(twist));points.setZ(k,v*Math.sin(twist)+w*Math.cos(twist))
+ }
+ blade.computeVertexNormals()
+ const vane=new T.Mesh(blade,brassBlade)
+ vane.rotation.z=j*Math.PI/2+.24*sign;rotor.add(vane)
+ }
+ }
+ const bubbles=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(360*3),3)
+ bubbles.setAttribute('position',positions)
+ const foam=new T.Points(bubbles,new T.PointsMaterial({color:0xd7f9ff,size:.043,transparent:true,opacity:.43,depthWrite:false}))
+ foam.material.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize, 6.0);\n#include <logdepthbuf_vertex>')
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a*=1.-smoothstep(.2,.5,length(gl_PointCoord-.5));\n#include <opaque_fragment>')
+ }
+ foam.frustumCulled=false;screws.add(foam)
+ const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.65})
+ mat.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 localPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPos=position;')
+ shader.fragmentShader='varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float wash=.91+.06*sin(localPos.x*118.+sin(localPos.z*2.3))+.05*sin(211.*localPos.x+localPos.z);
+ float grain=fract(sin(dot(floor(localPos*52.),vec3(3.27,5.21,7.77)))*378.52);
+ diffuseColor.rgb*=wash+.12*(grain-.5);
+ if(localPos.y<.47)diffuseColor.rgb*=.5;
+ if(localPos.y<-.42)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.043,.026),.68);
+ `)
+ }
+ const body=new T.Mesh(mergeGeometries(parts),mat)
+ group.add(body)
+ // A shaded bridge lip frames the forward view.
+ const coaming=new T.Group()
+ for(let i=-1;i<=1;i++){
+ const b=new T.Mesh(new T.BoxGeometry(1.85,.65,.16),new T.MeshStandardMaterial({color:shade,roughness:.48}))
+ b.position.set(i*1.52,5.13,-6.67+Math.abs(i)*.27);b.rotation.y=-i*.34;coaming.add(b)
+ const rim=new T.Mesh(new T.BoxGeometry(1.86,.084,.22),new T.MeshStandardMaterial({color:metal,roughness:.37}))
+ rim.position.copy(b.position);rim.position.y=5.47;rim.rotation.y=b.rotation.y;coaming.add(rim)
+ }
+ group.add(coaming)
+ const waterline=new T.Plane(vec(0,1,0),0)
+ return {group,show:(bridge,below,storm,phase,speed)=>{
+ screws.visible=below
+ wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
+ foam.visible=speed>.1
+ if(foam.visible&&below){
+ foam.material.opacity=Math.min(.57,speed*.08)
+ for(let i=0;i<positions.count;i++){
+ let k=(i*.61803398875+phase*.10)%1
+ let a=i*11.3+phase*.32,r=.4+.53*Math.cos(i*3.1)+k*1.45
+ positions.setXYZ(i,(i%2?2.35:-2.35)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,34.2+k*12)
+ }
+ positions.needsUpdate=true
+ }
+ coaming.visible=bridge
+ mat.clippingPlanes=below?[]:[waterline];mat.roughness=.64-storm*.28
+ }}
+}

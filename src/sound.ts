@@ -1,0 +1,169 @@
+import clips from './voices.json'
+import {conditions} from './conditions'
+let ac,bus,motor,gain,rumble,water,rainBus,nextWave=0,nextRain=0
+// Fresh, overlapping stereo breakers with independent swells, spray and rain.
+function wash(output,now,dur,cut,volume,pan,drizzle=false){
+ const src=ac.createBufferSource(),buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate),d=buf.getChannelData(0)
+ let drop=0
+ for(let i=0;i<d.length;i++){
+ if(drizzle){drop*=.96;if(Math.random()<.028)drop=Math.random()}
+ d[i]=(Math.random()*2-1)*(drizzle?.23+drop:1)
+ }
+ src.buffer=buf
+ const f=ac.createBiquadFilter(),v=ac.createGain(),lr=ac.createStereoPanner()
+ lr.pan.value=pan;f.frequency.setValueAtTime(cut*.6,now);f.frequency.linearRampToValueAtTime(cut,now+dur*.36);f.frequency.exponentialRampToValueAtTime(cut*.42,now+dur)
+ v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(volume,now+dur*(.17+.24*Math.random()));v.gain.linearRampToValueAtTime(0,now+dur)
+ src.connect(f);f.connect(v);v.connect(lr);lr.connect(output);src.start(now)
+}
+export let audible=true
+export function startSound(){
+ if(ac){ac.resume();return}
+ ac=new AudioContext()
+ bus=ac.createGain();bus.gain.value=audible?.55:0;const limiter=ac.createDynamicsCompressor()
+ limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=5
+ bus.connect(limiter);limiter.connect(ac.destination)
+ motor=ac.createBufferSource()
+ const engine=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),arr=engine.getChannelData(0)
+ let bass=0,rough=0
+ for(let i=0;i<arr.length;i++){
+ const t=i/ac.sampleRate,pulse=(t*12+.037*Math.sin(t*7.33))%1
+ const weight=(.62+.38*Math.cos(2*Math.PI*3*t))*(.2+.8*Math.exp(-pulse*5))
+ rough=rough*.88+.12*(Math.random()*2-1);bass=bass*.991+rough*.009
+ arr[i]=bass*3+weight*(rough*.42+.47*Math.sin(t*301.593)+.16*Math.sin(t*502.655))
+ }
+ motor.buffer=engine;motor.loop=true;gain=ac.createGain();gain.gain.value=0;motor.connect(gain);gain.connect(bus);motor.start()
+ room=ac.createConvolver()
+ const ir=ac.createBuffer(2,ac.sampleRate*1.6,ac.sampleRate)
+ for(let channel=0;channel<2;channel++){
+ const d=ir.getChannelData(channel)
+ for(let j=1300;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.exp(-7*j/d.length)
+ }
+ room.buffer=ir;const wet=ac.createGain();wet.gain.value=.18;room.connect(wet);wet.connect(bus)
+ let buf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=buf.getChannelData(0)
+ for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+ rumble=buf
+ water=ac.createGain();rainBus=ac.createGain()
+ water.connect(bus);rainBus.connect(bus)
+}
+export function mute(){startSound();audible=!audible;if(!audible)stopVoice();bus.gain.setTargetAtTime(audible?.55:0,ac.currentTime,.04)}
+export function mix(p,playing){
+ if(!ac)return
+ let now=ac.currentTime,under=p.depth>.1,throttle=p.speed/15
+ motor.playbackRate.setTargetAtTime((under?.68:.87)+throttle*.75+.014*Math.sin(now*3),now,.07)
+ gain.gain.setTargetAtTime(playing?(.13+throttle*.53)*(under?.58:1):0,now,.08)
+ const {rain,storm}=conditions(p)
+ water.gain.setTargetAtTime(playing?(p.depth>12?.14:1)*(.73+.52*storm):0,now,.08)
+ rainBus.gain.setTargetAtTime(playing&&p.depth<=12?rain*.62:0,now,.15)
+ if(!playing)return
+ mechanical(p,now)
+ if(now>=nextWave){
+ let length=2.7+Math.random()*3,pan=Math.random()*1.5-.75
+ wash(water,now,length,240+Math.random()*380,.34+storm*.12,pan)
+ wash(water,now+.25,length*.76,1200+Math.random()*2000,.075+Math.random()*.058,-pan)
+ nextWave=now+length*(.38+.23*Math.random())
+ }
+ if(rain>.01&&now>=nextRain){
+ for(let side of [-.65,.65])wash(rainBus,now,3.8,7300,.17,side,true)
+ nextRain=now+1.5
+ }
+}
+let room,nextField=0,nextFire=0
+// From a fresh region of the noise bed, excite a resonant cavity with a short transient.
+function layer(hz,q,level,attack,decay,delay=0,pan=0){
+ if(!ac||!audible)return
+ const start=ac.currentTime+delay,src=ac.createBufferSource(),filter=ac.createBiquadFilter(),amp=ac.createGain(),lr=ac.createStereoPanner()
+ src.buffer=rumble;src.loop=true;src.playbackRate.value=.945+Math.random()*.11
+ filter.type='bandpass';filter.frequency.value=hz*(.96+.08*Math.random());filter.Q.value=q
+ amp.gain.setValueAtTime(0,start);amp.gain.linearRampToValueAtTime(level,start+attack);amp.gain.exponentialRampToValueAtTime(.00001,start+attack+decay)
+ lr.pan.value=pan;src.connect(filter);filter.connect(amp);amp.connect(lr);lr.connect(bus);lr.connect(room)
+ src.start(start,Math.random()*3.8);src.stop(start+attack+decay+.01)
+}
+export function cue(from=490,to=320,dur=.17,loud=.17,noise=false){
+ if(noise){layer(from,.72,loud,.025,dur);layer(to,1.2,loud*1.3,.14,dur*1.13);return}
+ layer(1400,2,.19,.003,.075);layer(380,3,.41,.005,.14,.026)
+}
+export function depthSound(down){
+ layer(87,2,2,.06,2.4);layer(530,.54,.93,.35,4.2)
+ layer(down?1700:950,.6,.51,.73,3.8,.24,-.45);layer(280,5,1.2,.3,2,.4,.4)
+ for(let j=0;j<23;j++)layer(270+Math.random()*930,9,.46,.014,.28,.2+Math.random()*2.9,Math.random()-.5)
+}
+export function boom(){soundEvent('hit')}
+export function soundEvent(kind,d=0){
+ const a=1/(1+d/1600)
+ if(kind==='hit'||kind==='deck'){
+ const b=kind==='deck'
+ layer(b?1700:640,.54,a*2.35,.002,.37)
+ layer(104,.9,6*a,.007,1.65);layer(54,1.4,8*a,.042,3.6)
+ for(let i=0;i<5;i++)layer(110+i*65,.65,1.45*a,.03,1.65,.1+i*.089,(i%2?.53:-.53))
+ if(b){layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54);return}
+ }
+ if(kind==='dud'){layer(240,9,1.8*a,.007,.73);layer(900,.8,.58*a,.03,.35);return}
+ if(kind==='launch'){
+ layer(134,1.6,4,.013,.93);layer(880,5,1.15,.007,.5,.08);layer(68,1.6,4,.11,2.4,.15)
+ layer(2000,.63,.44,.17,2.1,.15);layer(420,.72,1.2,.36,3.5,.22)
+ return
+ }
+ layer(340,.58,1.55*a,.073,1.6);layer(2350,.55,.57*a,.23,2.6,.2)
+ for(let i=0;i<12;i++)layer(480+Math.random()*1300,1.1,.29*a,.025,.32,.45+Math.random()*1.25,Math.random()-.5)
+}
+
+let voiceOn=true,voiceTime=0,nextBeat=0
+export function voice(enabled?:boolean){
+ if(enabled!==undefined)voiceOn=enabled
+ if(!voiceOn)stopVoice()
+ return voiceOn
+}
+let active,revision=0
+const decoded=new Map<string,Promise<AudioBuffer>>()
+function stopVoice(){revision++;active?.stop();active=null;voiceTime=0}
+export async function reply(text){
+ if(!ac||!audible||!voiceOn||!clips[text]||ac.currentTime<voiceTime)return
+ const id=++revision
+ voiceTime=ac.currentTime+1.35
+ try{
+ if(!decoded.has(text))decoded.set(text,ac.decodeAudioData(Uint8Array.from(atob(clips[text]),s=>s.charCodeAt(0)).buffer))
+ const buf=await decoded.get(text)
+ if(id!==revision)return
+ active?.stop()
+ const src=active=ac.createBufferSource(),g=ac.createGain()
+ src.buffer=buf;g.gain.value=.83;src.connect(g);g.connect(bus)
+ src.onended=()=>{g.disconnect();if(active===src)active=null}
+ src.start()
+ }catch{decoded.delete(text)}
+}
+function mechanical(p,now){
+ if(now>=nextBeat){
+ const quiet=p.depth>0
+ layer(quiet?79:145,2.3,.45,.012,.4)
+ if(Math.random()<.24)layer(250+Math.random()*120,19,.52,.06,.64,.06,.47)
+ nextBeat=now+(quiet?.66:.26)+Math.random()*.14
+ }
+ if(now<nextField)return
+ nextField=now+.34
+ const under=p.depth>12?.31:1
+ let roar=0,fire=0,side=0
+ for(const s of p.ships){
+ const d=Math.hypot(s.x-p.x,s.z-p.z)
+ if(d>3200)continue
+ const gain=1/(1+(d/785)**2)
+ if(!s.docked&&s.hp>0)roar+=gain
+ if(s.burning&&(s.hp||p.time-s.sunk<48)&&gain>fire){
+ fire=gain;side=Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)
+ }
+ }
+ if(roar>.02){layer(81,2,Math.min(1,roar)*.82,.31,1.65,.01,-.28);layer(176,4,Math.min(1,roar)*.45,.24,1.37)}
+ if(fire>.01){
+ layer(330,.76,fire*under*1.14,.18,1.8,0,side)
+ for(let j=0;j<8;j++)layer(740+Math.random()*3100,.7,fire*under*(.13+Math.random()*.49),.002,.04+Math.random()*.19,Math.random()*.36,side)
+ }
+ const q=p.runs?.findLast(r=>!r.gun)
+ if(q){
+ const fade=Math.max(.08,1-(p.time-q.start)/(q.when-q.start))
+ layer(273,3,.84*fade,.18,1.6);layer(960,.72,.56*fade,.26,1.36)
+ }
+ if(p.depth<12&&Math.random()<.54){
+ let side=Math.random()*1.6-.8
+ layer(770,.72,.27,.15,1.6,0,side)
+ for(let j=0;j<7;j++)layer(400+Math.random()*1900,5,.25,.006,.12+Math.random()*.28,Math.random()*.32,side)
+ }
+}

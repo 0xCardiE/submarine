@@ -1,0 +1,23 @@
+export const starts=[20400,43200,65700,82800]
+const fronts=[0,.18,.61,1,.75,.19,.04,.48,.96,.53,.2,0]
+export function conditions(p){
+ const phase=((p.time+p.start)%86400)/86400*Math.PI*2
+ const sunHeight=-Math.cos(phase+.22)
+ const day=Math.max(0,Math.min(1,(sunHeight+.15)*4.7))
+ const hour=(p.time+p.start)%86400/3600
+ const {shift,drift,fog}=frontAt(p)
+ const f=((p.time/960+p.front+shift+drift*Math.min(1,p.time/1800))%fronts.length+fronts.length)%fronts.length,i=Math.floor(f),frac=f-i
+ const k=Math.max(0,Math.min(1,(frac-.56)/.44))
+ const storm=fronts[i]+(fronts[(i+1)%fronts.length]-fronts[i])*k*k*(3-2*k)
+ const rain=Math.max(0,(storm-.3)/.7)
+ return {fog,day,storm,rain,phase,sunHeight,period:hour<4.8||hour>=18.9?'Night':hour<7?'Dawn':hour<17?'Day':'Dusk',name:storm>.79?'Heavy seas':storm>.3?'Rain':fog>.32?'Fog':storm>.12?'Cloudy':'Fair'}
+}
+export function heave(t,storm){return .002*Math.sin(t*.84)+storm*storm*(.021*Math.sin(t*1.78)+.012*Math.cos(t*2.7))}
+export function frontAt(p){
+ // Travelling bands share a clock across the entire chart.
+ const hour=(p.time+p.start)/3600
+ const dx=(p.x-(p.climateX??p.x))/84000, dz=(p.z-(p.climateZ??p.z))/118000
+ const shift=dx+dz
+ const drift=.45*Math.sin(hour*.36+dz*2.7)+.39*Math.cos(hour*.82+dx*3.1)
+ return {shift,drift,fog:Math.max(0,Math.sin(hour*.47+shift+2.17)*.72+.26*Math.cos(hour*.18-dx)-.31)*1.25}
+}

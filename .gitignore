@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.log
+/src/bundle.js
+/src/data.json
+/src/lanes.cjs
+/src/*.jpg
+/test-results/
+/playwright-report/

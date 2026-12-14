@@ -1,0 +1,43 @@
+# Adriatic Watch
+
+A single-player submarine game set in the Adriatic. Choose one of three boats, explore the coastline, or take on a career with changing weather, crew watches and port calls. Built with Three.js, TypeScript and Web Audio.
+
+**[Download the game](output/Adriatic-Watch.html?raw=true)** · [Source archive](output/Source.zip?raw=true) · [Developer guide](src/README.md)
+
+![The periscope and instruments at sunrise in a training session](docs/periscope.jpg)
+
+## Play
+
+Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New patrol → Training**. The **Captain’s Manual** covers the controls and patrol modes.
+
+Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
+
+## Run locally
+
+From the repository root, serve the included seventh-edition build with Python.
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory output
+```
+
+Open [localhost:3000](http://localhost:3000/). The title screen has links to the standalone game and its source archive.
+
+## Rebuild and test
+
+Use Node.js 22 or later and Python 3.10 or later. Run these commands from the repository root.
+
+```sh
+cd src
+npm ci
+python3 build.py
+node events.cjs
+node services.cjs
+```
+
+The build writes `output/Adriatic-Watch.html`. With the local server running and Chromium installed at `/usr/bin/chromium`, run `node controls.cjs` and `node verify.cjs` from `src/` for the desktop and mobile checks.
+
+The source download is a snapshot. To refresh it after committing changes to `src/`, run `git archive --format=zip --output=output/Source.zip HEAD:src` from the repository root.
+
+## Credits
+
+The Adriatic coast and terrain come from [0xCardiE/adriatic1575](https://github.com/0xCardiE/adriatic1575/tree/main/game/public/maps). See the [map credits](src/README.md#chart-data-and-licenses), [third-party notices](src/NOTICES.txt) and [simulation notes](src/COVERAGE.md). The charts are for gameplay only.

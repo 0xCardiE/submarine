@@ -1,0 +1,1022 @@
+import {orderPad,repeatPress,drawOrder} from './orders'
+import {styleControls} from './interface'
+import {outfit,play,sweep,at,fraction,sinkTime,alarm,recall,pressure,vitality} from './encounter'
+import {soundEvent} from './sound'
+import {lineAt,advanceTraffic,identity,observe,populate,sector,shipTypes,tonnages,docks,shippingBoard,routesOnChart} from './traffic'
+import {commission,skill,relieve,injury,standWatch,harbourRest,maneuver,crewMarkup,displayCrew} from './crew'
+import {reply,voice} from './sound'
+import {conditions,starts,heave} from './conditions'
+import {rooms,diagram,scopePlot,sideDials} from './instruments'
+import {createView,rad} from './view'
+import {ports,coast,loadWorld,land,height,bottom,water,dist,wrap,clamp,delta,move,az,zones,outside} from './world'
+import {mix,startSound,mute,audible,cue,boom,depthSound} from './sound'
+import {book} from './manual' 
+const $=(id:string):any=>document.getElementById(id),main=document.querySelector('main'),dlg=document.querySelector('dialog'),article=document.querySelector('article')
+styleControls(dlg)
+const paths={grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',helm:'M12 2v20M2 12h20M5 5l14 14M5 19L19 5M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0',waves:'M2 12h3l2-7 4 14 3-11 3 7 2-3h3',crew:'M5 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M2 20a7 6 0 0 1 14 0M16 5q6 4 0 7m1 3q5 1 5 5',scope:'M5 18V10a7 7 0 0 1 7-7h6v6h-5a2 2 0 0 0-2 2v7M3 19h11M18 2v8M2 22h15',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17',book:'M5 3h15v18H5Q2 21 3 18V6Q3 3 5 3ZM4 17h16M8 3v14M11 8h6',mute:'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',sound:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',menu:'M3 6h18M3 12h18M3 18h18',battery:'M2 6h18v12H2ZM22 10v4M5 9v6m4-6v6m4-6v6',fuel:'M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2ZM9 15q0 3 3 3',hull:'M2 12l10-4 10 4-4 8H6ZM6 10V6h12v4M12 9v10M10 6V3h4v3',camera:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'}
+function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+document.querySelectorAll('button').forEach(b=>b.innerHTML=b.innerHTML.replace(/@(\w+)/,(_,k)=>icon(k)))
+const keys=['heading','speed','depth'],limits=[360,20,100],units=['°',' KT',' M'],steps=[1,1,1],stats=['hull','battery','fuel']
+keys.forEach((k,i)=>{
+ $('stats').insertAdjacentHTML('beforebegin','<div class="dial"><canvas width="300" height="300" id="g'+i+'" aria-label="Set '+k+'"></canvas><div><label>'+k+'</label><button aria-label="Set '+k+'" class="reading" id="v'+i+'"></button><div class="row controls"><button id="d'+i+'" aria-label="Decrease '+k+'">−</button><button id="u'+i+'" aria-label="Increase '+k+'">+</button></div><button class="order" id="order'+i+'" aria-label="Change '+k+' order"></button></div></div>')
+ for(const [id,sign] of [['d',-1],['u',1]] as const)repeatPress($(id+i),n=>{if(active&&!dlg.open)adjust(i,sign*(n>9&&i===0?5:1))})
+ $('order'+i).onclick=$('v'+i).onclick=()=>editOrder(i)
+ $('g'+i).onclick=e=>{
+ if(!active||p.end)return
+ const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+ if(Math.hypot(x,y)<r.width*.25)return editOrder(i)
+ const angle=Math.atan2(x,-y)/rad
+ if(!i)command(0,wrap(Math.round(angle)))
+ else if(Math.abs(angle)<=145)command(i,Math.round((clamp(angle,-135,135)+135)*limits[i]/270))
+ }
+})
+for(let k of stats)$('stats').insertAdjacentHTML('beforeend','<div>'+icon(k)+k.toUpperCase()+'<span id="'+k+'"></span><progress id="p'+k+'" max="100"></progress></div>')
+const pad=(n,l=2)=>String(Math.floor(n)).padStart(l,'0'),deg=a=>pad(wrap(Math.round(a)),3)+'°'
+function gauge(i,value,target){
+ let c=$('g'+i).getContext('2d'),r=i?135:180,zero=i?-135:0
+ c.save();c.translate(150,150)
+ function circ(radius,col){c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fillStyle=col;c.fill()}
+ let gr=c.createLinearGradient(-90,-120,80,120)
+ ;['#eddaa0','#867854','#302f29','#b7a16b','#544e3f'].forEach((v,i)=>gr.addColorStop(i/4,v))
+ circ(148,gr);circ(141,'#050a0d');circ(134,'#384950');circ(130,'#101e24')
+ c.textAlign='center';c.textBaseline='middle'
+ for(let j=0;j<=(i?30:35);j++){
+ let a=(zero+j*2*r/(i?30:36))*rad,major=j%(i?5:3)===0
+ c.save();c.rotate(a);c.fillStyle=major?'#f5e4bd':'#8c9c9b';c.fillRect(-1.6,-122,3.2,major?16:9)
+ if(major){c.translate(0,-89);c.rotate(-a);c.font=(i?'24px M':'25px B');if(!i&&j===0)c.fillStyle='#ffae68';c.fillText(i?Math.round(j*limits[i]/30):['N','30','60','E','120','150','S','210','240','W','300','330'][j/3],0,0)}
+ c.restore()
+ }
+ if(i){c.fillStyle='#93a4a7';c.font='23px M';c.fillText(i===1?'KT':'M',0,78)}
+ drawOrder(c,(zero+target/limits[i]*2*r)*rad)
+ c.rotate((zero+value/limits[i]*2*r)*rad)
+ c.fillStyle='#ef8955';c.beginPath();c.moveTo(0,-104);c.lineTo(-8,20);c.lineTo(8,20);c.fill()
+ if(!i){c.fillStyle='#d3dccd';c.beginPath();c.moveTo(0,81);c.lineTo(-8,0);c.lineTo(8,0);c.fill()}
+ circ(13,gr);circ(6,'#16242b');c.restore()
+}
+const fleet=[
+ {name:'Petrel',role:'Coastal',max:20,sub:10,turn:5,dive:1.55,cap:.72,stores:6},
+ {name:'Nautilus',role:'Patrol',max:17,sub:9,turn:3.6,dive:1.1,cap:1,stores:9},
+ {name:'Atlas',role:'Ocean',max:15,sub:8,turn:2,dive:.78,cap:1.6,stores:12}]
+const names=['Orione','Alba','Levante','Stella'],rates=[1,5,15,30,60],prefix='aw2-',slot=i=>prefix+i
+let p:any,active=false,map=false,engine=false,rate=1,zoom=1,scale=6500,focus=null,targets=[],nearest,timeout,render,w,h,spread,factor,held=0,t=0,lastGauge=[],drag,mid,zone=0,model=1,free=false,origin,stationName='scope',last=performance.now(),stamp=0,frameId=0
+let boat=()=>fleet[p.model],speedLimit=()=>Math.max(1,Math.floor(Math.min(p.quiet?4:20,p.depth>0?boat().sub:boat().max)*(p.flood[p.depth>0?0:1]>5?.5:1))),home=()=>p.assignment?p.assignment.done:!p.free&&p.kills>=p.quota
+const dateTime=()=>new Date(Date.UTC(1944,8,16)+(p.start+p.time+p.dayOffset*86400)*1000),clock=()=>dateTime().toISOString().slice(11,19)
+function toast(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timeout);timeout=setTimeout(()=>$('toast').hidden=true,3500)}
+function record(msg){p.events.unshift(clock().slice(0,5)+'  '+msg);p.events.length=Math.min(80,p.events.length);toast(msg)}
+function save(i=0){
+ if(!active)return
+ try{localStorage.setItem(slot(i),JSON.stringify(p));return true}catch{toast('Storage unavailable · use Export');return false}
+}
+function read(i){try{return JSON.parse(localStorage.getItem(slot(i)))}catch{return null}}
+function setRate(n){if(optical()&&n>1)n=1;rate=n=Math.min(60,n);Array.from($('rates').children).forEach((b:any,i)=>b.classList.toggle('on',rates[i]===n))}
+Array.from($('rates').children).forEach((b:any,i)=>b.onclick=()=>{setRate(rates[i])})
+$('audio').onclick=()=>{mute();$('audio').innerHTML=icon(audible?'sound':'mute');cue()}
+function createShip(i,first=false){
+ let angle=first?90+[3,17,-14,-25][i]:Math.random()*360
+ let s=water(move(p,angle,first?[660,1090,1510,1870][i]:1800+1900*Math.random()),6)
+ return {x:s.x,z:s.z,i,hp:2,course:first?0:Math.random()*360,goal:first?0:angle+90,pace:2.5+i*.4,flee:0,sunk:null,flash:-20,change:p.time+160+i*23}
+}
+const episodes=[
+ ['The winter ferry',0,3,2,1,'A lone ship crosses the rain off Vis.'],
+ ['Northern lights',1,3,0,2,'A moonlit passage through the northern gulf.'],
+ ['The Istrian run',2,1,0,3,'A fast column moves past the Istrian coast.'],
+ ['Stone harbour',3,2,1,2,'Dusk settles on the eastern islands.'],
+ ['The Bari packet',4,0,2,1,'One freighter in a squall off the Italian shore.'],
+ ['Southern gate',5,1,3,2,'A storm rolls over the strait.'],
+ ['Island watch',0,0,0,3,'Three transports at first light.'],
+ ['Last crossing',5,2,2,4,'The last convoy of the season.']
+]
+let chosen='patrol',episode=0
+function scenarios(){
+ open('Choose an encounter','<small>Fictional Adriatic operations</small><div class="episodes">'+episodes.map(([n,z,h,f,k,d],i)=>'<button data-episode="'+i+'">'+pad(i+1)+' · '+n+'<small>'+d+'</small></button>').join('')+'</div><button id="random" class="full gold">Random encounter</button>')
+ const run=i=>{chosen='battle';episode=i;zone=Number(episodes[i][1]);free=false;fresh()}
+ document.querySelectorAll<HTMLButtonElement>('[data-episode]').forEach(b=>b.onclick=()=>run(+b.dataset.episode));$('random').onclick=()=>run(Math.floor(Math.random()*episodes.length))
+}
+function records(){
+ let list=read('hall')||[]
+ open('Hall of fame','<small>Local service records</small><div id="honours"></div><button class="full" id="school">Recognition school</button>')
+ if(!list.length)$('honours').textContent='Complete a patrol to record your first score.'
+ list.forEach((v,i)=>{let item=document.createElement('p');item.textContent=pad(i+1)+' · '+v.name+' · '+v.score+' pts · '+v.tons+' tons · '+v.rank+' · '+v.medals+' medals';$('honours').append(item)})
+ $('school').onclick=()=>{open('Recognition school','<p>Which ship has a displacement of 6,200 tons?</p><div class="row">'+names.slice(0,3).map((n,i)=>'<button id="answer'+i+'">'+n+'</button>').join('')+'</div><p id="verdict"></p>')
+ names.slice(0,3).forEach((n,i)=>$('answer'+i).onclick=()=>{if(!i){$('verdict').textContent='Correct. Orione is a fleet transport.';cue()}else{chosen='training';free=false;fresh()}})
+ }
+}
+function remember(){
+ let list=read('hall')||[]
+ list.push({name:boat().name,score:p.score,tons:p.careerTons,rank:p.rank,medals:p.medals})
+ try{localStorage.setItem(slot('hall'),JSON.stringify(list.sort((a,b)=>b.score-a.score).slice(0,10)))}catch{}
+}
+function contactCard(){
+ const count=p.ships.filter(s=>s.sunk===null).length
+ open('Contact report','<small id="seen"></small><p id="report"></p><div class="row"><button id="accept" class="gold">Take the watch</button><button id="decline">Pass by</button></div>')
+ $('seen').textContent=clock()+' · '+zones[p.zone].name+' · '+conditions(p).name
+ $('report').textContent=count+' vessels reported · '+(p.mode==='battle'?episodes[p.episode][5]:'Patrol sector active. Check supplies and return to the gold base marker.')
+ $('accept').onclick=()=>{dlg.close();station('scope');setRate(1)}
+ $('decline').onclick=()=>{dlg.close();p.ships.forEach((s,i)=>{s.progress+=6500+400*i});advanceTraffic(p,0,record);station('chart');scale=22000;record('Contact passed · search continues')}
+}
+function replay(){
+ open('Patrol track','<canvas id="visual" width="900" height="210"></canvas><input id="scrub" type="range" min="0" style="width:100%"><p id="elapsed"></p><button id="backReport">Back to report</button>')
+ const pts=[...p.trail,{x:p.x,z:p.z,time:p.time}],cx=el=>pts.map(s=>s[el]),x=Math.min(...cx('x')),y=Math.min(...cx('z')),scale=Math.min(830/Math.max(1,Math.max(...cx('x'))-x),150/Math.max(1,Math.max(...cx('z'))-y))
+ const bar=$('scrub');bar.max=bar.value=pts.length-1
+ bar.oninput=()=>{let c=$('visual').getContext('2d');c.fillStyle='#0c212d';c.fillRect(0,0,900,210);c.strokeStyle='#e7bb72';c.lineWidth=4;c.beginPath();for(let i=0;i<=+bar.value;i++)c.lineTo(30+(pts[i].x-x)*scale,180-(pts[i].z-y)*scale);c.stroke();let r=pts[bar.value];c.fillStyle='#a5ecdb';c.fillRect(24+(r.x-x)*scale,174-(r.z-y)*scale,12,12);$('elapsed').textContent='Elapsed '+Math.round(r.time)+' seconds'}
+ bar.oninput();$('backReport').onclick=report
+}
+
+const news=[
+ ['1940-06-10','Italy enters the war. Coastal traffic is being reorganized.'],
+ ['1941-04-06','The invasion of Yugoslavia interrupts the eastern ferry routes.'],
+ ['1943-09-08','Italy announces an armistice. Port authorities change hands.'],
+ ['1943-12-02','The raid on Bari disrupts supplies to Adriatic ports.'],
+ ['1944-06-16','The island of Vis hosts negotiations on the future of Yugoslavia.'],
+ ['1944-10-26','Split changes hands. Civilian shipping gradually returns.'],
+ ['1945-05-02','The war in Italy ends. Crews await new sailing orders.']
+]
+function dispatch(){
+ const date=dateTime().toISOString().slice(0,10)
+ return news.filter(n=>n[0]<=date).at(-1)?.join(' · ')||'Awaiting orders'
+}
+const assignments=['Survey the passage','Carry the dispatch','Inspect the convoy','Supply the island watch']
+function sailing(p){
+ const a=sector(p.zone),j=(p.patrol-1)%4
+ p.base={...a.base};p.x=a.base.x;p.z=a.base.z;p.depth=p.dive=0;p.battery=100
+ p.course=p.heading=p.bearing=az(p,a.out[0])
+ p.assignment={port:a.name,point:a.objective,route:a.out,task:j,done:false}
+ p.quota=0
+}
+function castOff(){
+ let a=p.assignment
+ if(!a)return
+ const path=a.done?[...a.route.slice(0,-1).reverse(),p.base]:a.route
+ order(path[0],a.done&&path.length===1?'Rendezvous':'')
+ p.route=path.slice(1).map((q,i)=>({...q,port:a.done&&i===path.length-2?'Rendezvous':''}))
+ station('chart');scale=Math.max(12500,dist(p,a.point)*2.6);focus=null;setRate(60)
+}
+function ordersDialog(){
+ const a=p.assignment
+ open('Sailing orders','<small id="issue"></small><h3 id="job"></h3><p id="orders"></p><p id="bulletin"></p><div class="row"><button id="accept" class="gold">Cast off</button><button id="decline">Review chart</button></div>')
+ $('issue').textContent=dateTime().toUTCString().slice(5,16)+' · '+a.port+' · '+boat().name
+ $('job').textContent=assignments[a.task]
+ $('orders').textContent=['Complete a survey at the marked position.','Deliver dispatches at the marked rendezvous on the surface.','Reach the rendezvous and identify a ship through the glass.','Meet the island supply boat at the marker on the surface.'][a.task]+' Return to '+a.port+' for relief. Cast off follows a plotted departure route.'
+ $('bulletin').textContent=dispatch()
+ $('accept').onclick=()=>{dlg.close();castOff()}
+ $('decline').onclick=()=>{dlg.close();station('chart');scale=14000}
+}
+function checkDuty(){
+ if(!p.assignment||p.assignment.done)return
+ let a=p.assignment
+ if(a.task===2&&!a.arrived&&dist(p,a.point)<210){
+ a.arrived=true
+ const near=p.ships.filter(s=>s.sunk===null).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ if(near){p.bearing=az(p,near);record('Rendezvous · check the glass for passing traffic')}
+ }
+ if(dist(p,a.point)<210&&(a.task===0||a.task===2&&p.ships.some(s=>s.known)||a.task!==2&&p.depth===0)){
+ a.done=true;halt();p.spirits=Math.min(100,p.spirits+6)
+ record('Assignment complete · return to '+a.port);reply('Assignment complete.');cue(360,900,.65)
+ }
+}
+function harbourBook(){
+ open('Port register','<small id="issue"></small><p id="bulletin"></p><div id="manifest"></div><p>Only identified vessels and recent harbour notices are listed. Arrival times may change.</p><div class="row"><button id="lanes">Toggle shipping lanes</button><button id="ordersBtn">Orders</button></div>')
+ $('issue').textContent=clock()+' · '+p.ships.filter(s=>s.convoy>0).length+' registered vessels'
+ $('bulletin').textContent=dispatch()
+ const list=shippingBoard(p)
+ for(let row of [['Ship','State','Port','Next change'],...list]){
+ let line=document.createElement('div')
+ row.forEach((v,i)=>{let item=document.createElement('span');item.textContent=v+(i===3&&typeof v==='number'?' min':'');line.append(item)})
+ $('manifest').append(line)
+ }
+ $('lanes').onclick=()=>{p.showLanes=!p.showLanes;dlg.close();station('chart');toast(p.showLanes?'Shipping lanes visible':'Shipping lanes hidden')}
+ $('ordersBtn').onclick=()=>{if(p.assignment&&!p.assignment.done)ordersDialog();else {dlg.close();station('chart');toast(home()?'Return to base':p.free?'Free cruise · no deadline':'Patrol quota · '+p.quota)}}
+}
+
+function fresh(n=1,score=0){
+ const prev=n>1?p:null
+ const start=water(zones[zone],14),base=water(move(start,90,zone===0?3250:2700),7)
+ queue=false;$('queue').classList.remove('on');p={version:2,model,zone,patrol:n,score,free,quota:Math.min(3,n+1),kills:0,time:0,x:start.x,z:start.z,base,heading:90,speed:0,depth:8,bearing:90,tilt:0,course:90,throttle:0,dive:8,hull:100,battery:96,fuel:100,torps:fleet[model].stores,rounds:24,ready:0,shot:null,way:null,end:'',events:['05:40  Watch begins · '+zones[zone].name],ships:[]}
+ Object.assign(p,systems(p),commission(prev),{showLanes:true})
+ if($('when')){
+ p.start=starts[+$('when').value];p.front=+$('sky').value;p.difficulty=+$('challenge').value;p.unreliable=$('fault').checked
+ }else if(prev){
+ p.dayOffset=prev.dayOffset+Math.floor(prev.time/86400)+21;p.difficulty=prev.difficulty;p.unreliable=prev.unreliable;p.careerTons=prev.careerTons;p.rank=prev.rank;p.medals=prev.medals;p.refit=prev.refit;p.front=(n*2)%12
+ }
+ p.events=[clock().slice(0,5)+'  Watch begins · '+zones[zone].name]
+ p.mode=chosen;p.episode=episode
+ let num=3
+ if(chosen==='training'){p.quota=4;num=4;p.difficulty=0;p.unreliable=false}
+ if(chosen==='battle'){
+ let m=episodes[episode];p.quota=num=Number(m[4]);p.start=starts[+m[2]];p.front=+m[3]
+ }
+ if(chosen==='career'){
+ if(!prev)p.dayOffset=-Math.round((Date.UTC(1944,8,16)-Date.UTC(1940,5,10))/86400000)
+ else {
+ p.dayOffset=prev.dayOffset;p.start=prev.start;p.time=prev.time+(prev.leave||14)*86400;p.front=prev.front
+ p.wrecks=prev.wrecks
+ }
+ let yr=dateTime().getUTCFullYear()
+ num=yr<1942?1:yr<1944?2:yr===1944?4:2;p.quota=Math.min(3,num)
+ }
+ p.events=[clock().slice(0,5)+'  '+(p.zone===1||p.zone===2?'Northern':'Southern')+' command · '+zones[zone].name]
+ p.ships=names.slice(0,num).map((_,i)=>createShip(i,true))
+ if(chosen==='career')sailing(p)
+ p.climateX=p.x;p.climateZ=p.z;populate(p,chosen==='career'?prev:null)
+ if(chosen!=='training'&&!p.ships.some(s=>!s.convoy&&s.type===3)){
+ const guard=createShip(3,true)
+ Object.assign(guard,{i:p.ships.length,type:3,line:p.ships[0].line,progress:0,observed:0,known:false,convoy:0,name:'Vento',pace:3.3})
+ const anchor=p.ships[p.ships.findLastIndex(s=>!s.convoy)]
+ Object.assign(guard,{line:anchor.line,progress:anchor.progress+(chosen==='patrol'||chosen==='free'?805:470),x:anchor.x,z:anchor.z})
+ Object.assign(guard,lineAt(guard.line,guard.progress));p.ships.push(guard)
+ }
+ p.lastPoint=p.time-31;p.relief=p.mode==='career'?14400:p.relief
+ p.radio=Math.floor(p.time/10800)
+ enter();save()
+ if(chosen==='career')ordersDialog()
+ if(chosen==='battle')contactCard()
+}
+function enter(){
+ p.ships.forEach(outfit)
+ p.double=false;p.foam=true
+ p.arc=Number.isFinite(p.arc)?clamp(p.arc,0,100):30
+ $('arc').value=p.arc;$('arcValue').textContent=p.arc+'%'
+ held=0;turnHold=null;priorView='scope';stern=false
+ p.runs=p.runs||[];if(p.shot){p.runs.push(p.shot);p.shot=null}
+ orbit=-.98;orbitRise=.34
+ if(p.splash&&(!Number.isFinite(p.splash.time)||!Number.isFinite(p.splash.x)||!Number.isFinite(p.splash.z)))p.splash=null
+ if(p.escort&&!p.ships[p.guard])recall(p)
+ $('date').textContent=dateTime().toUTCString().slice(5,16).toUpperCase()
+ t=0;thunderAt=12;flashAt=-30;weather={...conditions(p),flash:0};active=true;$('title').hidden=true;$('options').replaceChildren();dlg.close();article.replaceChildren();startSound()
+ chosen=p.mode||'patrol';episode=p.episode||0;model=p.model;zone=p.zone;free=p.free;focus=null;scale=6500;zoom=1;magnify(1);lastGauge=[];setRate(p.end?0:1);station('scope');last=performance.now();stamp=0
+ if(p.end)report();else $('toast').hidden=true
+}
+function goTitle(){save();active=false;dlg.close();article.replaceChildren();mix(p,false);$('title').hidden=false;title()}
+function title(){
+ $('options').innerHTML=(read(0)?'<button id="resume" class="gold">Continue <i>›</i></button>':'')+'<button id="new" class="'+(read(0)?'':'gold')+'">New patrol <i>›</i></button><button id="encounter">Single battle <i>›</i></button><button id="loadGame">Load game <i>›</i></button><button id="manual">Captain’s manual <i>›</i></button>'
+ $('links').querySelector('#hallLink')?.remove()
+ $('options').insertAdjacentHTML('beforeend','<button id="hallLink">Hall of fame <i>›</i></button>')
+ $('encounter').onclick=scenarios;$('hallLink').onclick=records
+ $('new').onclick=()=>{chosen='patrol';free=false;setup()};$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual()
+ if($('resume'))$('resume').onclick=()=>restore(read(0))
+ $('links').hidden=!location.protocol.startsWith('http')
+}
+function open(title,html,paper=false){
+ turnHold=null
+ drawer()
+ held=0;dlg.classList.toggle('paper',paper);article.innerHTML='<h2>'+title+'</h2>'+html
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0
+}
+$('close').onclick=()=>dlg.close()
+function setup(){
+ open('Choose your command','<small>01 &nbsp; / &nbsp; Select a submarine</small><div class="boats">'+fleet.map((b,i)=>'<button data-boat="'+i+'" class="'+(i===model?'on':'')+'"><small>'+b.role+'</small><svg viewBox="0 0 160 55" fill="currentColor"><g transform="translate('+((2-i)*8)+',0) scale('+(0.8+i*.1)+',1)"><path d="M3 32Q8 24 61 24L66 13H85L89 24Q112 24 149 31L157 19V42L148 35Q115 43 41 41Q6 40 3 32M72 14V3H79V6H75V14M82 14V7H84V14"/><path d="M16 45H135L120 47H29"/></g></svg><strong>'+b.name+'</strong><small>'+b.max+' kt · '+b.sub+' kt ↓</small><small>'+b.stores+' torpedoes</small></button>').join('')+'</div><label>02 &nbsp; / &nbsp; Starting area</label><select id="area">'+zones.map((s,i)=>'<option value="'+i+'" '+(i===zone?'selected':'')+'>'+s.name+'</option>').join('')+'</select><label>03 &nbsp; / &nbsp; Assignment</label><div class="row" id="assignments"><button id="sortie">Convoy patrol</button><button id="roam">Free cruise</button><button id="career">Career</button><button id="training">Training</button></div><div id="setupTime"><div><label>Watch begins</label><select id="when"><option value="0">Dawn · 05:40</option><option value="1">Noon · 12:00</option><option value="2">Dusk · 18:15</option><option value="3">Night · 23:00</option></select></div><div><label>Weather</label><select id="sky"><option value="0">Fair</option><option value="2">Rain</option><option value="3">Heavy seas</option></select></div><div><label>Difficulty</label><select id="challenge"><option value="0">Training</option><option value="1" selected>Normal</option><option value="2">Advanced</option><option value="3">Ultimate</option></select></div><div><label>Reliability</label><label style="margin-top:14px"><input type="checkbox" id="fault"> Random duds</label></div></div><p id="brief"></p><button id="sail" class="gold full">Begin patrol &nbsp; ›</button>')
+ const update=()=>{
+ for(let k of ['sortie','roam','career','training'])$(k).classList.toggle('on',({sortie:'patrol',roam:'free',career:'career',training:'training'})[k]===chosen)
+ $('brief').textContent=chosen==='training'?'Four stationary practice ships. No deadline.':chosen==='career'?'June 1940 to May 1945 · earn promotions and choose shore leave between patrols.':free?'Explore the whole Adriatic and resupply at ports.':'Sink two rival fleet ships and return to base.'}
+ document.querySelectorAll('[data-boat]').forEach((b:any)=>b.onclick=()=>{model=+b.dataset.boat;document.querySelector('.boats .on').classList.remove('on');b.classList.add('on');startSound();cue()})
+ for(let [id,m] of Object.entries({sortie:'patrol',roam:'free',career:'career',training:'training'}))$(id).onclick=()=>{chosen=m;free=m==='free';update()}
+ $('challenge').onchange=()=>{let n=+$('challenge').value;$('fault').disabled=n===0||n===3;if($('fault').disabled)$('fault').checked=n===3}
+ update()
+ $('sail').onclick=()=>{zone=+$('area').value;fresh()}
+}
+function manual(i=0){
+ let chapter=book[i]
+ open('Captain’s manual','<div id="reader"><div id="chapters">'+book.map(([title],j)=>'<button data-page="'+j+'" class="'+(i===j?'on':'')+'">'+pad(j+1)+' &nbsp; '+title+'</button>').join('')+'</div><div><h3>'+chapter[1]+'</h3>'+chapter[2].split('|').map(v=>'<p>'+v+'</p>').join('')+'<div class="row"><button id="back" '+(!i?'disabled':'')+'>‹ Previous</button><small>'+pad(i+1)+' / '+book.length+'</small><button id="next">'+(i===book.length-1?'Close':'Next ›')+'</button></div></div></div>',true)
+ document.querySelectorAll('[data-page]').forEach((b:any)=>b.onclick=()=>manual(+b.dataset.page))
+ $('back').onclick=()=>manual(i-1);$('next').onclick=()=>i===book.length-1?dlg.close():manual(i+1)
+}
+function restore(q){
+ let finite=a=>Number.isFinite(a),point=s=>s&&finite(s.x)&&finite(s.z)&&!outside(s.x,s.z)
+ if(!q||q.version!==2||!point(q)||!point(q.base)||!Number.isInteger(q.model)||!fleet[q.model]||!Number.isInteger(q.zone)||!zones[q.zone]||!Array.isArray(q.events)||!Array.isArray(q.ships)||(q.ships.length<1||q.ships.length>100)||!q.ships.every((s,i)=>point(s)&&s.i===i&&[s.course,s.goal,s.hp,s.pace,s.change,s.flee,s.flash].every(finite))||!['time','heading','speed','depth','throttle','course','dive','hull','battery','fuel','bearing','score','kills','patrol','torps','rounds','ready','quota'].every(k=>finite(q[k]))||q.time<0||q.time>1e10||q.speed<0||q.speed>20||q.way&&!point(q.way)||q.shot&&(!Number.isInteger(q.shot.i)||!q.ships[q.shot.i]||!finite(q.shot.when)||!finite(q.shot.damage))||!['','Patrol complete','Hull breached','Power lost','Out of stores','War ended'].includes(q.end))return open('Invalid save','Choose a compatible Adriatic Watch save.')
+ const legacy=!q.crew
+ q={...systems(q),...commission(),...q}
+ if(legacy)populate(q)
+ if(!Number.isInteger(q.mark)||!q.ships[q.mark])q.mark=-1
+ if(!Array.isArray(q.crew)||q.crew.length!==6||!q.crew.every(m=>m&&[m.fatigue,m.xp,m.injury].every(finite))||!Array.isArray(q.leaks)||q.leaks.length!==5||![0,1].includes(q.watch)||!q.ships.every(s=>Number.isInteger(s.type)&&s.type>=0&&s.type<4&&typeof s.name==='string'&&Number.isInteger(s.line)&&s.line>=0&&s.line<48&&finite(s.progress)))return open('Invalid save','Missing crew or traffic data.')
+ if(q.assignment&&(!point(q.assignment.point)||!Array.isArray(q.assignment.route)||!q.assignment.route.every(point)))return open('Invalid save','Invalid orders.')
+ q.ships.forEach(s=>s.observed=s.observed||0)
+ 
+ if(!Array.isArray(q.route)||!q.route.every(point))q.route=[]
+ if(![q.reports,q.trail,q.wrecks].every(list=>Array.isArray(list)&&list.every(point)))return open('Invalid save','Chart entries missing.')
+ if(q.mode==='battle'&&(!Number.isInteger(q.episode)||!episodes[q.episode]))return open('Invalid save','Encounter missing')
+ if(![q.front,q.start,q.air,q.trim,q.gunReady,q.dayOffset,q.tonnage,q.careerTons].every(finite)||q.front<0||q.front>=12||!Array.isArray(q.reports)||!Array.isArray(q.wrecks)||!Array.isArray(q.trail)||![q.racks,q.flood,q.closed,q.bank].every((r,i)=>Array.isArray(r)&&r.length===[4,5,4,2][i])||!q.racks.every(finite)||!q.flood.every(finite)||!q.bank.every(finite))return open('Invalid save','Choose an exported save file.')
+ if(q.fade&&(!point(q.fade.from)||!point(q.fade.to)||!finite(q.fade.time)))q.fade=null
+ if(q.runs&&(!Array.isArray(q.runs)||q.runs.length>5||!q.runs.every(r=>r&&point(r.from)&&point(r.to)&&[r.damage,r.start,r.when].every(finite)&&r.start<r.when)))return open('Invalid save','Invalid passage data.')
+ if(q.shot&&(!point(q.shot.from)||!point(q.shot.to)||!finite(q.shot.start)))q.shot=null
+ queue=false;$('queue').classList.remove('on');q.tilt=finite(q.tilt)?clamp(q.tilt,-.23,.23):0;p=q;enter()
+}
+function slots(write){
+ open(write?'Save game':'Load game',[1,2,3].map(i=>'<button class="slot" id="slot'+i+'"><b>0'+i+'</b><span></span></button>').join('')+'<button id="file" class="full">'+(write?'Export JSON':'Import JSON')+'</button>')
+ for(let i=1;i<=3;i++){
+ let b=$('slot'+i),q=read(i)
+ b.querySelector('span').textContent=q?fleet[q.model].name+' · '+zones[q.zone].name+' · Patrol '+q.patrol:'Empty slot'
+ b.disabled=!write&&!q;b.onclick=()=>{
+ if(!write)return restore(q)
+ if(q&&!b.dataset.confirm){b.dataset.confirm='yes';b.querySelector('span').textContent='Overwrite? Select again';return}
+ if(save(i)){dlg.close();toast('Saved to slot '+i)}
+ }}
+ $('file').onclick=()=>{if(!write)return $('load').click()
+ const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent(JSON.stringify(p));a.download='Adriatic-Watch.json';a.click()}
+}
+$('load').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()))}catch{open('Invalid save','Choose an exported game file.')}e.target.value=''}
+function menu(){
+ open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><p>Automatic saves are local to this browser. Export a file to keep a separate copy.</p>')
+ $('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
+}
+$('menu').onclick=menu
+$('register').onclick=harbourBook
+$('log').onclick=()=>{
+ open('Ship’s log','<small id="score"></small><div id="events"></div>')
+ $('score').textContent=boat().name+' · Patrol '+pad(p.patrol)+' · '+p.score+' points · '+p.tonnage+' tons · '+clock()
+ for(let event of p.events){let el=document.createElement('p');el.textContent=String(event);$('events').append(el)}
+}
+function report(){
+ open(p.end,'<p id="tally"></p><div class="row"><button class="gold" id="again">'+(p.end==='Patrol complete'?'Next patrol':'Retry patrol')+'</button><button id="home">Main menu</button></div>')
+ $('tally').textContent='Patrol '+pad(p.patrol)+' · '+p.kills+' ships sunk · '+p.score+' career points · '+p.careerTons+' tons · '+p.rank+' · '+p.medals+(p.medals===1?' medal. ':' medals. ')+(p.receipt||'')
+ const ended=p.mode==='career'&&(p.end==='War ended'||dateTime().getTime()>=Date.UTC(1945,4,8))
+ if(p.assignment&&!ended&&p.end==='Patrol complete'){
+ $('tally').insertAdjacentHTML('afterend','<label>Shore leave</label><select id="shore"><option value="1">One day</option><option value="14" selected>Two weeks</option><option value="60">Two months</option><option value="120">Four months</option></select><label>Next command</label><select id="nextBoat">'+fleet.map((v,j)=>'<option value="'+j+'" '+(j===p.model?'selected':'')+'>'+v.name+'</option>').join('')+'</select>')
+ }
+ if(ended)$('again').textContent='End career · May 1945'
+ if(['training','battle'].includes(p.mode))$('again').textContent='Play again'
+ $('again').parentNode.insertAdjacentHTML('beforeend','<button id="track">Patrol track</button>')
+ $('track').onclick=replay
+ $('again').onclick=()=>{if(ended)return goTitle();if(['training','battle'].includes(p.mode))return fresh()
+ if($('shore')){p.leave=+$('shore').value;model=+$('nextBoat').value;const remaining=(Date.UTC(1945,4,8)-dateTime().getTime())/1000;if(remaining<=p.leave*86400){p.time+=remaining;return finish('War ended')}}
+ if(p.end==='Patrol complete')zone=(zone+1)%zones.length;fresh(p.patrol+Number(p.end==='Patrol complete'),p.score)};$('home').onclick=goTitle
+}
+function finish(msg){setRate(0);p.runs=[];p.end=msg;p.speed=0;p.way=null;if(msg==='Patrol complete'){
+ p.score+=Math.round(100*p.kills+p.hull+(p.assignment?220:0)+50*(p.difficulty-1)+(p.unreliable?40:0));p.careerTons+=p.tonnage;if(p.hull>=90)p.medals++;if(p.score>=600)p.rank='Commander';if(p.mode!=='training')remember();resupply('Home base')
+ try{localStorage.setItem('aw-best',String(Math.max(p.score,Number(localStorage.getItem('aw-best'))||0)))}catch{}
+ }record(msg);save();report()}
+const stationButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-station]'))
+const optical=()=>stationName==='scope'||stationName==='bridge'||stationName==='view'
+let queue=false,panel=false,orbit=-.98,orbitRise=.34,weather:any,thunderAt=12,flashAt=-30,priorView='scope',stern=false
+function drawer(show=false){
+ $('locker').hidden=!show;$('stations').setAttribute('aria-expanded',String(show))
+}
+$('stations').onclick=()=>drawer($('locker').hidden)
+document.addEventListener('pointerdown',e=>{if(!(e.target as Element).closest('#locker,#stations'))drawer()})
+$('locker').addEventListener('click',()=>drawer())
+$('returnPort').onclick=()=>['training','battle'].includes(p.mode)?finish('Patrol complete'):sailBase()
+function station(name){
+ drawer()
+
+ if(name==='bridge'&&(p.depth!==0||p.dive!==0)){
+ dive(0);toast('Surfacing · bridge opens at 0 m');p.board=true;return
+ }
+ held=0;turnHold=null
+ if(name==='view'&&stationName!=='view')priorView=stationName
+ $('turnText').textContent=name==='bridge'?'Look':'Scope'
+ $('angles').hidden=name==='view';$('orbitPanel').hidden=name!=='view'
+ $('inspect').setAttribute('aria-pressed',String(name==='view'))
+ $('inspect').setAttribute('aria-label',name==='view'?'Close exterior':'Inspect submarine')
+ $('stations').classList.toggle('on',!['scope','chart','view'].includes(name))
+ main.dataset.mode=name;p.board=false;drag=null
+ stationName=name;map=name==='chart';engine=name==='engine';panel=!map&&!engine&&!optical()
+ for(let k of ['turn','zoom','shade','sea','quick'])$(k).hidden=!optical()
+ $('enginePanel').hidden=!engine;$('panel').hidden=!panel;$('maptools').hidden=!map
+ for(let k of ['portWing','starWing','glassRing'])$(k).hidden=name!=='scope'
+ main.classList.toggle('optics',name==='scope')
+ $('crash').hidden=name!=='bridge'
+ $('quick').hidden=!optical()||name==='view'
+ $('up').hidden=name==='bridge'
+ $('zoom').hidden=!optical()||name==='view'
+
+
+ document.body.classList.toggle('realTime',optical())
+
+ stationButtons.forEach(b=>b.classList.toggle('on',b.dataset.station===name))
+ main.style.cursor=map?'crosshair':'grab'
+ if(optical()&&rate>1)setRate(1)
+ if(panel)showPanel()
+ if(name==='scope'&&p.tilt===-.11)p.tilt=0
+ if(name==='bridge'){magnify(1);p.bearing=p.heading;p.tilt=-.11}
+ if(name==='view'){setCamera(false)}
+
+ cue(350,480);stamp=0
+}
+stationButtons.forEach(b=>b.onclick=()=>station(b.dataset.station))
+function switchSilent(){p.quiet=!p.quiet;if(p.quiet)throttle(3);record(p.quiet?'Silent running':'Normal running')}
+function switchParty(){p.party=p.party===-1?p.flood.indexOf(Math.max(...p.flood)):-1;if(p.party!==-1&&p.fire>=0)p.party=p.fire;cue()}
+$('crash').onclick=()=>dive(36)
+function setCamera(rear){
+ stern=rear;orbit=rear?-.22:-.98;orbitRise=rear?.15:.34
+ $('wide').classList.toggle('on',!rear);$('stern').classList.toggle('on',rear)
+}
+$('inspect').onclick=()=>station(stationName==='view'?priorView:'view')
+$('wide').onclick=()=>setCamera(false);$('stern').onclick=()=>setCamera(true)
+$('arc').oninput=()=>{p.arc=+$('arc').value;$('arcValue').textContent=p.arc+'%'}
+$('align').onclick=()=>{turnHold=null;held=0;p.bearing=p.heading;p.tilt=stationName==='bridge'?-.11:0;stamp=0;cue()}
+$('setScope').onclick=()=>editOrder(3)
+$('level').onclick=()=>dive(Math.round(p.depth))
+$('drift').onclick=()=>{if(!p.debris||!p.escort)return;p.debris=false;recall(p);record('Decoy event · contact passed')}
+$('silent').onclick=switchSilent;$('party').onclick=switchParty
+$('pd').onclick=()=>dive(8);$('up').onclick=()=>dive(0);$('blow').onclick=()=>{p.blow=true;dive(0)}
+function sailBase(){
+ if(p.way?.port==='Rendezvous'){halt();return}
+ if(p.assignment&&p.assignment.done&&dist(p,p.assignment.point)<500)return castOff()
+ station('chart');focus=null;order(p.base,'Rendezvous');setRate(60)
+}
+$('berth').onclick=sailBase
+function resupply(port){
+ if(p.escort)recall(p)
+ p.runs=[];p.fade=null
+ harbourRest(p)
+ const before=[p.torps,p.rounds,Math.round(p.fuel),Math.round(p.hull)]
+ p.torps=boat().stores;p.rounds=24;p.air=p.hull=p.battery=p.fuel=100
+ p.racks=[0,0,0,0];p.bank=[Math.ceil(p.torps/2),Math.floor(p.torps/2)];p.flood.fill(0);p.closed.fill(false);p.party=p.fire=-1;p.trim=0;p.ready=p.gunReady=0;p.blow=false;p.quiet=false
+ record('Resupplied · '+port);cue(340,750,.7)
+ p.receipt='Fuel '+before[2]+'% → 100% · Hull '+before[3]+'% → 100% · Torpedoes '+before[0]+' → '+p.torps+' · Shells '+before[1]+' → 24'
+ save()
+}
+function dock(port){
+ halt();resupply(port)
+ reply('Moored.');open('Moored · '+port,'<p id="receipt"></p><p>Battery and air restored. All rooms dry. All repairs complete.</p><div class="row"><button id="leave" class="gold">Cast off</button><button id="yard">Refit</button><button id="storeSave">Save game</button></div>')
+ $('receipt').textContent=p.receipt
+ $('leave').onclick=()=>{dlg.close();station('scope');setRate(1)}
+ $('yard').onclick=()=>{open('Choose one refit','<div class="row"><button id="cells">Larger battery</button><button id="tank">Extra fuel tank</button><button id="pumps">Improved pumps</button></div>')
+ for(let k of ['cells','tank','pumps'])$(k).onclick=()=>{p.refit=k;record('Refit · '+$(k).textContent);dlg.close();setRate(1);save()}}
+ $('storeSave').onclick=()=>slots(true)
+}
+function shipBook(){
+ open('Recognition book','<div id="plates"></div><button id="markShip" class="gold full">Mark current contact</button>')
+ const profiles=[
+ 'M18 35V29H80V35M86 35V19H131V35M104 19V6H116V19M41 35V6H44V35M165 35V5H168V35M137 35V29H198V35',
+ 'M20 35V18H58V35M28 18V11H53V18M36 11V3H46V11M68 35V30H192V35M141 30V13H144V30M176 30V23H199V35',
+ 'M18 35V29H195V35M30 27V21H177V27M47 19V14H162V19M79 14V3H92V14M113 14V3H126V14M168 21V4H170V21',
+ 'M28 35L40 28H81L89 19H106V11H111V19H120V9H126V25H146L157 35M76 28V12H79V28M64 17H92V19H64Z'
+ ]
+ $('plates').innerHTML=names.map((n,i)=>'<div class="row"><svg viewBox="0 0 220 54" style="width:155px;height:auto" fill="#c6d1c9"><path d="M4 35H216L199 49H19Z'+profiles[i]+'"/></svg><div>'+n+' · '+kinds[i]+'<br><b>'+tons[i].toLocaleString()+' tons</b></div></div>').join('')
+ $('markShip').onclick=()=>{if(nearest){p.mark=nearest.i;record('Marked · '+identity(p.ships[p.mark]));dlg.close()}else $('markShip').textContent='No contact centered'}
+}
+$('ships').onclick=shipBook
+function showPanel(){
+ const button=(id,label)=>'<button id="'+id+'">'+label+'</button>',canvas='<canvas id="visual" width="900" height="210"></canvas>'
+ let html=stationName==='crewroom'?crewMarkup():''
+ if(stationName==='boat')html='<h2>Hull & damage control</h2>'+canvas+'<div id="compartments">'+rooms.map((r,i)=>button('room'+i,r+'<span></span>')).join('')+'</div><div class="row">'+[1,2,3,4].map(i=>button('gate'+i,'')).join('')+'</div><p id="crew"></p><div class="row">'+button('stand','Stand down')+button('train','Damage drill')+'</div>'
+ if(stationName==='sound')html='<h2>Sound room</h2>'+canvas+'<div class="row">'+button('listen','Listen')+button('quiet','Silent running')+button('plot','Plot report')+'</div><p id="heard"></p>'
+ $('console').innerHTML=html
+ const bind=(id,fn)=>{if($(id))$(id).onclick=fn}
+ bind('swapWatch',()=>{relieve(p,record);reply('Taking over the watch.')});bind('autoWatch',()=>p.automatic=!p.automatic)
+ bind('voiceBtn',()=>{voice(!voice());if(voice())reply('Aye, captain.')})
+ rooms.forEach((r,i)=>{bind('room'+i,()=>{p.party=i;cue()});bind('gate'+(i+1),()=>{p.closed[i]=!p.closed[i];cue()})})
+ bind('stand',()=>p.party=-1)
+ bind('train',()=>{if(!p.drill){p.drill=true;injury(p,1);injury(p,3);p.blackout=20;p.fire=1;p.flood[3]=24;p.flood[4]=18;p.party=1;record('Damage drill · protect the compartments')}else toast('One drill per patrol')})
+ bind('quiet',switchSilent);bind('plot',()=>station('chart'))
+ bind('listen',()=>{p.reports=targets.filter(s=>s.visible&&s.sunk===null).map(s=>({x:s.x,z:s.z,i:s.i,label:identity(s),time:p.time}));cue(790,480,1.3);record(p.reports.length+' contacts logged')})
+}
+function panelUI(){
+ if(stationName==='crewroom'){displayCrew(p,$);$('voiceBtn').textContent=voice()?'Voice on':'Voice off';return}
+ if(stationName==='boat'){
+ diagram(p,t)
+ rooms.forEach((r,i)=>{let b=$('room'+i);b.classList.toggle('on',p.party===i);b.lastElementChild.textContent=p.fire===i?'FIRE':p.flood[i]>0?Math.ceil(p.flood[i])+'% water':'Dry'
+ if(i<4)$('gate'+(i+1)).textContent='Door '+(i+1)+(p.closed[i]?' · shut':' · open')})
+ $('crew').textContent=(p.party<0?'Party standing by':'Party assigned to '+rooms[p.party])+' · Trim '+Math.round(p.trim)+'° · Air '+Math.ceil(p.air)+'% · Smoke '+Math.ceil(p.smoke)+'% · Leaks '+p.leaks.filter(v=>v>0).length+' · '+(p.blackout>0?'Power failure '+Math.ceil(p.blackout)+' s':'Power on')
+ }else{
+ scopePlot(p,targets,t)
+ $('heard').textContent=p.reports.length?p.reports.map(r=>(r.label||'Unknown')+' · '+Math.floor((p.time-r.time)/60)+' min ago').join(' / '):'Listen to record a contact report';$('quiet').classList.toggle('on',p.quiet)
+ }
+}
+
+function magnify(z){zoom=z;Array.from($('zoom').children).forEach((b:any,i)=>b.classList.toggle('on',2**i===zoom))}
+Array.from($('zoom').children).forEach((b:any,i)=>b.onclick=()=>magnify(2**i))
+function dive(v){
+ if(v>0){p.board=false;p.blow=false;if(stationName==='bridge')station('scope')}
+ let max=depthLimit()
+ if(v>max)toast('Depth limited by seabed · '+max+' m')
+ p.dive=clamp(v,0,max)
+ if(p.dive!==p.depth){depthSound(p.dive>p.depth);reply(p.dive>p.depth?'Diving.':'Coming up.')}
+}
+function throttle(v){if(v>4)p.quiet=false;p.way=null;p.route=[];p.throttle=clamp(v,0,speedLimit());cue(100+v*10,215);reply(v?'Ahead, aye.':'All stop.')}
+function depthLimit(){return Math.max(0,Math.floor(Math.min(testDepth(),bottom(p.x,p.z)-4)))}
+function orders(){return [wrap(Math.round(p.course)),Math.min(p.throttle,speedLimit()),Math.round(p.dive),wrap(Math.round(p.bearing))]}
+function editOrder(i){
+ if(!active||p.end)return
+ orderPad(open,dlg,i,orders()[i],[359,speedLimit(),depthLimit(),359][i],n=>command(i,n))
+}
+function command(i,n){
+ if(p.end)return
+ if(i===2)return dive(n)
+ if(i===1)return throttle(n)
+ if(i===3){p.bearing=wrap(n);stamp=0;cue();return}
+ p.way=null;p.route=[];p.course=wrap(n);cue()
+}
+function adjust(i,s){
+ if(p.end)return
+ command(i,orders()[i]+steps[i]*s)
+}
+$('stop').onclick=()=>throttle(0);$('cruise').onclick=()=>throttle(Math.ceil(speedLimit()*.66));$('full').onclick=()=>throttle(speedLimit())
+$('surface').onclick=()=>dive(0);$('glass').onclick=()=>dive(8);$('deep').onclick=()=>dive(36)
+$('shaft').innerHTML='<i></i>'.repeat(12)
+$('queue').onclick=()=>{queue=!queue;$('queue').classList.toggle('on',queue);toast(queue?'Route mode · tap water to add legs':'Direct course mode')}
+function order(point,port='',keep=false){
+ if(outside(point.x,point.z)||bottom(point.x,point.z)<3)return toast('Select open water inside the chart')
+ if(!keep)p.route=[];p.quiet=false;p.way={x:point.x,z:point.z,port};p.course=az(p,point);p.throttle=boat().max
+ if(port)dive(0)
+ if(!rate)setRate(1)
+ toast((port||'Waypoint')+' · '+distance(dist(p,point))+' · direct course')
+}
+function distance(d){return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'}
+function halt(){p.route=[];p.speed=p.throttle=0;p.way=null;setRate(1)}
+function approach(v,target,step){return v+clamp(target-v,-step,step)}
+function power(){
+ const load=(p.speed/speedLimit())**2,under=p.depth>0
+ return {burn:under||!p.fuel?0:(.18+1.35*load+(p.battery<100?.2:0))*(p.ships.some(s=>s.flee>p.time)?4:1)/(boat().cap*(p.refit==='tank'?1.3:1)),charge:(under?-(4.1+78*load):p.fuel&&p.battery<100?22*Math.max(0,1-load):0)/(boat().cap*(p.refit==='cells'?1.35:1))}
+}
+function tick(dt){
+ p.time+=dt;systemsTick(dt);if(p.end)return
+ if(p.way)p.course=az(p,p.way)
+ let b=boat(),lastDepth=p.depth
+ const lastHeading=p.heading
+ maneuver(p,b,dt,delta(p.course-p.heading),!p.depth&&!p.fuel?0:Math.min(speedLimit(),p.throttle),weather.storm)
+ p.propPhase=((p.propPhase||0)+dt*p.speed*.78)%(Math.PI*200)
+ if(stationName==='bridge'||Math.abs(delta(p.bearing-lastHeading))<.00001)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
+ if(stationName==='bridge'&&p.depth>0)station('scope')
+ if(p.depth===p.dive&&lastDepth!==p.depth){p.blow=false;if(!p.depth&&p.board)station('bridge');cue(610,850,.4);reply(p.depth?'Level, sir.':'Surfaced.')}
+  let {burn,charge}=power()
+ p.fuel=clamp(p.fuel-dt*burn/3600,0,100);p.battery=clamp(p.battery+dt*charge/3600,0,100)
+ if(!p.battery&&p.dive){dive(0);record('Battery depleted · ascending');setRate(1)}
+ if(!p.fuel&&!p.battery)return finish('Power lost')
+ if(p.speed>0){
+ let q=move(p,p.heading,p.speed*.51444*dt)
+ if(bottom(q.x,q.z)<p.depth+3){
+ p.hull=Math.max(0,p.hull-10);halt();casualty(Math.floor(Math.random()*5));p.dive=Math.max(0,Math.floor(Math.min(p.dive,p.depth)));boom();record('Grounded · steer clear or surface')
+ if(!p.hull)return finish('Hull breached')
+ }else{p.x=q.x;p.z=q.z}
+ }
+ checkDuty()
+ if(p.way&&dist(p,p.way)<(p.way.port?160:60)){
+ let port=p.way.port
+ if(port&&p.depth>0){p.speed=p.throttle=0;p.dive=0}
+ else if(port&&!(port==='Rendezvous'&&home())){dock(port==='Rendezvous'?'Home base':port);return}
+ else if(p.route.length&&!port){let next=p.route.shift();order(next,next.port,true)}
+ else{halt();record('Waypoint reached');cue(340,750,.7)}
+ }
+ if(home()&&(['battle','training'].includes(p.mode)?p.time-(p.lastLoss||0)>=sinkTime:dist(p,p.base)<220&&p.depth===0))return finish('Patrol complete')
+ if(p.mode==='career'&&dateTime().getTime()>=Date.UTC(1945,4,8))return finish('War ended')
+ advanceTraffic(p,dt,record)
+ if(p.fade&&p.time-p.fade.time>4)p.fade=null
+ if(p.runs.length)p.runs=p.runs.filter(q=>{
+ const result=sweep(q,p,dt)
+ if(result)resolve(q,result)
+ return !result
+ })
+ if(!p.escort&&p.mode!=='career'&&p.mode!=='training'&&p.difficulty>0){
+ const group=p.ships.find(s=>s.alarm&&s.flee>p.time&&s.sunk===null&&!s.warned)
+ if(group){
+ alarm(p,group,record)
+ p.ships.forEach(s=>{if(s.convoy===group.convoy)s.warned=true})
+ if(p.escort)setRate(1)
+ }
+ }
+}
+function contacts(dt){
+ targets=p.ships.filter(s=>Math.abs(p.x-s.x)<6300&&Math.abs(p.z-s.z)<6300).map(s=>{
+ let d=dist(p,s),bearing=az(p,s),gap=Math.abs(delta(bearing-p.bearing)),visible=d<6000&&(s.sunk===null||p.time-s.sunk<sinkTime)
+ for(let j=25;j<d&&visible;j+=45)if(land(p.x+(s.x-p.x)*j/d,p.z+(s.z-p.z)*j/d))visible=false
+ if(visible&&optical()&&stationName!=='view'&&p.depth<=12&&s.sunk===null&&gap<10/zoom&&d<3200&&!s.known){
+ observe(s,p,dt*(1-.5*weather.rain)*(.6+.4*weather.day))
+ if(s.known){record('Identified · '+s.name+' · '+shipTypes[s.type]);reply('Ship identified.')}
+ }
+ return {...s,d,bearing,gap,visible}
+ })
+ nearest=targets.filter(s=>s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog&&s.sunk===null&&s.gap<Math.min(9/zoom,3+2600/s.d)&&p.depth<=12).sort((a,b)=>a.gap-b.gap)[0]
+}
+const kinds=shipTypes,tons=tonnages
+function systems(q){
+ const bank=[Math.ceil(q.torps/2),Math.floor(q.torps/2)]
+ return {route:[],mode:'patrol',episode:0,bank,racks:[0,1,2,3].map(i=>bank[i>>1]>i%2?0:-1),gunReady:0,mark:-1,foam:true,double:false,air:100,party:-1,fire:-1,flood:[0,0,0,0,0],trim:0,closed:[false,false,false,false],quiet:false,board:false,blow:false,drill:false,reports:[],start:20400,front:0,refit:'',wrecks:[],tonnage:0,careerTons:0,medals:0,rank:'Lieutenant',difficulty:1,unreliable:false,trail:[],lastPoint:-1,until:0,lastRisk:0,escort:0,debris:true,dayOffset:0,orders:0,receipt:''}
+}
+function testDepth(){return p.hull<65||p.flood[2]>10?50:100}
+function casualty(i){
+ injury(p,i);reply('Damage reported!')
+ p.flood[i]=Math.min(100,p.flood[i]+19)
+ if(i===1)p.fire=i
+ if(p.party<0)p.party=i
+ record('Damage reported · '+rooms[i]);cue(260,100,.8)
+}
+function systemsTick(dt){
+ const lostPower=p.blackout>0
+ standWatch(p,dt,record)
+ if(lostPower&&!p.blackout)reply("Power restored.")
+ const reportTime=Math.floor(p.time/10800)
+ if(p.radio!==reportTime){p.radio=reportTime;record('Radio · '+zones[p.zone].name+' · '+conditions(p).name+' · '+p.ships.filter(s=>s.docked&&s.sunk===null).length+' ships in port')}
+ 
+ if(p.time-p.lastPoint>30){p.lastPoint=p.time;p.trail.push({x:p.x,z:p.z,time:p.time});if(p.trail.length>600)p.trail.shift()}
+ p.air=clamp(p.air+(p.depth>0?-(p.fire>=0?.12:.0024):.48)*dt,0,100)
+ if(!p.air&&p.dive){dive(0);setRate(1);record('Air depleted · surfacing')}
+ if(p.depth>testDepth())p.hull-=dt*.7
+ if(p.fire>=0){
+ p.hull-=dt*.13;p.air=clamp(p.air-.03*dt,0,100)
+ if(p.party===p.fire){p.until+=dt*skill(p,2);if(p.until>=8){p.fire=-1;p.until=0;record('Fire extinguished');reply('Fire extinguished.')}}
+ }
+ for(let i=0;i<4;i++)if(!p.closed[i]){
+ let flow=(p.flood[i]-p.flood[i+1])*.012*dt
+ p.flood[i]-=flow;p.flood[i+1]+=flow
+ }
+ if(p.party>=0&&p.fire!==p.party){
+ p.flood[p.party]=Math.max(0,p.flood[p.party]-dt*skill(p,2)*(p.refit==='pumps'?4:2))
+ if(p.flood[p.party]===0&&p.leaks[p.party]===0){
+ if(p.fire>=0)p.party=p.fire
+ else{let x=Math.max(...p.flood);if(p.leaks.some(v=>v>0))p.party=p.leaks.findIndex(v=>v>0);else if(x>.5)p.party=p.flood.indexOf(x);else{p.party=-1;p.flood.fill(0);record('Compartments secure')}}
+ }
+ }
+ p.trim=(p.flood[4]-p.flood[0])*.25
+ p.racks.forEach((v,i)=>{if(v>0&&p.flood[4]<10){p.racks[i]=Math.max(0,v-dt);if(!p.racks[i]&&rate===1)cue(440,630,.35)}})
+ const was=p.escort,loss=pressure(p,dt)
+ if(was&&!p.escort)record('Escort withdrawing')
+ if(loss){p.hull-=loss;casualty(Math.floor(Math.random()*5));boom();setRate(1);record('Escort strike · hull −'+loss+'%')}
+ if(p.hull<=0){p.hull=0;finish('Hull breached')}
+}
+function loaded(){return [0,1,2,3].filter(i=>p.racks[i]===0)}
+function action(gun=false){
+ if(p.end)return report()
+ if(home()&&!gun&&map)return $('returnPort').click()
+ if(stationName==='view')return station(priorView)
+ if(!optical())return station('scope')
+ if(!rate)return toast('Resume the watch first')
+ if(gun&&(p.depth!==0||p.dive!==0))return toast('Deck gun requires a fully surfaced boat')
+ if(!gun&&p.depth>12){dive(8);return}
+ if(gun&&p.time<p.gunReady)return
+ if(!gun&&p.runs.filter(r=>!r.gun).length>=4)return toast('Four wakes still running')
+ if(gun?!p.rounds:!p.torps)return toast('Out of stores · Chart → Base')
+ if(!gun&&p.flood[4]>=10)return toast('Stores flooded · check Damage')
+ const doors=loaded()
+ if(!gun&&!doors.length)return toast('Reloading')
+ const count=1
+ if(gun){p.rounds--;p.gunReady=p.time+3.6}
+ else for(let i of doors.slice(0,count)){
+ let k=i>>1
+ p.torps--;p.bank[k]--
+ p.racks[i]=p.bank[k]>Number(p.racks[i^1]>=0)?18:-1
+ }
+ p.runs.push(play(p,gun,count))
+ soundEvent(gun?'deck':'launch')
+ record(gun?'Deck gun fired':count===2?'Pair away':'Torpedo away')
+ const group=targets.filter(s=>s.sunk===null&&s.d<3600&&s.visible).sort((a,b)=>a.d-b.d)[0]
+ alarm(p,group,record)
+}
+function resolve(shot,{x,z,ship:s,reason}){
+ if(!shot.gun)p.fade={...shot,time:p.time,to:{x,z}}
+ p.splash={x,z,time:p.time,miss:!!reason,gun:shot.gun,dud:reason==='Dud'}
+ if(reason){soundEvent(reason==='Dud'?'dud':'splash',dist(p,p.splash));record(reason==='Dud'?'Dud · no damage':'Miss · '+reason);return}
+ s.hp=Math.max(0,s.hp-shot.damage);s.flash=p.time;s.burning=vitality(s)<=.55;soundEvent('hit',dist(p,s))
+ if(!s.breakAt)alarm(p,s,record)
+ if(s.hp<=0){
+ p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({x:s.x,z:s.z,time:p.time});record(identity(s)+' sinking'+(home()?' · return available':''))
+ }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
+}
+function effects(){
+ if(p.depth>12&&stationName!=='view')return
+ if(stationName==='view'&&(p.depth>0||stern))return
+ let horizon=h*(.553+(p.tilt||0)-heave(t,weather.storm))
+ const q=p.runs.find(r=>r.gun)
+ if(q&&stationName!=='view'){
+ const u=fraction(q,p.time),angle=delta(az(p,q.to)-p.bearing)*rad
+ if(Math.abs(angle)<1){
+ const x=w/2+Math.tan(angle)*w/spread,y=horizon+(1-u)*h*.29-h*(.09+.38*((q.arc??30)/100))*Math.sin(Math.PI*u)
+ c.save();c.shadowBlur=9;c.shadowColor='#ffad54';ring(x,y,3-u*1.6,'#ffecb3',true)
+ if(u<.11){let flash=c.createRadialGradient(w/2,h,1,w/2,h,h*.6);flash.addColorStop(0,'rgba(255,185,75,'+(.11-u)*7+')');flash.addColorStop(1,'#ff911100');c.fillStyle=flash;c.fillRect(0,0,w,h)}
+ c.restore()
+ }
+ }
+ if(weather.rain>.01){
+ let wet=weather.rain
+ c.save();c.lineWidth=1;c.strokeStyle='rgba(205,228,246,'+(.12+.26*wet)+')';c.beginPath()
+ for(let i=0;i<wet*w*.77;i++){
+ let y=((t*(520+i%6*86)+i*183.93)%(h+36))-18
+ let x=((i*178.613+2*w-y*.28-t*35)%w+w)%w
+ c.moveTo(x,y);c.lineTo(x-3-wet*3,y+8+wet*11)
+ }
+ c.stroke();c.restore()
+ }
+ if(stationName==='scope'&&weather.rain>.01){
+ c.save()
+ for(let i=1;i<=180*weather.rain;i++){
+ const age=(t*(.09+.025*(i%5))+i*.618)%1,r=1.1+(i%11)**2*.027
+ const x=(i*321.72)%w+Math.sin(age*12+i)*2,y=(i*143.73+age**5*r*48)%h
+ c.globalAlpha=Math.min(1,age*8,(1-age)*5)*.8
+ const g=c.createLinearGradient(x,y-r,x,y+r)
+ g.addColorStop(0,'#142d3fbb');g.addColorStop(.55,'#62809422');g.addColorStop(1,'#e1f4ffce')
+ c.fillStyle=g;c.beginPath();c.ellipse(x,y,r,r*(1+age**4),.1,0,Math.PI*2);c.fill()
+ ring(x-r*.28,y-r*.47,r*.21,'#edfaff',true)
+ }
+ c.restore()
+ }
+ if(stationName==='bridge'&&weather.storm>.54){
+ const u=(t+.43*Math.sin(t*.47))%6.6/1.94
+ if(u<1){
+ c.save();const strength=(weather.storm-.54)*2.1
+ for(let i=1;i<470;i++){
+ const x=w*(.5+.54*Math.sin(i*53.47)-u*.11),y=h*(1.04-strength*Math.sin(u*Math.PI)*(.28+.39*Math.abs(Math.sin(i*4.4))+.12*Math.sin(x*9/w+t)))
+ c.globalAlpha=(1-u)*.58*strength
+ ring(x,y,i%7?1+i%4:8+12*u,'#d7e9ef',true)
+ }
+ c.restore()
+ }
+ }
+}
+$('capture').onclick=()=>action();$('gun').onclick=()=>action(true)
+function rotate(n){if(stationName==='view')orbit+=n*rad;else p.bearing=wrap(p.bearing+n)}
+let turnHold=null
+for(const [id,sign] of [['left',-1],['right',1]] as const){
+ const b=$(id)
+ b.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ b.setPointerCapture(e.pointerId);turnHold={id,sign,at:performance.now()+165}
+ rotate(sign/zoom);stamp=0
+ }
+ const release=()=>{if(turnHold?.id===id)turnHold=null}
+ b.onpointercancel=b.onpointerup=b.onlostpointercapture=release
+ b.onclick=e=>{if(!e.detail)rotate(sign/zoom)}
+}
+$('all').onclick=()=>{scale=Math.max(1020000,810000*h/w);focus={x:-35000,z:-142000}}
+$('center').onclick=()=>{focus=null;scale=6500}
+$('minus').onclick=()=>scale=Math.min(2100000,scale*1.7)
+$('plus').onclick=()=>scale=Math.max(1200,scale/1.7)
+main.onpointerdown=e=>{
+ if(panel||engine||e.target!==main&&e.target!==$('sea'))return
+ drag={x:e.clientX,y:e.clientY,last:e.clientX,tilt:p.tilt||0,rise:orbitRise,o:{...(focus||p)},moved:false};main.setPointerCapture(e.pointerId)
+}
+main.onpointermove=e=>{
+ if(!drag)return
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true
+ if(map&&drag.moved)focus={x:clamp(drag.o.x+(drag.x-e.clientX)/factor,-414700,345400),z:clamp(drag.o.z+(e.clientY-drag.y)/factor,-614000,329000)}
+ else if(stationName==='view'){orbit+=(drag.last-e.clientX)*4/w;orbitRise=clamp(drag.rise+(e.clientY-drag.y)/h,.08,.56)}
+ else if(!map){rotate((drag.last-e.clientX)*spread/w/rad);p.tilt=clamp(drag.tilt+(e.clientY-drag.y)/h,-.23,.23)}
+ drag.last=e.clientX
+}
+main.onpointerup=e=>{
+ if(drag&&!drag.moved&&map){
+ let q={x:mid.x+(e.clientX-w/2)/factor,z:mid.z-(e.clientY-main.offsetTop-h/2)/factor}
+ let near=s=>dist(q,s)*factor
+ let s=targets.filter(s=>s.visible&&near(s)<17&&scale<65000).sort((a,b)=>near(a)-near(b))[0]
+ let port=ports.filter(s=>near(s)<14).sort((a,b)=>near(a)-near(b))[0]
+ if(s){p.tilt=0;p.bearing=s.bearing;station('scope')}
+ else if(near(p.base)<15)sailBase()
+ else if(p.assignment&&!p.assignment.done&&near(p.assignment.point)<16)castOff()
+ else if((queue||e.shiftKey)&&p.way&&!p.way.port){
+ let next=port?water(port,6):q
+ if(bottom(next.x,next.z)<3)toast('Choose open water')
+ else if(p.route.length>=12||p.route.some(o=>o.port))toast('Route full or ends at port')
+ else{p.route.push({x:next.x,z:next.z,port:port?.name||''});toast('Route · '+(p.route.length+1)+' legs')}
+ }
+ else if(port)order(water(port,6),port.name)
+ else order(q)
+ }
+ drag=null
+}
+main.ondblclick=e=>{if((stationName==='scope'||stationName==='bridge')&&(e.target===main||e.target===$('sea')))p.tilt=0}
+main.onlostpointercapture=()=>drag=null
+main.onwheel=e=>{
+ if(panel||engine||stationName==='view')return
+ if(map){
+ let x=e.clientX-w/2,y=e.clientY-main.offsetTop-h/2,was=scale
+ $(e.deltaY<0?'plus':'minus').click()
+ focus={x:mid.x+x*(was-scale)/h,z:mid.z-y*(was-scale)/h}
+ }else magnify(clamp(zoom*(e.deltaY<0?2:.5),1,4))
+}
+window.onkeydown=e=>{
+ if(!active||dlg.open)return
+ if(e.target===$('arc')&&e.key.startsWith('Arrow'))return
+ let k=e.key.toLowerCase()
+ if(['arrowleft','arrowright',' '].includes(k))e.preventDefault()
+ if(k==='arrowleft'||k==='arrowright')held=k==='arrowleft'?-1:1
+ let j='adwsqe'.indexOf(k);if(j>=0&&k.length===1)adjust(j>>1,[-1,1,1,-1,-1,1][j])
+ if(e.repeat)return
+ if(k===' '&&!e.repeat)action()
+ if(k==='g'&&!e.repeat)action(true)
+ if(k==='v')dive(8)
+ if(k==='b')station('bridge')
+ if(k==='x')$('inspect').click()
+ if(k==='f'&&optical()&&stationName!=='view')$('align').click()
+ if(k==='m')station(map?'scope':'chart')
+ if(k==='r')station(engine?'scope':'engine')
+ 
+ if(k==='escape'){if(!$('locker').hidden)drawer();else if(stationName==='view')station(priorView);else menu()}
+ if(k==='z'&&stationName!=='view')magnify(zoom===4?1:zoom*2)
+}
+
+window.onkeyup=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft')held=0};window.onblur=()=>{held=0;turnHold=null;save()}
+const c=$('hud').getContext('2d')
+function line(x,y,a,b,color,width=1){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function label(msg,x,y,color,size=12){c.fillStyle=color;c.font=size+'px M';c.fillText(msg,x,y)}
+function ring(x,y,r,col,fill=false){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle=c.fillStyle=col;if(fill)c.fill();else c.stroke()}
+function paintScope(){
+ const X=w/2,Y=h*(.553+(p.tilt||0)),ink=weather.day<.5?'#ff8b67da':'#101b1ec9',gold='#ffd085'
+ c.save();c.translate(Math.round(X)+.5,Math.round(Y)+.5)
+ const r=Math.min(w*.275,h*.64)
+ for(let s of [-1,1]){
+ line(0,14*s,0,r*.64*s,ink,1.3);line(14*s,0,r*s,0,ink,1.3)
+ for(let j=1;j<=20;j++){
+ let q=s*j*r/20,m=j%5===0?13:j%2?4:7
+ line(q,-m,q,m,ink,1.2);if(j%5===0)label(j,q,27,ink,11)
+ if(j<13)line(-m*.65,q,m*.65,q,ink)
+ }
+ }
+ ring(0,0,5,ink);c.restore()
+ c.save();if(stationName==='scope')c.translate(0,h/2-Math.min(h*.45,w*.465)+3)
+ let width=Math.min(w*(w<790?.98:.47),stationName==='scope'?Math.min(h*.69,w*.73):700)
+ let gr=c.createLinearGradient(X-width/2,0,X+width/2,0)
+ ;['#07182000','#071820a1','#071820b8','#071820a1','#07182000'].forEach((v,i)=>gr.addColorStop(i/4,v))
+ c.fillStyle=gr;c.fillRect(X-width/2,0,width,66)
+ for(let j=Math.floor(p.bearing)-40;j<p.bearing+41;j++){
+ let x=X+(j-p.bearing)*width/68
+ c.globalAlpha=clamp((width/2-Math.abs(x-X))/50,0,1)
+ line(x,52,x,j%5===0?36:44,'#e7e5d7')
+ if(j%10===0)label(pad(wrap(j),3),x,23,'#f8eede',13)
+ }
+ c.globalAlpha=1
+ c.fillStyle=gold;c.beginPath();c.moveTo(X,42);c.lineTo(X-7,54);c.lineTo(X+7,54);c.fill()
+ c.fillStyle='#0a1a21';c.fillRect(X-35,54,70,30);label(deg(p.bearing),X,69,gold,18);c.restore()
+ if(p.depth>12)label('PERISCOPE SUBMERGED',X,h*.43,gold,16)
+}
+const paper=document.createElement('canvas'),pen=paper.getContext('2d')
+let lastMap=''
+function paintChart(){
+ factor=h/scale;mid=focus||p
+ const f=factor,X=x=>w/2+(x-mid.x)*f,Y=z=>h/2+(mid.z-z)*f
+ const tag=[w,h,scale,Math.round(mid.x*f),Math.round(mid.z*f)].join()
+ if(tag!==lastMap){
+ lastMap=tag;paper.width=w;paper.height=h
+ pen.fillStyle='#061820';pen.fillRect(0,0,w,h)
+ pen.save();pen.translate(X(0),Y(0));pen.scale(f,f)
+ pen.fillStyle='#10374a';pen.fillRect(-414720,-329900,760320,944300)
+ pen.lineJoin='round'
+ for(let [range,col] of [[Math.max(900,9/f),'#1c5162'],[Math.max(300,4/f),'#347380']] as any){
+ pen.lineWidth=range;pen.strokeStyle=col;pen.stroke(coast)
+ }
+ pen.fillStyle='#766f53';pen.fill(coast,'evenodd');pen.strokeStyle='#c2b98a';pen.lineWidth=1/f;pen.stroke(coast)
+ pen.restore()
+ }
+ c.drawImage(paper,0,0)
+ if(p.showLanes)routesOnChart(c,X,Y)
+ if(p.assignment&&!p.assignment.done){
+ let pt=p.assignment.point
+ ring(X(pt.x),Y(pt.z),Math.max(7,210*f),'#a2efcc')
+ label('ORDERS',X(pt.x),Y(pt.z)-17,'#adffdb')
+ }
+ let st=[100,250,500,1000,2500,5000,10000,25000,50000,100000,250000,500000].find(n=>n*f>=45)||500000
+ for(let x=X(0)%(st*f);x<w;x+=st*f)line(x,0,x,h,'#cadccd1a')
+ for(let y=Y(0)%(st*f);y<h;y+=st*f)line(0,y,w,y,'#cadccd1a')
+ let occupied=[]
+ c.shadowColor='#03161f';c.shadowBlur=4
+ ports.forEach(port=>{
+ let x=X(port.x),y=Y(port.z)
+ if(x<0||x>w||y<0||y>h)return
+ ring(x,y,scale>180000?2:4,'#ffe9b8',true)
+ if(occupied.some(o=>Math.abs(o.x-x)<74&&Math.abs(o.y-y)<19))return
+ occupied.push({x,y});label(port.name,x,y-12,'#fff2cd',scale>180000?11:13)
+ })
+ c.shadowBlur=0
+ let x=X(p.x),y=Y(p.z),to=p.way||(!p.free&&p.base)
+ if(to){
+ c.setLineDash([6,6]);line(x,y,X(to.x),Y(to.z),'#ffd88eab');c.setLineDash([])
+ ring(X(to.x),Y(to.z),7,'#ffc56b')
+ let prev=to
+ for(let q of p.route){line(X(prev.x),Y(prev.z),X(q.x),Y(q.z),'#ffce87');ring(X(q.x),Y(q.z),6,'#ffce87');prev=q}
+ }
+ if(scale<200000){
+ let bx=X(p.base.x),by=Y(p.base.z)
+ c.save();c.translate(bx,by);c.rotate(Math.PI/4);c.fillStyle='#ffcb73';c.fillRect(-5,-5,10,10);c.restore()
+ label('BASE',bx,by+19,'#ffdc96',11)
+ }
+ for(const run of p.runs)if(!run.gun){let q=at(run,p.time);line(X(run.from.x),Y(run.from.z),X(q.x),Y(q.z),'#effaff',2);ring(X(q.x),Y(q.z),4,'#fff',true)}
+ if(scale<65000){
+ if(p.trail.length>1){c.beginPath();for(let point of p.trail)c.lineTo(X(point.x),Y(point.z));c.lineTo(x,y);c.lineWidth=1;c.strokeStyle='#7ed6d27a';c.stroke()}
+ for(let q of p.wrecks)if(p.time-q.time<7200)label('×',X(q.x),Y(q.z),'#d0c3b0',22)
+ for(let q of p.reports)if(p.time-q.time<900){ring(X(q.x),Y(q.z),9,'#a8b89e');label(Math.floor((p.time-q.time)/60)+'m',X(q.x),Y(q.z)+18,'#afbea5',10)}
+ }
+ if(scale<65000)for(let s of targets)if(s.visible){
+ let a=X(s.x),b=Y(s.z),col=s.sunk!==null?'#a7a5a2':'#ff9b73'
+ c.save();c.translate(a,b);c.rotate(s.course*rad);line(0,0,0,-23,col);c.fillStyle=col;c.fillRect(-3,-8,6,16);c.restore()
+ if(p.escort&&s.i===p.guard){
+ ring(a,b,13+2*Math.sin(t*5),'#ff6355');label('ESCORT',a,b+22,'#ffb294',11)
+ }
+ if(scale<15000&&!(p.escort&&s.i===p.guard))label(identity(s),a+22,b+(s.i===1?22:-27),col)
+ }
+ c.save();c.translate(x,y);c.rotate(p.heading*rad);line(0,0,0,-48,'#acf1ef')
+ c.beginPath();c.moveTo(0,-12);c.lineTo(7,9);c.lineTo(0,6);c.lineTo(-7,9);c.closePath();c.fillStyle='#caffff';c.fill();c.restore()
+ line(24,h-33,24+st*f,h-33,'#fff',3);label(distance(st),24+st*f/2,h-48,'#fff')
+ label('N ↑',w/2,24,'#fff',16)
+ if(w>820)label(p.way?'Destination · '+distance(dist(p,p.way)):'Drag to pan  /  Click water to sail',w/2,h-30,'#d7e8e4')
+}
+function machinery(){
+ let {burn,charge}=power(),b=boat()
+ $('boat').textContent=b.name
+ $('mode').textContent=(p.depth?'Electric motor':'Diesel generator')+' · '+(p.depth===p.dive?'Level':p.depth<p.dive?'Diving':'Ascending')
+ let cells=[['Boat speed',p.speed.toFixed(1)+' kt','Order '+Math.min(p.throttle,speedLimit())+' kt',p.speed/b.max*100],['Battery',p.battery.toFixed(1)+'%',(charge>0?'+':'')+charge.toFixed(1)+'% / h',p.battery],['Fuel',p.fuel.toFixed(1)+'%',burn.toFixed(2)+'% / h',p.fuel],['Depth',p.depth.toFixed(1)+' m','Order '+p.dive+' m',p.depth],['Keel clearance',Math.max(0,bottom(p.x,p.z)-p.depth-2).toFixed(1)+' m','Estimated',null],['Hull',p.hull+'%','Integrity',p.hull]]
+ $('power').innerHTML=cells.map(([k,v,s,r])=>'<div><label>'+k+'</label><b>'+v+'</b>'+s+(r!==null?'<br><progress max="100" value="'+r+'"></progress>':'')+'</div>').join('')
+}
+function ui(){
+ $('clock').textContent=clock()
+ $('watch').textContent=weather.period+' · '+weather.name
+ $('pd').classList.toggle('on',p.dive===8);$('up').classList.toggle('on',p.dive===0)
+ $('berth').textContent=p.way?.port==='Rendezvous'?'Cancel':'Base'
+ $('party').classList.toggle('on',p.party!==-1);$('silent').classList.toggle('on',p.quiet)
+ if(stationName==='scope')sideDials(p,speedLimit())
+ if(panel)panelUI()
+ $('date').textContent=dateTime().toUTCString().slice(5,16).toUpperCase()
+ $('place').textContent='BOTTOM ≈ '+bottom(p.x,p.z)+' M'
+ $('mission').textContent=boat().name+' / '+(p.free?'CRUISE':'PATROL '+pad(p.patrol))
+ $('goal').textContent=p.end||(p.assignment&&!home()?assignments[p.assignment.task]:p.escort>0?'Escort · '+Math.ceil(p.escort)+' s':p.free?'Free cruise':p.mode==='training'?'Practice ships':home()?'Return to base':'Sink rival ships')
+ $('detail').textContent=p.way?distance(dist(p,p.way))+' to destination':home()?distance(dist(p,p.base))+' to base':p.assignment&&!home()?distance(dist(p,p.assignment.point))+' · '+p.assignment.port:p.free?clock():p.kills+' / '+p.quota+' sunk'
+ const ordered=orders()
+ const offset=Math.round(delta(p.bearing-p.heading))
+ $('boatAngle').textContent=deg(p.heading);$('scopeAngle').textContent=deg(p.bearing)
+ $('offset').textContent=(offset<0?'−':offset>0?'+':'')+Math.abs(offset)+'°'
+ $('align').classList.toggle('on',Math.abs(delta(p.bearing-p.heading))<.00001)
+ $('task').hidden=stationName==='view'&&!p.escort
+ $('loadRow').hidden=!(map||stationName==='scope'||stationName==='bridge')
+ $('drift').hidden=!p.escort||!p.debris||panel||engine
+ $('arcBox').hidden=!(stationName==='scope'||stationName==='bridge')||p.depth!==0||p.dive!==0||!!p.end
+ keys.forEach((k,i)=>{
+ let n=Math.round(p[k]*10)/10
+ const key=n+'|'+ordered[i];if(lastGauge[i]!==key){gauge(i,n,ordered[i]);$('v'+i).innerHTML=i===0?deg(n):(i===1||n%1?n.toFixed(1):n)+'<span>'+units[i]+'</span>';lastGauge[i]=key}
+ const moving=i===2?p.depth!==p.dive:Math.abs(i===0?delta(p.heading-p.course):n-ordered[i])>.05
+ $('order'+i).classList.toggle('pending',moving)
+ $('order'+i).textContent=(moving&&i===2?(p.depth<p.dive?'↓ ':'↑ '):'Set ')+[deg(p.course),ordered[1]+' kt',ordered[2]+' m'][i]
+ })
+ for(let k of stats){$(k).textContent=Math.ceil(p[k])+'%';$('p'+k).value=p[k]}
+ $('type').textContent=home()&&map?'Rendezvous':!optical()?'Ship time':nearest?(nearest.flee>p.time?'Breaking away':'Rival fleet'):'Periscope'
+ $('contact').textContent=home()&&map?distance(dist(p,p.base)):!optical()?clock():p.depth>12?'Submerged':nearest?identity(nearest)+' · '+distance(nearest.d):'No contact'
+ let wait=Math.min(...p.racks.filter(v=>v>0))
+ $('loadText').textContent=Number.isFinite(wait)?'Load '+Math.ceil(wait)+'s':loaded().length+' ready'
+ p.racks.forEach((v,i)=>$('loadRow').children[i].style.background=v<0?'#364149':v===0?'#8adbb6':'linear-gradient(90deg,#f6bd65 '+(100-v/18*100)+'%,#364149 0)')
+ const overview=!optical()||stationName==='view'
+ $('capture').textContent=p.end?'View report':overview?(home()&&map?'Return':stationName==='view'?'Back':'Periscope'):p.depth>12?'Rise to 8 m':!loaded().length&&p.torps?'Loading':'Torpedo · '+p.torps
+ $('gun').hidden=overview||p.end!==''
+ $('gun').textContent=p.time<p.gunReady?'Wait '+Math.ceil(p.gunReady-p.time)+' s':'Deck gun · '+p.rounds
+ $('gun').disabled=p.depth!==0||p.dive!==0||!p.rounds||p.time<p.gunReady
+ $('returnPort').hidden=!home()||overview||!!p.end
+ $('returnPort').textContent=['training','battle'].includes(p.mode)?'End exercise':'Return to base'
+ if(p.escort&&nearest?.i===p.guard&&!overview)$('type').textContent='Escort'
+ if(!overview&&p.depth<=12&&!nearest){
+ const settling=targets.find(s=>s.sunk!==null&&s.visible&&s.gap<6/zoom&&p.time-s.sunk<sinkTime*.9)
+ $('contact').textContent=settling?identity(settling):'Open water'
+ if(settling)$('type').textContent='Sinking'
+ }
+ if(!overview){const runs=p.runs.filter(q=>!q.gun).length;if(runs)$('loadText').textContent=runs===1?'1 wake':runs+' wakes'}
+ $('goal').classList.toggle('danger',p.escort>0)
+ if(p.guard>=0&&p.escort){
+ const guard=p.ships[p.guard]
+ $('goal').textContent='Escort · '+distance(dist(p,guard))
+ $('detail').textContent=identity(guard)+'  /  '+deg(az(p,guard))
+ }
+ if(nearest&&!overview&&nearest.hp<nearest.maxHp&&!home())$('type').textContent=(nearest.burning?'Fire':'Damage')+' · '+Math.ceil(vitality(nearest)*100)+'% hull'
+ if(stationName==='boat'){
+ $('type').textContent='Damage party'
+ $('contact').textContent=p.party<0?'Standing by':rooms[p.party]
+ }
+ if(stationName==='view'){
+ $('type').textContent=boat().name
+ $('contact').textContent=stern?p.speed.toFixed(1)+' kt':p.depth>.2?'Submerged':'On surface'
+ }
+ if(engine)machinery()
+}
+function frame(now){
+ let dt=Math.min(.35,(now-last)/1000);last=now
+ if(!active||dlg.open){if(active)mix(p,false);requestAnimationFrame(frame);return}
+ if(!p.end){
+ if(optical()){
+ const dir=turnHold&&now>turnHold.at?turnHold.sign:held
+ if(dir)rotate(dir*dt*(stationName==='view'?55:32/zoom))
+ }
+ t+=dt*(rate?Math.min(3,rate):0)
+ let startRate=rate
+ for(let left=dt*rate;left>0&&!p.end&&!dlg.open&&rate===startRate;){
+ let step=Math.min(left,.25);tick(step);left-=step
+ }
+ }
+ w=main.clientWidth;h=main.clientHeight;spread=.79*Math.min(1,w/h*1.35)/zoom
+ let ratio=Math.min(2,devicePixelRatio)
+ if($('hud').width!==Math.floor(w*ratio)||$('hud').height!==Math.floor(h*ratio)){$('hud').width=w*ratio;$('hud').height=h*ratio}
+ c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle'
+ weather={...conditions(p),flash:0}
+ if(weather.storm>.8&&t>thunderAt){flashAt=t;thunderAt=t+12+Math.random()*25;cue(145,32,3.8,.85,true)}
+ weather.flash=Math.max(0,1-(t-flashAt)*3)
+ contacts(dt*(rate?1:0))
+ 
+ main.classList.toggle('emergency',p.blackout>0)
+ $('smoke').style.opacity=String(Math.min(.64,p.smoke/110))
+ if(panel){}
+ else if(map)paintChart()
+ else if(engine)Array.from($('shaft').children).forEach((el:any,i)=>el.style.transform='scaleY('+(1+.22*Math.sin(t*(3+p.speed)+i*.9))+')')
+ else{
+ const lens=Math.min(h*.45,w*.465)
+ main.style.setProperty('--lens',lens+'px')
+ if(stationName==='view')spread=stern?Math.max(.91,w/h*.42):Math.max(1.47,w/h*.58)
+ if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
+ if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
+ render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern)
+ c.save()
+ if(stationName==='scope'){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
+ effects()
+ if(stationName==='scope')paintScope()
+ if(stationName==='bridge'){
+ const y=h*(.553+(p.tilt||0)-heave(t,weather.storm))
+ line(w/2,y-13,w/2,y-4,'#ffe6ad',2);line(w/2-9,y,w/2+9,y,'#ffe6ad',1)
+ }
+ c.restore()
+ }
+ if(now-stamp>100||!stamp){ui();mix(p,rate>0);stamp=now}
+ requestAnimationFrame(frame)
+}
+setInterval(()=>save(),5000);window.onpagehide=()=>save()
+loadWorld().then(()=>{render=createView($('sea'),height);title();requestAnimationFrame(frame)}).catch(e=>{console.error(e);$('new').textContent='Requires WebGL 2 and a modern browser'})

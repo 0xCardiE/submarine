@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.gz binary
+*.zip binary
+output/Adriatic-Watch.html binary
