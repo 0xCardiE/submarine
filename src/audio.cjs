@@ -15,7 +15,7 @@ AudioNode.prototype.connect=function(destination,...args){
 }
 })
 await p.goto('http://localhost:3000');let wait=ms=>p.waitForTimeout(ms),click=async id=>p.locator('#'+id).click()
-await click('new');await click('sail');await click('stations');await click('engine')
+await click('encounter');await click('training');await click('stations');await click('engine')
 let level=async()=>p.evaluate(()=>{let a=new Float32Array(window.meter.fftSize);window.meter.getFloatTimeDomainData(a);return Math.max(...a.map(Math.abs))})
 await click('deep');await wait(300);let down=await level()
 await click('surface');await wait(300);let up=await level()

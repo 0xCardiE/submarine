@@ -4,17 +4,17 @@ A single-player submarine game set in the Adriatic. Choose one of three boats, e
 
 **[Download the game](output/Adriatic-Watch.html?raw=true)** · [Source archive](output/Source.zip?raw=true) · [Developer guide](src/README.md)
 
-![The periscope and instruments at sunrise in a training session](docs/periscope.jpg)
+![Dawn on the deck during the opening career assignment](docs/deck.jpg)
 
 ## Play
 
-Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New patrol → Training**. The **Captain’s Manual** covers the controls and patrol modes.
+Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
 ## Run locally
 
-From the repository root, serve the included seventh-edition build with Python.
+From the repository root, serve the included eighth-edition build with Python.
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1 --directory output

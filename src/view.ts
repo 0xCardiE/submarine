@@ -384,13 +384,13 @@ export function createView(canvas,height){
  return pool.get(key)
  }
  return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView)=>{
- const scope=station==='scope',bridge=station==='bridge',outside=station==='view',rear=outside&&sternView,below=outside&&(rear||p.depth>.2)
+ const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=outside&&(rear||p.depth>.2)
  const yaw=p.heading*rad,a=outside?yaw+orbit:p.bearing*rad
  // Pull back from the screws as the stern camera moves around the hull.
  const close=rear?Math.max(0,Math.cos(orbit))**2:0
  const radiusBoat=rear?15.8+Math.max(0,.95-close)*52:Math.max(68,80/spread*1.15)
- const east=outside?-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):bridge?4.16*Math.sin(yaw):0
- const north=outside?-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):bridge?4.16*Math.cos(yaw):0
+ const east=outside?-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):bridge?(deck?15:4.16)*Math.sin(yaw):0
+ const north=outside?-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):bridge?(deck?15:4.16)*Math.cos(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
  surface.position.set(ox-p.x,0,p.z-oz);surface.visible=p.depth<=12
@@ -431,11 +431,11 @@ export function createView(canvas,height){
  scene.fog.density=.000071+.00042*storm*storm+.00036*weather.fog
  const wave=(.072+storm*.33)*Math.sin(t*1.23)
  const lift=outside?radiusBoat*rise*h/w*spread:0
- let eye=rear?lift-3.02:outside?lift+1:bridge?6.58+wave:1.65+Math.max(0,1-p.depth/8)*4
+ let eye=rear?lift-3.02:outside?lift+1:bridge?(deck?3.5:6.58)+wave:1.65+Math.max(0,1-p.depth/8)*4
  if(outside)bob=rise-.045
  own.group.visible=outside||bridge
  if(own.group.visible){
- own.show(bridge,below,storm,p.propPhase||0,p.speed)
+ own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed)
  own.group.position.set(0,below?0:wave,0)
  own.group.rotation.set(below?.013*Math.sin(t*.67):(.005+.018*storm)*Math.cos(t*1.23),-yaw,(.012+.05*storm)*Math.sin(t*.94),'YXZ')
  }

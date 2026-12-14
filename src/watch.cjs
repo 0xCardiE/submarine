@@ -4,7 +4,7 @@ try{
 let p=await b.newPage({viewport:{width:1280,height:840}});p.setDefaultTimeout(45000)
 let errors=[];p.on('pageerror',e=>{errors.push(String(e));console.log(e)});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,600))})
 let click=id=>p.locator('#'+id).click(),station=async id=>{if(!['scope','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()},watch=()=>p.waitForTimeout(500),pic=async name=>{await watch();await p.screenshot({path:'test-'+name+'.jpg'});console.log(name)}
-await p.goto('http://localhost:3000');await click('new');await click('career');await click('sail');await pic('orders4');await click('accept')
+await p.goto('http://localhost:3000');await click('new');await click('sail');await pic('orders4');await click('accept')
 await p.waitForFunction(()=>document.querySelector('#goal').textContent.includes('Return'))
 await pic('chart4');await click('register');await pic('ports4');await click('close');await click('capture')
 await p.waitForSelector('#again');await pic('report4');await p.locator('[data-for=shore]').click();await p.locator('.picklist button').nth(0).click();await click('again');await click('decline')

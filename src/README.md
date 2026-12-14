@@ -1,8 +1,8 @@
-# Adriatic Watch — seventh edition
+# Adriatic Watch — eighth edition
 
 An original, fictional single-player submarine game built with Three.js, TypeScript, Web Audio and the Adriatic map from 0xCardiE/adriatic1575. Open Adriatic-Watch.html in a modern WebGL 2 browser. The game embeds the charts, depth survey, terrain, artwork, fonts and code. Use the title screen's Captain’s Manual for the complete controls and patrol guide.
 
-The game has six starting areas, three fictional hulls, a dated career, training, standalone encounters, convoy assignments and free cruising. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
+The game has six starting areas, three fictional hulls, a dated career, eight standalone missions and a practice run. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
 
 The game stores automatic and numbered saves locally. Export JSON to move between browsers. Saves from the earlier photography prototype are incompatible.
 
@@ -44,7 +44,7 @@ Three.js and bundled font licenses are in NOTICES.txt.
 
 Additional browser checks include node audio.cjs for sound output and muting, and node long.cjs for accelerated chart navigation. These checks use the same local setup as verify.cjs.
 
-Use node stations.cjs to exercise all stations including a drill and base visit. Use node modes.cjs for training, career and standalone encounters. The tests take screenshots in the working directory.
+Use node stations.cjs to exercise all stations including a drill and chart visit. Use node modes.cjs for training, career and standalone encounters. The tests take screenshots in the working directory.
 
 
 ## Simulation files
@@ -56,11 +56,11 @@ Use node stations.cjs to exercise all stations including a drill and base visit.
 - node watch.cjs checks career orders, a round trip, leave, handover, damage and save recovery. node routes.cjs checks manual length and saved chart legs.
 - Keep a backup of earlier saves. Importing a third-edition patrol initializes crew and schedules and can reposition its traffic.
 
-## Seventh edition
+## Eighth edition
 
 The top bar provides Scope, Chart and Stations. Bridge is inside Stations. The camera icon opens the orbit and stern views. The stern view shows animated propellers. Press X to switch back. Scope, Bridge and the exterior camera run at normal speed. The chart and interior stations have time controls with a 60× maximum.
 
-Tap a reading to set a precise order. orders.ts provides the numeric keypad, held buttons and instrument markers. The scope readout separates heading, viewing angle and offset. Align or F follows the bow until the next manual pan. interface.ts provides the custom option picker. Run node controls.cjs against the hosted build to check the controls, cameras and narrow layouts.
+Tap a reading to set a precise order. orders.ts provides the numeric keypad, held buttons and instrument markers. The scope readout separates heading, viewing angle and offset. Align or F turns the boat toward the current viewing angle. The outdoor Deck gun view is in Stations. interface.ts provides the custom option picker. Run node menu.cjs to check career progress, missions, steering and the outdoor deck view. Run node controls.cjs against the hosted build to check the controls, cameras and narrow layouts.
 Actions use fictional geometry and compressed time. No timing meter, distance selector or selected contact is required. Multiple wakes can travel independently. A convoy can split up and rejoin its original route. Its escort can leave the route to pursue the player. A sinking vessel stays visible for up to 70 game seconds. Training retains stationary practice ships.
 
 Run node events.cjs to exercise collisions, misses, optional failures, escape and escort behavior in six areas. Run node services.cjs for regular traffic. Run node verify.cjs against the hosted build to exercise the navigation, cameras, open-water actions, saves and mobile layout. The three hull choices use different performance settings and share a stylized exterior.

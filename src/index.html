@@ -20,7 +20,7 @@ STYLEHERE</style>
 <button id="stations" aria-expanded="false">@grid<span>Stations</span></button>
 </nav>
 <div id="locker" hidden>
-<button id="bridge" data-station="bridge">@hull Bridge</button><button id="engine" data-station="engine">@battery Engine</button>
+<button id="deck" data-station="deck">@scope Deck gun</button><button id="bridge" data-station="bridge">@hull Bridge</button><button id="engine" data-station="engine">@battery Engine</button>
 <button data-station="sound">@waves Sound</button><button data-station="boat">@helm Damage</button>
 <button data-station="crewroom">@crew Crew</button><button id="log">@book Logbook</button>
 </div>
@@ -42,7 +42,7 @@ STYLEHERE</style>
 <div id="info"><div id="place">VIS CHANNEL</div><div id="date"></div></div>
 <div id="turn" class="row box">
 <button id="left" aria-label="Rotate left">‹</button>
-<div id="angles"><div><small>Boat</small><strong id="boatAngle"></strong></div><button id="setScope" aria-label="Set scope bearing"><small id="turnText">Scope</small><strong id="scopeAngle"></strong></button>
+<span id="deckLabel" hidden>Deck gun · Drag to aim</span><div id="angles"><div><small>Boat</small><strong id="boatAngle"></strong></div><button id="setScope" aria-label="Set scope bearing"><small id="turnText">Scope</small><strong id="scopeAngle"></strong></button>
 <button id="align">Align</button><div><small>Offset</small><strong id="offset"></strong></div></div>
 <div id="orbitPanel" hidden><button id="wide">Orbit</button><button id="stern">Stern</button></div>
 <button id="right" aria-label="Rotate right">›</button></div>

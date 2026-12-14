@@ -1,0 +1,33 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+try{
+const p=await b.newPage({viewport:{width:1080,height:755}})
+p.setDefaultTimeout(60000)
+const errors=[]
+p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+const click=id=>p.locator('#'+id).click(),pic=async tag=>{await p.waitForTimeout(300);await p.screenshot({path:'menu-'+tag+'.jpg'});console.log(tag)}
+await p.goto('http://localhost:3000')
+await click('new');assert.equal(await p.locator('#assignments,#fault').count(),0);await pic('career')
+await click('sail');await click('decline');await click('scope')
+await click('setScope')
+const angle=await p.locator('#boatAngle').innerText()
+const wanted=String((parseInt(angle)+12)%360).padStart(3,'0')+'°'
+await p.keyboard.type(wanted.slice(0,3));await p.keyboard.press('Enter');await click('align')
+await p.waitForFunction(a=>document.querySelector('#boatAngle').textContent===a,wanted)
+assert.equal(await p.locator('#scopeAngle').textContent(),wanted)
+await click('stations');await click('deck');await p.waitForSelector('main[data-mode=deck]')
+await pic('deck')
+await p.mouse.move(510,400);await p.mouse.down();await p.mouse.move(600,330,{steps:2});await p.mouse.up()
+assert.notEqual(await p.locator('#arcValue').textContent(),'30%')
+await click('gun');await p.waitForSelector('main[data-mode=scope]')
+assert.equal(await p.locator('#scopeAngle').textContent(),wanted)
+await click('menu');await click('home')
+await p.setViewportSize({width:390,height:844});await click('encounter');await pic('missions')
+assert.equal(await p.locator('[data-episode]').count(),8)
+await p.locator('[data-episode="2"]').click();await click('accept')
+await click('menu');await click('home')
+assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('aw2-0')).mode),'career')
+await click('resume');await p.waitForSelector('#scope:visible')
+assert.deepEqual(errors,[]);console.log('PASS')
+}finally{await b.close()}})()

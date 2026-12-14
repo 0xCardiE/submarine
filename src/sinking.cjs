@@ -4,7 +4,7 @@ try{
 const p=await b.newPage({viewport:{width:980,height:700}});p.setDefaultTimeout(50000)
 const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
 const click=id=>p.locator('#'+id).click()
-await p.goto('http://localhost:3000');await click('new');await click('training');await click('sail')
+await p.goto('http://localhost:3000');await click('encounter');await click('training')
 await p.waitForFunction(()=>document.querySelector('#contact').textContent.includes('Orione'))
 await click('menu')
 await p.evaluate(()=>{

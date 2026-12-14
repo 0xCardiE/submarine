@@ -1,11 +1,11 @@
 export const book=[
-['First command','Your first ten minutes',`Choose <strong>New patrol</strong>, select a boat and take the Vis passage assignment. The boat starts stationary at eight metres. The number above the glass is the direction you are looking. Heading on the brass dial is the direction your boat will travel.
+['First command','Your first ten minutes',`Select <strong>New career</strong>, choose your boat and starting area, then read the sailing orders. You begin on the surface in June 1940. Select <strong>Cast off</strong> to follow the plotted route or <strong>Review chart</strong> to take the controls yourself.
 |
-Drag the glass to change the view. A single tap starts an action, even in open water. There is no lock on a selected ship. The chart and the glass follow the same moving ships. Each ship class has its own hull strength. A hit makes a flash and can leave smoke and lasting fire. Watch the ship list and slip below the water when its remaining strength reaches zero. Other vessels may turn and run.
+Your first assignment is a survey. The marker on the chart shows the destination. When the crew completes the survey, select <strong>Return</strong> on the chart. Choose your shore leave after docking.
 |
-Open the chart. The gold diamond marks your rendezvous. After the assignment, select <strong>Return</strong> to order a surface passage there. Check the course for islands. A safe arrival banks your points.
+For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission starts independently. Practice run lets you explore the controls without a deadline.
 |
-For a quieter voyage, choose <strong>Free cruise</strong>. There is no required score. Explore the gulf, call at ports and practice handling the boat.`],
+The scope shows the direction you are looking. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
 ['Boat selection','Three hulls, three voyages',`The boats and flotillas are fictional. Their gauges use knots, metres and a simulated clock. Their performance is tuned for the game.
 |
 <strong>Petrel</strong> is a quick coastal boat. She changes direction and depth rapidly but carries the smallest reserve. Take her for island passages and short sorties.
@@ -48,12 +48,12 @@ Choose 1×, 5×, 15×, 30× or 60×. At 60× one second represents a minute at s
 The chart can follow your boat while it moves. Dragging it sets a fixed centre. Tap <strong>Boat</strong> to resume following. When the coast closes in, compare the sounding with the keel reading in the engine room.`],
 ['Patrol record','Save, load and resume',`Open the top-right menu to save into any of three local slots. A redrafted order or a change of heading is recorded with the rest of the boat. Loading a slot resumes that moment, including moving vessels and active orders.
 |
-<strong>Continue</strong> restores the latest automatic save. Starting a new patrol replaces this automatic record. Save a voyage into a numbered slot first if you intend to return.
+<strong>Continue</strong> restores the latest automatic save. Starting a new career replaces this automatic record. Standalone missions preserve an existing career autosave. Use a numbered slot to keep a mission. Save a voyage into a numbered slot first if you intend to return.
 |
 <strong>Export</strong> writes a portable JSON file. Use <strong>Import</strong> on the load screen to carry it between browsers. Browser storage can disappear if you clear site data. This edition uses a new save format.
 |
 The logbook records the most recent entries with their simulation times. Ending an assignment lets you continue into a new patrol with your accumulated score.`],
-['Reference','Keyboard & touch',`<strong>A / D</strong> &nbsp; Order a heading change<br><strong>W / S</strong> &nbsp; Increase or decrease speed<br><strong>Q / E</strong> &nbsp; Rise or dive<br><strong>← / →</strong> &nbsp; Hold to rotate the view<br><strong>F</strong> &nbsp; Align the view with the boat<br><strong>X</strong> &nbsp; Open or close the exterior camera<br><strong>V</strong> &nbsp; Order eight metres<br><strong>B</strong> &nbsp; Open the bridge at the surface<br><strong>Z</strong> &nbsp; Cycle magnification<br><strong>M</strong> &nbsp; Switch between glass and chart<br><strong>R</strong> &nbsp; Engine room<br><strong>Space</strong> &nbsp; Primary game action<br><strong>G</strong> &nbsp; Surface action<br><strong>Esc</strong> &nbsp; Menu or close a panel
+['Reference','Keyboard & touch',`<strong>A / D</strong> &nbsp; Order a heading change<br><strong>W / S</strong> &nbsp; Increase or decrease speed<br><strong>Q / E</strong> &nbsp; Rise or dive<br><strong>← / →</strong> &nbsp; Hold to rotate the view<br><strong>F</strong> &nbsp; Turn the boat toward the view<br><strong>X</strong> &nbsp; Open or close the exterior camera<br><strong>V</strong> &nbsp; Order eight metres<br><strong>B</strong> &nbsp; Open the bridge at the surface<br><strong>Z</strong> &nbsp; Cycle magnification<br><strong>M</strong> &nbsp; Switch between glass and chart<br><strong>R</strong> &nbsp; Engine room<br><strong>Space</strong> &nbsp; Primary game action<br><strong>G</strong> &nbsp; Open the deck station<br><strong>Esc</strong> &nbsp; Menu or close a panel
 |
 On a phone use the two arrows below the glass or drag the view. Drag vertically to look up or down. Double-tap the sea to level the view. Tap the instrument buttons for small corrections. Rotate the device for a wider view. The menu, save screens and manual pause the watch.
 |
@@ -65,14 +65,14 @@ Coastline © OpenStreetMap contributors, ODbL 1.0. Depth data from EMODnet Bathy
 The world relief grid is sampled at 480 metres with selected 120-metre regional tiles. Deep soundings are capped at 300 metres in this dataset. Vessel traffic, fuel costs, campaign events and boat statistics are invented for play.`]
 ]
 book.splice(6,0,
-['The glass','Scope, bridge and exterior',`Use <strong>Scope</strong> for the circular glass and <strong>Chart</strong> for navigation. <strong>Stations</strong> opens Bridge, Engine, Sound, Damage, Crew and Logbook. Choosing Bridge orders a surface passage and opens the deck view at zero metres.
+['The glass','Scope, bridge and exterior',`Use <strong>Scope</strong> for the circular glass and <strong>Chart</strong> for navigation. <strong>Stations</strong> opens Deck gun, Bridge, Engine, Sound, Damage, Crew and Logbook. Choosing Bridge orders a surface passage and opens the deck view at zero metres.
 |
 <strong>Scope depth</strong> orders eight metres. <strong>Surface</strong> orders zero. These controls are beside the glass. The depth dial continues to move after you give the order. The bridge closes as soon as you order a dive.
 |
-Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge and the exterior camera run at normal speed. The numbers at lower right change magnification.
+Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. Choose Stern to see the propellers turn as speed changes. Back returns to the previous station. Scope, Bridge, Deck gun and the exterior camera run at normal speed. The numbers at lower right change magnification.
 |
-Below the glass, <strong>Boat</strong> is the current heading. Tap <strong>Scope</strong> beside it to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> centres the glass and keeps it with the bow through a turn. Panning releases it. Silent limits speed. Blow orders a faster ascent.`],
-['Sea state','Reading the sky',`Select a starting watch and weather in New Patrol. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
+Below the glass, <strong>Boat</strong> is the current heading. Tap <strong>Scope</strong> beside it to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. Silent limits speed. Blow orders a faster ascent.`],
+['Sea state','Reading the sky',`Select a starting watch and weather in New career. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
 |
 Rain beads and runs down the glass. Moonlight glitters on clear nights. In heavy seas the horizon moves, ships pitch and spray breaks across the water. Thunder follows the changing storm. Distant vessels can disappear from the optical view while the chart retains a contact.
 |
@@ -81,7 +81,7 @@ Use Sound to record a report. A ring shows where each vessel was at the time of 
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
 |
-At the surface the <strong>Arc</strong> slider changes the height of the animated deck shot. The percentage is a fictional game control. The deck action closes as soon as the boat starts diving.
+<strong>Stations → Deck gun</strong> opens an outdoor view once the boat surfaces. Drag horizontally to turn the view and vertically to move the arcade marker. The <strong>Arc</strong> slider is another way to adjust the animation. The percentage is a fictional game control. The deck action closes as soon as the boat starts diving.
 |
 A supply stop restores all stores. Use <strong>Chart → Base</strong> to return to the base or call at a port.`],
 ['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the crew assignment. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
@@ -90,15 +90,15 @@ The four door controls change which compartments exchange water. Select a room t
 |
 Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the keypad. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
 |
-When an alarm spreads, the group can split up and the escort can leave formation. Follow the red ring on the chart and the warning in the corner. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. Training has no pursuit.`],
+When an alarm spreads, the group can split up and the escort can leave formation. Follow the red ring on the chart and the warning in the corner. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. Practice run has no pursuit.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Chart → Base orders the direct return passage. You can cancel en route. Check the chart for intervening land and steer around it if necessary.
 |
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.
 |
 The battery refit extends electrical endurance, the fuel tank extends cruising range, and the pumps accelerate water removal. A mission return after meeting your quota ends the patrol and applies the same replenishment.`],
-['Assignments','The service record',`Training provides four stationary hulls. Single Battle offers eight original Adriatic scenarios and a random choice. New Patrol includes convoy duty, free sailing and an extended career. Select the boat and difficulty before departure.
+['Assignments','The service record',`New career begins a series of assignments. Missions offers eight standalone scenarios, a random choice and a practice run.
 |
-A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Single Battle opens with a contact card.
+A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Each scenario opens with a contact card.
 |
 Your report lists score and tonnage separately. A high hull rating earns a medal, and 600 points earns promotion. The local Hall of Fame lists the top ten recorded results. Recognition school is available on the same page.
 |
@@ -112,7 +112,7 @@ Gold and Blue trade places every four hours of game time. <strong>Relieve watch<
 A tired or injured watch works more slowly. Rest helps the off-duty crew recover. Smoke and emergency work increase fatigue. A port call gives the crew time to recover and restores worn machinery.
 |
 Try the drill on the Damage page, then check Crew. A leak can admit water while the party works. A blackout temporarily reduces power. Smoke can linger after a fire goes out. Select <strong>Voice</strong> to silence spoken reports while keeping the sea and machinery audible.`],
-['Port register','Following the regular services',`In free cruise, patrol and career, 72 named ships travel 24 regular routes. They continue their voyages beyond your horizon. Ships pause at either end of a route and then make the return crossing.
+['Port register','Following the regular services',`In Career, 72 named ships travel 24 regular routes. They continue their voyages beyond your horizon. Ships pause at either end of a route and then make the return crossing.
 |
 Select <strong>Chart → Ports</strong> to read port notices and check the next change for listed ships. Select <strong>Toggle shipping lanes</strong> to show the regular routes. A lane tells you where the service runs. The ship may be elsewhere along it.
 |

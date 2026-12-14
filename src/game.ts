@@ -65,7 +65,10 @@ function toast(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTime
 function record(msg){p.events.unshift(clock().slice(0,5)+'  '+msg);p.events.length=Math.min(80,p.events.length);toast(msg)}
 function save(i=0){
  if(!active)return
- try{localStorage.setItem(slot(i),JSON.stringify(p));return true}catch{toast('Storage unavailable · use Export');return false}
+ try{
+ const mission=p.mode!=='career'
+ if(!i&&mission&&read(0)?.mode==='career')return false
+ localStorage.setItem(slot(i),JSON.stringify(deckLook?{...p,...deckLook}:p));return true}catch{toast('Storage unavailable · use Export');return false}
 }
 function read(i){try{return JSON.parse(localStorage.getItem(slot(i)))}catch{return null}}
 function setRate(n){if(optical()&&n>1)n=1;rate=n=Math.min(60,n);Array.from($('rates').children).forEach((b:any,i)=>b.classList.toggle('on',rates[i]===n))}
@@ -88,7 +91,8 @@ const episodes=[
 ]
 let chosen='patrol',episode=0
 function scenarios(){
- open('Choose an encounter','<small>Fictional Adriatic operations</small><div class="episodes">'+episodes.map(([n,z,h,f,k,d],i)=>'<button data-episode="'+i+'">'+pad(i+1)+' · '+n+'<small>'+d+'</small></button>').join('')+'</div><button id="random" class="full gold">Random encounter</button>')
+ open('Missions','<small>Standalone operations · Your career autosave is preserved</small><div class="episodes">'+episodes.map(([n,z,h,f,k,d],i)=>'<button data-episode="'+i+'">'+pad(i+1)+' · '+n+'<small>'+d+'</small></button>').join('')+'</div><div class="row"><button id="training">Practice run</button><button id="random" class="gold">Random mission</button></div>')
+ $('training').onclick=()=>{chosen='training';zone=0;free=false;fresh()}
  const run=i=>{chosen='battle';episode=i;zone=Number(episodes[i][1]);free=false;fresh()}
  document.querySelectorAll<HTMLButtonElement>('[data-episode]').forEach(b=>b.onclick=()=>run(+b.dataset.episode));$('random').onclick=()=>run(Math.floor(Math.random()*episodes.length))
 }
@@ -194,7 +198,7 @@ function fresh(n=1,score=0){
  queue=false;$('queue').classList.remove('on');p={version:2,model,zone,patrol:n,score,free,quota:Math.min(3,n+1),kills:0,time:0,x:start.x,z:start.z,base,heading:90,speed:0,depth:8,bearing:90,tilt:0,course:90,throttle:0,dive:8,hull:100,battery:96,fuel:100,torps:fleet[model].stores,rounds:24,ready:0,shot:null,way:null,end:'',events:['05:40  Watch begins · '+zones[zone].name],ships:[]}
  Object.assign(p,systems(p),commission(prev),{showLanes:true})
  if($('when')){
- p.start=starts[+$('when').value];p.front=+$('sky').value;p.difficulty=+$('challenge').value;p.unreliable=$('fault').checked
+ p.start=starts[+$('when').value];p.front=+$('sky').value;p.difficulty=+$('challenge').value;p.unreliable=false
  }else if(prev){
  p.dayOffset=prev.dayOffset+Math.floor(prev.time/86400)+21;p.difficulty=prev.difficulty;p.unreliable=prev.unreliable;p.careerTons=prev.careerTons;p.rank=prev.rank;p.medals=prev.medals;p.refit=prev.refit;p.front=(n*2)%12
  }
@@ -236,7 +240,7 @@ function enter(){
  p.double=false;p.foam=true
  p.arc=Number.isFinite(p.arc)?clamp(p.arc,0,100):30
  $('arc').value=p.arc;$('arcValue').textContent=p.arc+'%'
- held=0;turnHold=null;priorView='scope';stern=false
+ held=0;turnHold=null;deckLook=null;priorView='scope';stern=false
  p.runs=p.runs||[];if(p.shot){p.runs.push(p.shot);p.shot=null}
  orbit=-.98;orbitRise=.34
  if(p.splash&&(!Number.isFinite(p.splash.time)||!Number.isFinite(p.splash.x)||!Number.isFinite(p.splash.z)))p.splash=null
@@ -248,11 +252,11 @@ function enter(){
 }
 function goTitle(){save();active=false;dlg.close();article.replaceChildren();mix(p,false);$('title').hidden=false;title()}
 function title(){
- $('options').innerHTML=(read(0)?'<button id="resume" class="gold">Continue <i>›</i></button>':'')+'<button id="new" class="'+(read(0)?'':'gold')+'">New patrol <i>›</i></button><button id="encounter">Single battle <i>›</i></button><button id="loadGame">Load game <i>›</i></button><button id="manual">Captain’s manual <i>›</i></button>'
+ $('options').innerHTML=(read(0)?'<button id="resume" class="gold">Continue '+(read(0)?.mode==='career'?'career':'game')+' <i>›</i></button>':'')+'<button id="new" class="'+(read(0)?'':'gold')+'">New career <i>›</i></button><button id="encounter">Missions <i>›</i></button><button id="loadGame">Load game <i>›</i></button><button id="manual">Captain’s manual <i>›</i></button>'
  $('links').querySelector('#hallLink')?.remove()
  $('options').insertAdjacentHTML('beforeend','<button id="hallLink">Hall of fame <i>›</i></button>')
  $('encounter').onclick=scenarios;$('hallLink').onclick=records
- $('new').onclick=()=>{chosen='patrol';free=false;setup()};$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual()
+ $('new').onclick=()=>{chosen='career';free=false;setup()};$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual()
  if($('resume'))$('resume').onclick=()=>restore(read(0))
  $('links').hidden=!location.protocol.startsWith('http')
 }
@@ -264,14 +268,8 @@ function open(title,html,paper=false){
 }
 $('close').onclick=()=>dlg.close()
 function setup(){
- open('Choose your command','<small>01 &nbsp; / &nbsp; Select a submarine</small><div class="boats">'+fleet.map((b,i)=>'<button data-boat="'+i+'" class="'+(i===model?'on':'')+'"><small>'+b.role+'</small><svg viewBox="0 0 160 55" fill="currentColor"><g transform="translate('+((2-i)*8)+',0) scale('+(0.8+i*.1)+',1)"><path d="M3 32Q8 24 61 24L66 13H85L89 24Q112 24 149 31L157 19V42L148 35Q115 43 41 41Q6 40 3 32M72 14V3H79V6H75V14M82 14V7H84V14"/><path d="M16 45H135L120 47H29"/></g></svg><strong>'+b.name+'</strong><small>'+b.max+' kt · '+b.sub+' kt ↓</small><small>'+b.stores+' torpedoes</small></button>').join('')+'</div><label>02 &nbsp; / &nbsp; Starting area</label><select id="area">'+zones.map((s,i)=>'<option value="'+i+'" '+(i===zone?'selected':'')+'>'+s.name+'</option>').join('')+'</select><label>03 &nbsp; / &nbsp; Assignment</label><div class="row" id="assignments"><button id="sortie">Convoy patrol</button><button id="roam">Free cruise</button><button id="career">Career</button><button id="training">Training</button></div><div id="setupTime"><div><label>Watch begins</label><select id="when"><option value="0">Dawn · 05:40</option><option value="1">Noon · 12:00</option><option value="2">Dusk · 18:15</option><option value="3">Night · 23:00</option></select></div><div><label>Weather</label><select id="sky"><option value="0">Fair</option><option value="2">Rain</option><option value="3">Heavy seas</option></select></div><div><label>Difficulty</label><select id="challenge"><option value="0">Training</option><option value="1" selected>Normal</option><option value="2">Advanced</option><option value="3">Ultimate</option></select></div><div><label>Reliability</label><label style="margin-top:14px"><input type="checkbox" id="fault"> Random duds</label></div></div><p id="brief"></p><button id="sail" class="gold full">Begin patrol &nbsp; ›</button>')
- const update=()=>{
- for(let k of ['sortie','roam','career','training'])$(k).classList.toggle('on',({sortie:'patrol',roam:'free',career:'career',training:'training'})[k]===chosen)
- $('brief').textContent=chosen==='training'?'Four stationary practice ships. No deadline.':chosen==='career'?'June 1940 to May 1945 · earn promotions and choose shore leave between patrols.':free?'Explore the whole Adriatic and resupply at ports.':'Sink two rival fleet ships and return to base.'}
+ open('New career','<small>01 &nbsp; / &nbsp; Select a submarine</small><div class="boats">'+fleet.map((b,i)=>'<button data-boat="'+i+'" class="'+(i===model?'on':'')+'"><small>'+b.role+'</small><svg viewBox="0 0 160 55" fill="currentColor"><g transform="translate('+((2-i)*8)+',0) scale('+(0.8+i*.1)+',1)"><path d="M3 32Q8 24 61 24L66 13H85L89 24Q112 24 149 31L157 19V42L148 35Q115 43 41 41Q6 40 3 32M72 14V3H79V6H75V14M82 14V7H84V14"/><path d="M16 45H135L120 47H29"/></g></svg><strong>'+b.name+'</strong><small>'+b.max+' kt · '+b.sub+' kt ↓</small><small>'+b.stores+' torpedoes</small></button>').join('')+'</div><label>02 &nbsp; / &nbsp; Starting area</label><select id="area">'+zones.map((s,i)=>'<option value="'+i+'" '+(i===zone?'selected':'')+'>'+s.name+'</option>').join('')+'</select><label>03 &nbsp; / &nbsp; Conditions</label><div id="setupTime"><div><label>Watch begins</label><select id="when"><option value="0">Dawn · 05:40</option><option value="1">Noon · 12:00</option><option value="2">Dusk · 18:15</option><option value="3">Night · 23:00</option></select></div><div><label>Weather</label><select id="sky"><option value="0">Fair</option><option value="2">Rain</option><option value="3">Heavy seas</option></select></div><div><label>Difficulty</label><select id="challenge"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Advanced</option><option value="3">Ultimate</option></select></div></div><p id="brief">June 1940 – May 1945 · Complete assignments, earn promotions and choose shore leave between patrols.</p><button id="sail" class="gold full">Start career &nbsp; ›</button>')
  document.querySelectorAll('[data-boat]').forEach((b:any)=>b.onclick=()=>{model=+b.dataset.boat;document.querySelector('.boats .on').classList.remove('on');b.classList.add('on');startSound();cue()})
- for(let [id,m] of Object.entries({sortie:'patrol',roam:'free',career:'career',training:'training'}))$(id).onclick=()=>{chosen=m;free=m==='free';update()}
- $('challenge').onchange=()=>{let n=+$('challenge').value;$('fault').disabled=n===0||n===3;if($('fault').disabled)$('fault').checked=n===3}
- update()
  $('sail').onclick=()=>{zone=+$('area').value;fresh()}
 }
 function manual(i=0){
@@ -311,11 +309,11 @@ function slots(write){
  if(save(i)){dlg.close();toast('Saved to slot '+i)}
  }}
  $('file').onclick=()=>{if(!write)return $('load').click()
- const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent(JSON.stringify(p));a.download='Adriatic-Watch.json';a.click()}
+ const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent(JSON.stringify(deckLook?{...p,...deckLook}:p));a.download='Adriatic-Watch.json';a.click()}
 }
 $('load').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()))}catch{open('Invalid save','Choose an exported game file.')}e.target.value=''}
 function menu(){
- open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><p>Automatic saves are local to this browser. Export a file to keep a separate copy.</p>')
+ open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
  $('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
 }
 $('menu').onclick=menu
@@ -345,7 +343,8 @@ function finish(msg){setRate(0);p.runs=[];p.end=msg;p.speed=0;p.way=null;if(msg=
  try{localStorage.setItem('aw-best',String(Math.max(p.score,Number(localStorage.getItem('aw-best'))||0)))}catch{}
  }record(msg);save();report()}
 const stationButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-station]'))
-const optical=()=>stationName==='scope'||stationName==='bridge'||stationName==='view'
+const optical=()=>stationName==='deck'||stationName==='scope'||stationName==='bridge'||stationName==='view'
+let deckLook=null
 let queue=false,panel=false,orbit=-.98,orbitRise=.34,weather:any,thunderAt=12,flashAt=-30,priorView='scope',stern=false
 function drawer(show=false){
  $('locker').hidden=!show;$('stations').setAttribute('aria-expanded',String(show))
@@ -357,13 +356,15 @@ $('returnPort').onclick=()=>['training','battle'].includes(p.mode)?finish('Patro
 function station(name){
  drawer()
 
- if(name==='bridge'&&(p.depth!==0||p.dive!==0)){
- dive(0);toast('Surfacing · bridge opens at 0 m');p.board=true;return
+ if((name==='deck'||name==='bridge')&&(p.depth!==0||p.dive!==0)){
+ dive(0);toast('Surfacing · '+(name==='deck'?'deck':'bridge')+' opens at 0 m');p.board=name;return
  }
  held=0;turnHold=null
+ if(stationName==='deck'&&name!=='deck'&&deckLook){Object.assign(p,deckLook);deckLook=null}
+ if(name==='deck'&&stationName!=='deck'){deckLook={bearing:p.bearing,tilt:p.tilt};magnify(1);p.tilt=-.075}
  if(name==='view'&&stationName!=='view')priorView=stationName
  $('turnText').textContent=name==='bridge'?'Look':'Scope'
- $('angles').hidden=name==='view';$('orbitPanel').hidden=name!=='view'
+ $('angles').hidden=name==='view'||name==='deck';$('deckLabel').hidden=name!=='deck';$('orbitPanel').hidden=name!=='view'
  $('inspect').setAttribute('aria-pressed',String(name==='view'))
  $('inspect').setAttribute('aria-label',name==='view'?'Close exterior':'Inspect submarine')
  $('stations').classList.toggle('on',!['scope','chart','view'].includes(name))
@@ -375,8 +376,8 @@ function station(name){
  main.classList.toggle('optics',name==='scope')
  $('crash').hidden=name!=='bridge'
  $('quick').hidden=!optical()||name==='view'
- $('up').hidden=name==='bridge'
- $('zoom').hidden=!optical()||name==='view'
+ $('up').hidden=name==='bridge'||name==='deck'
+ $('zoom').hidden=!optical()||name==='view'||name==='deck'
 
 
  document.body.classList.toggle('realTime',optical())
@@ -386,6 +387,7 @@ function station(name){
  if(optical()&&rate>1)setRate(1)
  if(panel)showPanel()
  if(name==='scope'&&p.tilt===-.11)p.tilt=0
+ p.fixedLook=false
  if(name==='bridge'){magnify(1);p.bearing=p.heading;p.tilt=-.11}
  if(name==='view'){setCamera(false)}
 
@@ -402,7 +404,7 @@ function setCamera(rear){
 $('inspect').onclick=()=>station(stationName==='view'?priorView:'view')
 $('wide').onclick=()=>setCamera(false);$('stern').onclick=()=>setCamera(true)
 $('arc').oninput=()=>{p.arc=+$('arc').value;$('arcValue').textContent=p.arc+'%'}
-$('align').onclick=()=>{turnHold=null;held=0;p.bearing=p.heading;p.tilt=stationName==='bridge'?-.11:0;stamp=0;cue()}
+$('align').onclick=()=>{turnHold=null;held=0;p.fixedLook=true;command(0,p.bearing);stamp=0;toast('Turning to '+deg(p.course))}
 $('setScope').onclick=()=>editOrder(3)
 $('level').onclick=()=>dive(Math.round(p.depth))
 $('drift').onclick=()=>{if(!p.debris||!p.escort)return;p.debris=false;recall(p);record('Decoy event · contact passed')}
@@ -477,7 +479,7 @@ function panelUI(){
 function magnify(z){zoom=z;Array.from($('zoom').children).forEach((b:any,i)=>b.classList.toggle('on',2**i===zoom))}
 Array.from($('zoom').children).forEach((b:any,i)=>b.onclick=()=>magnify(2**i))
 function dive(v){
- if(v>0){p.board=false;p.blow=false;if(stationName==='bridge')station('scope')}
+ if(v>0){p.board=false;p.blow=false;if(stationName==='bridge'||stationName==='deck')station('scope')}
  let max=depthLimit()
  if(v>max)toast('Depth limited by seabed · '+max+' m')
  p.dive=clamp(v,0,max)
@@ -526,9 +528,9 @@ function tick(dt){
  const lastHeading=p.heading
  maneuver(p,b,dt,delta(p.course-p.heading),!p.depth&&!p.fuel?0:Math.min(speedLimit(),p.throttle),weather.storm)
  p.propPhase=((p.propPhase||0)+dt*p.speed*.78)%(Math.PI*200)
- if(stationName==='bridge'||Math.abs(delta(p.bearing-lastHeading))<.00001)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
- if(stationName==='bridge'&&p.depth>0)station('scope')
- if(p.depth===p.dive&&lastDepth!==p.depth){p.blow=false;if(!p.depth&&p.board)station('bridge');cue(610,850,.4);reply(p.depth?'Level, sir.':'Surfaced.')}
+ if(stationName==='bridge'&&!p.fixedLook)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
+ if((stationName==='bridge'||stationName==='deck')&&p.depth>0)station('scope')
+ if(p.depth===p.dive&&lastDepth!==p.depth){p.blow=false;if(!p.depth&&p.board)station(p.board==='deck'?'deck':'bridge');cue(610,850,.4);reply(p.depth?'Level, sir.':'Surfaced.')}
   let {burn,charge}=power()
  p.fuel=clamp(p.fuel-dt*burn/3600,0,100);p.battery=clamp(p.battery+dt*charge/3600,0,100)
  if(!p.battery&&p.dive){dive(0);record('Battery depleted · ascending');setRate(1)}
@@ -627,6 +629,8 @@ function systemsTick(dt){
 function loaded(){return [0,1,2,3].filter(i=>p.racks[i]===0)}
 function action(gun=false){
  if(p.end)return report()
+ if(gun&&stationName!=='deck')return station('deck')
+ if(stationName==='deck')gun=true
  if(home()&&!gun&&map)return $('returnPort').click()
  if(stationName==='view')return station(priorView)
  if(!optical())return station('scope')
@@ -712,7 +716,7 @@ function effects(){
  }
  }
 }
-$('capture').onclick=()=>action();$('gun').onclick=()=>action(true)
+$('capture').onclick=()=>action();$('gun').onclick=()=>station('scope')
 function rotate(n){if(stationName==='view')orbit+=n*rad;else p.bearing=wrap(p.bearing+n)}
 let turnHold=null
 for(const [id,sign] of [['left',-1],['right',1]] as const){
@@ -732,14 +736,16 @@ $('minus').onclick=()=>scale=Math.min(2100000,scale*1.7)
 $('plus').onclick=()=>scale=Math.max(1200,scale/1.7)
 main.onpointerdown=e=>{
  if(panel||engine||e.target!==main&&e.target!==$('sea'))return
- drag={x:e.clientX,y:e.clientY,last:e.clientX,tilt:p.tilt||0,rise:orbitRise,o:{...(focus||p)},moved:false};main.setPointerCapture(e.pointerId)
+ drag={x:e.clientX,y:e.clientY,last:e.clientX,arc:p.arc,tilt:p.tilt||0,rise:orbitRise,o:{...(focus||p)},moved:false};main.setPointerCapture(e.pointerId)
 }
 main.onpointermove=e=>{
  if(!drag)return
  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true
  if(map&&drag.moved)focus={x:clamp(drag.o.x+(drag.x-e.clientX)/factor,-414700,345400),z:clamp(drag.o.z+(e.clientY-drag.y)/factor,-614000,329000)}
  else if(stationName==='view'){orbit+=(drag.last-e.clientX)*4/w;orbitRise=clamp(drag.rise+(e.clientY-drag.y)/h,.08,.56)}
- else if(!map){rotate((drag.last-e.clientX)*spread/w/rad);p.tilt=clamp(drag.tilt+(e.clientY-drag.y)/h,-.23,.23)}
+ else if(!map){rotate((drag.last-e.clientX)*spread/w/rad);if(stationName==='deck'){
+ $('arc').value=clamp(Math.round(drag.arc+(drag.y-e.clientY)*150/h),0,100);$('arc').oninput()
+ }else p.tilt=clamp(drag.tilt+(e.clientY-drag.y)/h,-.23,.23)}
  drag.last=e.clientX
 }
 main.onpointerup=e=>{
@@ -765,7 +771,7 @@ main.onpointerup=e=>{
 main.ondblclick=e=>{if((stationName==='scope'||stationName==='bridge')&&(e.target===main||e.target===$('sea')))p.tilt=0}
 main.onlostpointercapture=()=>drag=null
 main.onwheel=e=>{
- if(panel||engine||stationName==='view')return
+ if(panel||engine||stationName==='view'||stationName==='deck')return
  if(map){
  let x=e.clientX-w/2,y=e.clientY-main.offsetTop-h/2,was=scale
  $(e.deltaY<0?'plus':'minus').click()
@@ -785,12 +791,12 @@ window.onkeydown=e=>{
  if(k==='v')dive(8)
  if(k==='b')station('bridge')
  if(k==='x')$('inspect').click()
- if(k==='f'&&optical()&&stationName!=='view')$('align').click()
+ if(k==='f'&&(stationName==='scope'||stationName==='bridge'))$('align').click()
  if(k==='m')station(map?'scope':'chart')
  if(k==='r')station(engine?'scope':'engine')
  
- if(k==='escape'){if(!$('locker').hidden)drawer();else if(stationName==='view')station(priorView);else menu()}
- if(k==='z'&&stationName!=='view')magnify(zoom===4?1:zoom*2)
+ if(k==='escape'){if(!$('locker').hidden)drawer();else if(stationName==='deck')station('scope');else if(stationName==='view')station(priorView);else menu()}
+ if(k==='z'&&stationName!=='view'&&stationName!=='deck')magnify(zoom===4?1:zoom*2)
 }
 
 window.onkeyup=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft')held=0};window.onblur=()=>{held=0;turnHold=null;save()}
@@ -921,11 +927,13 @@ function ui(){
  const offset=Math.round(delta(p.bearing-p.heading))
  $('boatAngle').textContent=deg(p.heading);$('scopeAngle').textContent=deg(p.bearing)
  $('offset').textContent=(offset<0?'−':offset>0?'+':'')+Math.abs(offset)+'°'
- $('align').classList.toggle('on',Math.abs(delta(p.bearing-p.heading))<.00001)
+ const steering=Math.abs(delta(p.course-p.bearing))<.00001&&Math.abs(delta(p.heading-p.course))>.05
+ $('align').textContent=steering?'Turning':'Align'
+ $('align').classList.toggle('on',steering||Math.abs(delta(p.bearing-p.heading))<.05)
  $('task').hidden=stationName==='view'&&!p.escort
  $('loadRow').hidden=!(map||stationName==='scope'||stationName==='bridge')
  $('drift').hidden=!p.escort||!p.debris||panel||engine
- $('arcBox').hidden=!(stationName==='scope'||stationName==='bridge')||p.depth!==0||p.dive!==0||!!p.end
+ $('arcBox').hidden=stationName!=='deck'||p.depth!==0||p.dive!==0||!!p.end
  keys.forEach((k,i)=>{
  let n=Math.round(p[k]*10)/10
  const key=n+'|'+ordered[i];if(lastGauge[i]!==key){gauge(i,n,ordered[i]);$('v'+i).innerHTML=i===0?deg(n):(i===1||n%1?n.toFixed(1):n)+'<span>'+units[i]+'</span>';lastGauge[i]=key}
@@ -941,9 +949,14 @@ function ui(){
  p.racks.forEach((v,i)=>$('loadRow').children[i].style.background=v<0?'#364149':v===0?'#8adbb6':'linear-gradient(90deg,#f6bd65 '+(100-v/18*100)+'%,#364149 0)')
  const overview=!optical()||stationName==='view'
  $('capture').textContent=p.end?'View report':overview?(home()&&map?'Return':stationName==='view'?'Back':'Periscope'):p.depth>12?'Rise to 8 m':!loaded().length&&p.torps?'Loading':'Torpedo · '+p.torps
- $('gun').hidden=overview||p.end!==''
- $('gun').textContent=p.time<p.gunReady?'Wait '+Math.ceil(p.gunReady-p.time)+' s':'Deck gun · '+p.rounds
- $('gun').disabled=p.depth!==0||p.dive!==0||!p.rounds||p.time<p.gunReady
+ const deck=stationName==='deck'
+ $('gun').hidden=!deck||!!p.end
+ $('gun').textContent='Scope'
+ $('capture').disabled=deck&&!p.end&&(!p.rounds||p.time<p.gunReady)
+ if(deck&&!p.end){
+ $('type').textContent='Deck gun'
+ $('capture').textContent=p.time<p.gunReady?'Wait '+Math.ceil(p.gunReady-p.time)+' s':'Fire · '+p.rounds
+ }
  $('returnPort').hidden=!home()||overview||!!p.end
  $('returnPort').textContent=['training','battle'].includes(p.mode)?'End exercise':'Return to base'
  if(p.escort&&nearest?.i===p.guard&&!overview)$('type').textContent='Escort'
@@ -1002,6 +1015,7 @@ function frame(now){
  const lens=Math.min(h*.45,w*.465)
  main.style.setProperty('--lens',lens+'px')
  if(stationName==='view')spread=stern?Math.max(.91,w/h*.42):Math.max(1.47,w/h*.58)
+ if(stationName==='deck')spread=Math.max(1.05,w/h*.49)
  if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
  if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
  render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern)
@@ -1009,6 +1023,11 @@ function frame(now){
  if(stationName==='scope'){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
  effects()
  if(stationName==='scope')paintScope()
+ if(stationName==='deck'){
+ const y=h*(.553+p.tilt-heave(t,weather.storm)-.20*p.arc/100)
+ ring(w/2,y,14,'#ffdb91');ring(w/2,y,2,'#ffdb91',true)
+ for(const i of [-1,1])line(w/2+i*11,y,w/2+i*27,y,'#ffdb91',2)
+ }
  if(stationName==='bridge'){
  const y=h*(.553+(p.tilt||0)-heave(t,weather.storm))
  line(w/2,y-13,w/2,y-4,'#ffe6ad',2);line(w/2-9,y,w/2+9,y,'#ffe6ad',1)
