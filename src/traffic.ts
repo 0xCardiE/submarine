@@ -25,7 +25,9 @@ export function sector(area){
  let index=laneFor(area)
  if(index<0)index=0
  const r=routes[index],d=Math.min(r.length*.4,4500),v=lineAt(index,d)
- return {base:r.points[0],name:r.origin,objective:v,out:[...r.points.slice(1,v.j),{x:v.x,z:v.z}],index,d}
+ // The inner Dubrovnik leg crosses a shoal. Use the outer anchorage.
+ const offset=area===3?1050:0
+ return {offset,base:lineAt(index,offset),name:r.origin,objective:v,out:[...r.points.slice(1,v.j),{x:v.x,z:v.z}],index,d}
 }
 // A displaced merchant turns back toward a moving point on its own route.
 function breakAway(p,s,dt){

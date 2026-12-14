@@ -68,3 +68,31 @@ export function water(pos,min=12){
  }
  throw Error('No water nearby')
 }
+
+// Constrain the coarse soundings with a continuous shelf along charted shore.
+export function sounding(x,z){
+ let depth=bottom(x,z)
+ if(!depth)return 0
+ let best=200**2
+ for(let k=Math.floor((z-200)/160);k<=Math.floor((z+200)/160);k++){
+ const r=rows.get(k)
+ if(!r)continue
+ for(let i=0;i<r.length;i+=4){
+ const a=r[i],b=r[i+1],u=r[i+2],v=r[i+3]
+ if(x<Math.min(a,u)-200||x>Math.max(a,u)+200)continue
+ const dx=u-a,dz=v-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
+ best=Math.min(best,(x-a-dx*t)**2+(z-b-dz*t)**2)
+ }
+ }
+ return best===40000?depth:Math.min(depth,Math.sqrt(best)*.09)
+}
+// Match the 72 m hull in vessel.ts, including the keel below the waterline.
+export const draft=5.56
+export function underHull(pos,heading){
+ let low=Infinity
+ for(const d of [-36,-18,0,18,36]){
+ const q=move(pos,heading,d)
+ low=Math.min(low,sounding(q.x,q.z))
+ }
+ return low
+}

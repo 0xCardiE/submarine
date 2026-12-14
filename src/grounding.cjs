@@ -1,0 +1,45 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ try{
+ const page=await b.newPage(),errors=[]
+ page.on('pageerror',e=>errors.push(String(e)))
+ page.setDefaultTimeout(75000)
+ await page.goto('http://localhost:3000')
+ await page.waitForSelector('#encounter')
+ const click=id=>page.evaluate(id=>document.getElementById(id).click(),id)
+ await click('encounter');await click('training');await click('menu');await click('saveGame');await click('slot1')
+ await page.evaluate(()=>{
+ const p=JSON.parse(localStorage.getItem('aw2-1'))
+ const heading=14.03624346792651,r=heading*Math.PI/180
+ const pt=d=>({x:86591.78861938296-Math.sin(r)*d,z:-35442.90848567934-Math.cos(r)*d,heading})
+ Object.assign(p,pt(3),{course:heading,depth:0,dive:0,speed:14,throttle:14,track:Array.from({length:42},(_,i)=>pt(87-i*2))})
+ localStorage.setItem('aw2-1',JSON.stringify(p))
+ })
+ await click('menu');await click('loadGame');await click('slot1')
+ await click('chart');await page.waitForSelector('#recover')
+ assert.equal(await page.locator('#berth').count(),0)
+ console.log(await page.innerText('#soundings'))
+ await click('menu');await click('saveGame');await click('slot2')
+ const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aw2-2')))
+ const before=await state()
+ assert(before.ground&&before.hull<100&&before.speed===0)
+ await click('menu');await click('loadGame');await click('slot2');await click('chart')
+ await click('recover');await page.waitForSelector('#recover',{state:'hidden'})
+ await click('menu');await click('saveGame');await click('slot2')
+ await click('slot2')
+ const after=await state()
+ assert(!after.ground&&after.hull<before.hull&&after.z<before.z-10)
+ for(const id of ['v0','v1']){
+ await click(id)
+ const dial=page.locator('#helmDial')
+ const r=await dial.boundingBox()
+ await page.mouse.click(r.x+r.width*.88,r.y+r.height*.5)
+ if(id==='v0')assert.equal(await dial.getAttribute('aria-valuenow'),'90')
+ else assert(+(await dial.getAttribute('aria-valuenow'))>0)
+ await page.screenshot({path:'dial-'+id+'.jpg'})
+ await click('commit')
+ }
+ assert.deepEqual(errors,[]);console.log('PASS · stuck, save and reload, reverse, heading, speed')
+ }finally{await b.close()}
+})()

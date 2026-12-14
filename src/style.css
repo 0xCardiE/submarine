@@ -82,7 +82,7 @@ main.optics{background:radial-gradient(#0007 1px,transparent 1.4px) 0 0/5px 5px,
 .wing canvas{aspect-ratio:1;width:min(17vw,calc(var(--lens) * .63))}
 .wing .twins{display:flex;gap:14px}
 .wing .twins canvas{width:min(9vw,calc(var(--lens) * .41))}
-.wing button,#console button,#berth{font:15px B;letter-spacing:1px;border:1px solid #976d39;background:linear-gradient(#33414a,#0c161b);color:#f7d8a2;padding:8px 13px;pointer-events:auto}
+.wing button,#console button{font:15px B;letter-spacing:1px;border:1px solid #976d39;background:linear-gradient(#33414a,#0c161b);color:#f7d8a2;padding:8px 13px;pointer-events:auto}
 .wing button:hover,#console button:hover,#console button.on{background:#edc47b;color:#161d23}
 #panel{inset:0;z-index:3;overflow:auto;background:radial-gradient(circle,#111b1d44 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(ellipse at 50% 20%,#2a3a43,#09151c 80%);cursor:default;padding:14px 4vw}
 #console{max-width:1040px;margin:auto;text-align:center}
@@ -101,7 +101,6 @@ main.optics{background:radial-gradient(#0007 1px,transparent 1.4px) 0 0/5px 5px,
 #action button{margin-top:7px}
 #setupTime{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
 #setupTime select{margin-bottom:8px;font-size:12px}
-#berth{font-size:14px}
 #maptools{bottom:12px}
 #toast{bottom:65px;pointer-events:none}
 @media(max-height:730px){.wing{top:88px;bottom:56px}.wing canvas{width:min(15vw,calc(var(--lens) * .48))}.wing .twins canvas{width:min(9vw,calc(var(--lens) * .32))}#action button{margin-top:3px;padding:7px 2px}}
@@ -231,20 +230,13 @@ main:has(#arcBox:not([hidden])) #starWing{bottom:102px}
 #toast{bottom:70px}
 dialog:has(#pad){width:min(360px,94vw);padding:20px 24px}
 #pad{display:grid;grid-template-columns:1fr;gap:9px;margin-top:12px}
-#orderDisplay{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:11px 15px;background:#06151a;box-shadow:inset 0 3px 6px #0005;border:1px solid #42585a;border-radius:4px}
-#digits{color:#8ce5cf;grid-column:2;grid-row:1/3;text-align:right;font:36px/1 B;letter-spacing:1px}
-#digits.bad{color:#ffa376}
-#keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#keypad button{font:20px M;background:linear-gradient(#2a424c,#1c3039);border-color:#415c63}
-#keypad button:hover{background:#39525b;border-color:#d6b170}
-#pad #scrub{width:100%;margin:12px 0}
 #pad #commit{margin:0}
 @media(max-height:720px){.dial button.reading{font-size:23px;margin:2px 0 3px}.dial button.order{font-size:11px}.controls button{height:25px}#turn{bottom:6px}}
 @media(max-width:980px){#angles>div,#turn #setScope{width:62px}#turn #left,#turn #right{width:35px;padding-inline:5px}.dial button.order{font-size:11px}}
 @media(max-width:790px){#turn{left:50%;transform:translateX(-50%)}#angles>div,#turn #setScope{width:57px}#angles small{font-size:9px;letter-spacing:.4px}#turn #align{padding:6px}#angles strong{font-size:16px}#quick button{padding:8px 6px}#arcBox #arc{width:70px}}
 @media(max-width:635px){#turn{bottom:7px}#zoom,#quick{bottom:58px}#quick{left:9px}#zoom{right:9px}#toast{bottom:100px}#arcBox{bottom:100px;right:9px;padding:6px;gap:6px}#arcBox #arc{width:66px}#turn #left,#turn #right{width:43px}#angles>div,#turn #setScope{width:60px}#angles strong{font-size:17px}.dial button.order{font-size:10px;padding:1px}.dial button.reading{font-size:19px;margin:3px 0}#inspect svg{width:18px}}
 @media(max-width:370px){#turn #left,#turn #right{width:34px}#angles>div,#turn #setScope{width:54px}.dial button.order{font-size:9px}#quick button{font-size:10px}}
-@media(max-height:550px){.dial button.order{display:block;font-size:10px;padding:0;margin:2px 0 0}.dial button.reading{font-size:18px;margin:0 0 2px}.controls button{height:22px}.dial label{font-size:9px}#quick,#zoom{bottom:6px}#arcBox{bottom:49px}#arcBox #arc{width:55px}#angles>div,#turn #setScope{width:55px}#angles strong{font-size:15px}#turn #left,#turn #right{padding:2px 5px 5px;width:32px}#turn #align{font-size:13px;padding:5px 6px}#turn{bottom:4px}#angles small{font-size:9px;letter-spacing:.4px}#pad{gap:4px}#keypad button{font-size:16px;padding:5px}dialog:has(#pad){padding:8px 18px}#orderDisplay{padding:5px}#pad #scrub{margin:8px 0}}
+@media(max-height:550px){.dial button.order{display:block;font-size:10px;padding:0;margin:2px 0 0}.dial button.reading{font-size:18px;margin:0 0 2px}.controls button{height:22px}.dial label{font-size:9px}#quick,#zoom{bottom:6px}#arcBox{bottom:49px}#arcBox #arc{width:55px}#angles>div,#turn #setScope{width:55px}#angles strong{font-size:15px}#turn #left,#turn #right{padding:2px 5px 5px;width:32px}#turn #align{font-size:13px;padding:5px 6px}#turn{bottom:4px}#angles small{font-size:9px;letter-spacing:.4px}#pad{gap:4px}dialog:has(#pad){padding:8px 18px}}
 @media(max-height:550px) and (max-width:640px){#zoom,#quick{bottom:47px}#arcBox{bottom:85px}}
 
 .episodes+.row{justify-content:space-between;margin-top:16px}
@@ -278,3 +270,15 @@ dialog:has(#gallery){width:min(1060px,96vw)}
 #gallery small{display:block;margin-top:12px}
 #gallery button.on{background:#ffcf80;color:#14242a}
 @media(max-width:620px){.classes{grid-template-columns:1fr 1fr}#gallery strong{width:100%;font-size:18px}#gallery button{padding:7px;font-size:13px}}
+#pad{text-align:center}
+#pad small{letter-spacing:1px}
+#helmDial{width:min(100%,46dvh);height:auto;margin:auto;touch-action:none;cursor:crosshair;filter:drop-shadow(0 5px 5px #0006)}
+#helmDial:focus{outline:none}#helmDial:focus-visible circle:first-child{stroke:#ffd184}
+#digits{fill:#8ce5cf;font:32px B}
+#trimOrder{display:grid;grid-template-columns:46px 1fr 46px;gap:8px}
+#trimOrder button{justify-content:center;font:23px B}
+#trimOrder #commit{font:18px B}
+#shoal{position:absolute;z-index:6;left:50%;top:13%;transform:translateX(-50%);border:1px solid #e09752;border-radius:5px;color:#ffd595;background:#231b16f5;padding:9px 14px;text-align:center;white-space:nowrap;box-shadow:0 6px 14px #0005}
+#recover{margin:7px auto 0;background:#f6c575;color:#18242a;padding:7px 18px;font:17px B}
+#recover:disabled{opacity:.7}
+@media(max-width:690px){#shoal{top:26%;font-size:11px}}

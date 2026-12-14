@@ -1,3 +1,4 @@
+import {land} from './world'
 import {vessel} from './vessel'
 import {sinkTime} from './encounter'
 import {portsView} from './harbour'
@@ -254,6 +255,9 @@ export function createView(canvas,height){
  scene.add(sun,ambient);scene.fog=new T.FogExp2(0xb99c81,.000071)
  const terrain=new T.PlaneGeometry(40960,40960,288,288);terrain.rotateX(-Math.PI/2)
  const pos=terrain.attributes.position,col=new T.BufferAttribute(new Float32Array(pos.count*3),3)
+ // Keep 12 m cells around the hull, widening gradually toward the horizon.
+ const axis=n=>Math.sign(n)*(12*Math.abs(n)+Math.max(0,Math.abs(n)-60)**2*2.66)
+ for(let i=0;i<pos.count;i++)pos.setXYZ(i,axis(i%289-144),0,axis(Math.floor(i/289)-144))
  terrain.setAttribute("color",col)
  const surface=new T.Mesh(terrain,new T.ShaderMaterial({
  uniforms:{grain:{value:noise},light:u.light,veil:u.mist},vertexColors:true,side:T.DoubleSide,
@@ -290,6 +294,7 @@ export function createView(canvas,height){
  ox=Math.round(p.x/160)*160;oz=Math.round(p.z/160)*160
  for(let i=0;i<pos.count;i++){
  let x=ox+pos.getX(i),z=oz-pos.getZ(i),h=height(x,z)
+ if(Math.abs(x-ox)<900&&Math.abs(z-oz)<900)h=land(x,z)?Math.max(.65,h):-2
  let detail=(Math.sin(x*.057+z*.017)+Math.cos(z*.067-x*.078))*.5
  pos.setY(i,h>0?h+detail*Math.min(h*.23,13):Math.max(-2,h))
  let s=Math.max(.08,Math.min(1,.34+detail*.24+h/1200))
