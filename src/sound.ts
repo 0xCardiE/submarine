@@ -223,3 +223,31 @@ function mechanical(p,now){
  for(let j=0;j<7;j++)layer(400+Math.random()*1900,5,.25,.006,.12+Math.random()*.28,Math.random()*.32,side)
  }
 }
+
+// Fictional crew signals, all routed through the existing mute and limiter.
+export function signal(event:'dive'|'launch'|'alert'){
+ if(!ac||!audible)return
+ const dive=event==='dive',alert=event==='alert'
+ const notes=dive?[171,151]:alert?[510,670,510]:[305,420]
+ const gap=dive?.94:alert?.23:.32
+ const duration=dive?.84:alert?.18:.26
+ const horn=ac.createPeriodicWave(new Float32Array(9),new Float32Array([0,1,.62,.36,.19,.28,.14,.08,.04]))
+ notes.forEach((pitch,i)=>{
+ const start=ac.currentTime+.035+gap*i
+ for(const detune of [1,1.016]){
+ const src=ac.createOscillator(),env=ac.createGain()
+ src.setPeriodicWave(horn)
+ const hz=pitch*detune
+ src.frequency.setValueAtTime(hz*(dive?.58:.93),start)
+ src.frequency.exponentialRampToValueAtTime(hz,start+duration*.24)
+ src.frequency.exponentialRampToValueAtTime(hz*(dive?.68:.96),start+duration)
+ env.gain.setValueAtTime(0,start)
+ env.gain.linearRampToValueAtTime(dive?.26:.18,start+.033)
+ env.gain.setValueAtTime(dive?.19:.14,start+duration*.67)
+ env.gain.exponentialRampToValueAtTime(.0001,start+duration+.08)
+ src.connect(env);env.connect(ambience);env.connect(room)
+ src.start(start);src.stop(start+duration+.1)
+ }
+ layer(390,3,.32,.017,duration,start-ac.currentTime)
+ })
+}

@@ -22,7 +22,7 @@ This edition adapts the supplied research into an original Adriatic game. The re
 
 The reference images are from [the linked post](https://x.com/aiwithphil/status/2132320084047872440). No image or game asset from that post is distributed here.
 
-1. Scope includes a circular brass rim, compass tape, reticle, zoom, depth, air, battery, engine, bearing and heading indicators. The header holds Scope, Gun Deck, Chart and Stations. The camera button opens an orbit or stern view. Narrow screens condense the controls.
+1. Scope includes a circular brass rim, compass tape, reticle, zoom, depth, air, battery, engine, bearing and heading indicators. The header shows Scope when diving or submerged and Bridge and Gun Deck when fully surfaced. Chart and Stations are always available. The camera button opens an orbit or stern view. Narrow screens condense the controls.
 2. Four loading indicators and an automatic progress display sit in the footer. The surface Arc slider changes a visual game effect.
 3. Stations → Damage shows a five-room cutaway, door states, water levels, trim, fire and repair assignments. The practice drill can cause damage within the game.
 4. Bridge provides the surface deck view, a modeled deck and railings, weather, and a dive order. It automatically closes on a dive order.

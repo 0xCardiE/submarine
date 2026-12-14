@@ -1,7 +1,7 @@
 const el=(id:string)=>document.getElementById(id) as any
 export function orderPad(open,dialog,index:number,current:number,max:number,commit){
  const compass=index===0||index===3
- const name=['Heading','Engine telegraph','Depth','Scope bearing'][index]
+ const name=['Heading','Engine telegraph','Depth',el('turnText').textContent==='Bearing'?'Binocular bearing':'Scope bearing'][index]
  const unit=['°',' kt',' m','°'][index]
  const format=n=>String(n).padStart(compass?3:1,'0')+unit
  const angle=n=>compass?n:-132+264*n/(max||1)

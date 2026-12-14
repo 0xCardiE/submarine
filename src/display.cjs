@@ -29,7 +29,7 @@ assert(await p.evaluate(()=>{
  const [r,g,b]=ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data
  return r>160&&g>225&&b>225
 }))
-await p.setViewportSize({width:390,height:844});await click('scope');await p.waitForTimeout(500);await pic('mobile')
+await p.setViewportSize({width:390,height:844});await click('bridge');await p.waitForTimeout(500);await pic('mobile')
 await click('deck');await p.waitForSelector('#arcBox:visible');await pic('deck')
 await click('menu')
 await p.evaluate(()=>{

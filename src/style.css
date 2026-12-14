@@ -288,3 +288,6 @@ dialog:has(#gallery){width:min(1060px,96vw)}
  main:is([data-mode=scope],[data-mode=view],[data-mode=deck]) #info{display:block;top:44px;font-size:10px}
  #info #date,#info #place{display:none}
 }
+
+#locker #log{grid-column:1/-1}
+#turn #aheadView{font:15px B;letter-spacing:1px;color:#ffda90;padding:7px 13px}

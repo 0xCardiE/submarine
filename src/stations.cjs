@@ -7,7 +7,7 @@ await p.goto('http://localhost:3000');let wait=ms=>p.waitForTimeout(ms),pic=asyn
 await click('new');await p.locator('[data-for=when]').click();await p.locator('.picklist button').nth(1).click();await pic('setup');await click('sail');await click('decline');await click('scope');await wait(2800);await pic('scope');await click('capture');await pic('run');await station('engine');await pic('engine');await station('boat');await click('train');await pic('boat')
 await station('sound');await click('listen');await pic('sound');await click('stations');await pic('drawer');await click('stations')
 await station('chart');await p.locator('#rates button').nth(2).click();await station('scope');assert.equal(await p.locator('#rates button:visible').count(),0)
-await station('bridge');await p.waitForSelector('main[data-mode=bridge]');await pic('bridge');await click('pd');await pic('down');await click('inspect');await pic('view')
+await click('up');await p.waitForSelector('main[data-mode=bridge]');await pic('bridge');await click('pd');await pic('down');await click('inspect');await pic('view')
 await click('chart');await pic('chart')
 await click('menu');await click('home');await click('new');await p.locator('[data-for=when]').click();await p.locator('.picklist button').nth(3).click();await click('sail');await click('decline');await click('scope');await wait(3000);await pic('night')
 await p.setViewportSize({width:390,height:844});await pic('mobile')

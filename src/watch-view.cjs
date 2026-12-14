@@ -1,0 +1,37 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:1024,height:740},deviceScaleFactor:.5}),errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ await p.goto('http://localhost:3000');await p.waitForSelector('#encounter')
+ const click=(...ids)=>p.evaluate(ids=>ids.forEach(id=>document.getElementById(id).click()),ids)
+ const check=async(mode,surface)=>{
+ await p.waitForSelector('main[data-mode='+mode+']',{timeout:60000})
+ const ids=await p.locator('nav button:visible').evaluateAll(bs=>bs.map(b=>b.id))
+ assert.deepEqual(ids,[...(surface?['bridge','deck']:['scope']),'chart','stations'])
+ assert.equal(await p.locator('#angles').isVisible(),mode==='scope')
+ assert.equal(await p.locator('#aheadView').isVisible(),mode==='bridge')
+ console.log(mode,ids)
+ }
+ await click('encounter','training')
+ await check('scope',false)
+ await p.keyboard.press('g');await p.keyboard.press('b')
+ await click('menu','saveGame','slot1')
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage['aw2-1']).dive),8)
+ await click('up');await check('scope',false)
+ await check('bridge',true)
+ await click('chart');await check('chart',true)
+ await click('bridge','deck');await check('deck',true)
+ await click('gun');await check('bridge',true)
+ await click('menu','saveGame','slot2')
+ await p.setViewportSize({width:390,height:844})
+ await click('menu','loadGame','slot2');await check('bridge',true)
+ await p.screenshot({path:'bridge-mobile.jpg'})
+ await click('deck','pd')
+ await check('scope',false)
+ await click('chart');await check('chart',false)
+ await click('menu','loadGame','slot1');await check('scope',false)
+ assert.deepEqual(errors,[]);console.log('PASS')
+ }finally{await b.close()}
+})()

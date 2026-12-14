@@ -20,7 +20,7 @@ Press **X** to inspect your boat. At 8 m the orbit camera follows the raised per
 
 ![Twin propellers from the stern camera](docs/stern.jpg)
 
-The log shows metres travelled this patrol. In Scope and Gun Deck the lookout reports estimated distance and speed for the ship in view, adding class and tonnage once identified. Practice ships are stationary. Choose a mission or career to watch moving ships.
+The log shows metres travelled this patrol. The first tab changes from Scope to Bridge at the surface. Choose **Binoculars** or press **B** on the bridge to raise and lower the glasses. Gun Deck appears alongside Bridge until you order a dive. In all three views the lookout reports estimated distance and speed for the ship in view, adding class and tonnage once identified. Practice ships are stationary. Choose a mission or career to watch moving ships.
 
 ## Ship gallery
 
