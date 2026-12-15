@@ -29,14 +29,14 @@ void main(){
  float x=sin(a-sun),sx=length(vec2(x,1.-cos(a-sun)));
  float d=length(vec2(sx,h-elevation));
  vec3 amber=vec3(1.,.51,.21),cream=vec3(1.,.86,.52);
- vec3 c=mix(vec3(1.,.65,.39),vec3(.18,.365,.485),smoothstep(.0,.37,h));
+ vec3 c=mix(vec3(1.,.65,.39),vec3(.10,.196,.31),smoothstep(.015,.245,h));
  c=mix(c,vec3(.43,.58,.65),.52*smoothstep(.15,1.3,sx));
- vec2 p=vec2(sin(a)*5.+cos(a)*3.,h*22.);
- float clouds=f(p+vec2(t*.012,0.))+.16*f(p*3.);
- c=mix(c,mix(vec3(.99,.61,.39),vec3(.22,.31,.405),smoothstep(.02,.31,h)),smoothstep(.46,.69,clouds)*.83);
+ vec2 p=vec2(sin(a)*5.+cos(a)*3.,h*18.);
+ float clouds=f(p+vec2(t*.012,0.))+.14*f(p*3.)+.055*f(p*8.);
+ c=mix(c,mix(vec3(.99,.61,.39),vec3(.135,.205,.28),smoothstep(.04,.205,h)),smoothstep(.46,.69,clouds)*.83);
  c+=vec3(.32,.145,.05)*smoothstep(.53,.67,clouds)*(1.-smoothstep(.59,.71,clouds));
- c+=amber*.68*exp(-d*8.)+cream*.65*exp(-d*37.);
- c=mix(c,vec3(1.,1.,.9),1.-smoothstep(.026,.028,d));
+ c+=amber*.48*exp(-d*8.)+cream*.76*exp(-d*36.);
+ c=mix(c,vec3(1.,1.,.9),1.-smoothstep(.018,.0195,d));
 
  float noon=smoothstep(.15,.72,elevation);
  vec3 blueSky=mix(vec3(.79,.88,.92),vec3(.135,.39,.61),smoothstep(.0,.42,h));
@@ -100,11 +100,11 @@ void main(){
  vec3 refl=reflect(normalize(vec3(dir.x,h,dir.y)),N);
  float spec=dot(refl,normalize(vec3(sin(sun),elevation,cos(sun))));
  float br=smoothstep(-.2,.35,refl.y+h*.75);
- vec3 deep=vec3(.018,.121,.155),blue=vec3(.34,.57,.65);
+ vec3 deep=vec3(.014,.083,.118),blue=vec3(.33,.51,.61);
  c=mix(deep,blue,br*(.55+.33*far))+.035*(r-.5);
  c+=vec3(.025,.11,.115)*smoothstep(.59,.9,r)*(1.-far);
  float gold=exp(-sx*5.)*(1.-storm)*(1.-noon);
- c+=vec3(.48,.235,.12)*br*gold*(.38+.62*far);
+ c+=vec3(.64,.32,.17)*br*gold*(.56+.44*far)+vec3(.175,.074,.042)*(1.-storm)*(1.-noon)*br;
  spec*=1.-.16*storm;
  c+=vec3(1.,.61,.26)*pow(max(0.,spec),110.)*1.65;
  c+=vec3(1.,.94,.76)*pow(max(0.,spec),830.)*2.;
@@ -293,14 +293,14 @@ export function createView(canvas,height){
  for(let i=0;i<pos.count;i++)pos.setXYZ(i,axis(i%289-144),0,axis(Math.floor(i/289)-144))
  terrain.setAttribute("color",col)
  const surface=new T.Mesh(terrain,new T.ShaderMaterial({
- uniforms:{grain:{value:noise},light:u.light,veil:u.mist},vertexColors:true,side:T.DoubleSide,
+ uniforms:{grain:{value:noise},light:u.light,solar:u.sun,alt:u.elevation,veil:u.mist},vertexColors:true,side:T.DoubleSide,
  vertexShader:`
  varying vec3 pt,normalV,tint;
  void main(){pt=position;normalV=normal;tint=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
  `,
  fragmentShader:`
  uniform sampler2D grain;
- uniform float light,veil;
+ uniform float light,veil,solar,alt;
  varying vec3 pt,normalV,tint;
  float layer(vec2 u){return texture2D(grain,u/256.).r;}
  void main(){
@@ -317,7 +317,13 @@ export function createView(canvas,height){
  lit=mix(lit,vec3(.06,.116,.082)*(.64+.46*f)*(.66+sun*.92),trees*.66);
  lit+=vec3(.039,.042,.022)*layer(uv*.001)*elevation;
  float haze=1.-exp(-length(pt.xz)*(.00013+.00054*veil));
- lit=mix(lit,vec3(.48,.62,.68),haze*.76);
+ float dawn=1.-smoothstep(.14,.46,alt);
+ float along=max(0.,dot(normalize(pt.xz),vec2(sin(solar),-cos(solar))));
+ float glow=pow(along,12.)*dawn*(1.-veil);
+ float ridge=exp(-max(pt.y,0.)*.006);
+ lit=mix(lit*vec3(.86,.91,1.),vec3(.365,.474,.574),haze*.89);
+ lit+=vec3(.41,.19,.085)*glow*(.17+.48*ridge)*(.25+.75*haze);
+ lit+=vec3(.12,.12,.13)*ridge*haze;
  gl_FragColor=vec4(lit*light,1.);
  }`
  }))
@@ -386,7 +392,7 @@ export function createView(canvas,height){
  }
  return pool.get(key)
  }
- return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1)=>{
+ return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false)=>{
  const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=outside&&(rear||p.depth>10.55)
  const waterline=outside&&!below?T.MathUtils.smoothstep(p.depth,2,7):0
  const fired=p.gunReady-3.6
@@ -548,7 +554,7 @@ export function createView(canvas,height){
  }
  cam.layers.enable(1)
  const radius=Math.ceil(Math.min(h*.45,w*.465)*ratio)+3
- if(scope){renderer.setScissor(Math.floor(canvas.width/2-radius),Math.floor(canvas.height/2-radius),radius*2,radius*2);renderer.setScissorTest(true)}
+ if(scope&&!wide){renderer.setScissor(Math.floor(canvas.width/2-radius),Math.floor(canvas.height/2-radius),radius*2,radius*2);renderer.setScissorTest(true)}
  renderer.setClearColor(0,1);renderer.clear();renderer.render(sky,fixed);renderer.render(scene,cam)
  if(scope)renderer.setScissorTest(false)
  if(deck){

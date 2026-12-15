@@ -2,15 +2,23 @@ import {drawOrder,periscopeMark} from './orders'
 const el=(s):any=>document.getElementById(s)
 const tau=2*Math.PI
 export const rooms=['Motors','Diesels','Control','Quarters','Stores']
+export function brass(c){
+ const g=c.createConicGradient(-.7,0,0)
+ const tones=['#4a2812','#ffda91','#97592a','#42220f','#e3a457','#ffe4a0','#784424','#29170e','#c68137','#ffe1a0','#946037','#4a2812']
+ tones.forEach((v,i)=>g.addColorStop(i/(tones.length-1),v))
+ return g
+}
 export function dial(id,label,value,max,text,marks=8,target=null){
  const a=el(id)
  if(!a)return
  if(a.width!==300||a.height!==300)a.width=a.height=300
  let c=a.getContext('2d');c.save();c.translate(150,150)
  function disk(r,col){c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,tau);c.fill()}
- let g=c.createLinearGradient(-100,-110,90,120)
- ;['#ffe9a8','#795221','#d5a35b','#57391d','#d5ac60'].forEach((col,i)=>g.addColorStop(i/4,col))
- disk(149,'#060d10');disk(144,g);disk(133,'#26211c');disk(128,'#eedfbd');disk(123,'#dcd0b0')
+ const g=brass(c)
+ disk(149,'#100d09');disk(146,g);disk(142,'#51311d');disk(139,g);disk(130,'#21160e');disk(127,g)
+ const enamel=c.createRadialGradient(-12,30,18,0,0,128)
+ ;['#fff2cd','#f5d69c','#d6ae77','#90673c','#513118'].forEach((v,i)=>enamel.addColorStop([0,.71,.88,.97,1][i],v))
+ disk(124,enamel)
  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#192124'
  const compass=max===360,min=id==='telegraph'?-5:0,span=max-min
  for(let j=0;j<=marks*5;j++){
@@ -26,9 +34,13 @@ export function dial(id,label,value,max,text,marks=8,target=null){
  c.font='bold 22px M';if(!compass)c.fillText(text,0,95)
  if(target!==null)drawOrder(c,tau*(compass?target/max:-.357+.714*(target-min)/span),true)
  if(id==='depthDial')periscopeMark(c,tau*(-.357+.714*8/max),true)
+ c.save();c.shadowColor='#281003a6';c.shadowBlur=5;c.shadowOffsetY=4
  c.rotate(tau*(compass?value/max:-.357+.714*(value-min)/span));c.fillStyle='#913021'
  c.beginPath();c.moveTo(0,-114);c.lineTo(7,22);c.lineTo(-7,22);c.fill()
- disk(12,'#141b20');disk(8,g);c.restore()
+ disk(13,'#311809');disk(10,g);c.restore()
+ const glass=c.createLinearGradient(-55,-126,24,80)
+ glass.addColorStop(0,'#fff7dd52');glass.addColorStop(.46,'#fff4d511');glass.addColorStop(.47,'#ffffff00')
+ disk(123,glass);c.restore()
 }
 export function sideDials(p,limit){
  dial('depthDial','DEPTH',p.depth,100,p.depth.toFixed(1)+' m',5,p.dive)

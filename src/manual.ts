@@ -5,7 +5,7 @@ Your first assignment is a survey. The marker on the chart shows the destination
 |
 For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission starts independently. Practice run lets you explore the controls without a deadline.
 |
-The scope shows the direction you are looking. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
+The scope shows the direction you are looking. Select Round beside the zoom controls for the brass eyepiece or Wide for a panoramic view. Your choice is saved on this device. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
 ['Boat selection','Three hulls, three voyages',`The boats and flotillas are fictional. Their gauges use knots, metres and a simulated clock. Their performance is tuned for the game.
 |
 <strong>Petrel</strong> is a quick coastal boat. She changes direction and depth rapidly but carries the smallest reserve. Take her for island passages and short sorties.

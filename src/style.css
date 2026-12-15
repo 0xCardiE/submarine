@@ -292,3 +292,65 @@ dialog:has(#gallery){width:min(1060px,96vw)}
 #locker #log{grid-column:1/-1}
 #turn #aheadView{font:15px B;letter-spacing:1px;color:#ffda90;padding:7px 13px}
 #pad .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pad [data-set]{color:#ffc683;justify-content:center}
+
+/* Cast metal panels and machined brass trim */
+body{
+ --grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' width='170' height='170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.23' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E");
+ --iron:var(--grain),linear-gradient(112deg,#553623 -4%,#293032 10%,#101619 39%,#1d2426 75%,#101314);
+ --knob:linear-gradient(#303334,#181b1c 44%,#101314 55%,#202426);
+ --edge:inset 0 1px #ffdf973d,inset 0 -2px #000b,0 1px 3px #000b;
+ --rim:conic-gradient(from 25deg,#673914,#ffd68e,#75451f,#29190e,#d99a51,#fff0ad,#80451e,#352014,#e69d4e,#ffdf94,#673914)
+}
+header,footer,main.optics,#locker,dialog,#machinery,#console{background:var(--iron);border-color:#ad7a40}
+header,footer{box-shadow:inset 0 2px #f7c77f52,inset 0 -3px #0a0907,0 0 22px #000b}
+header:before,header:after,footer:before,footer:after{content:'';position:absolute;left:.6vw;width:11px;height:11px;border-radius:50%;background:linear-gradient(55deg,transparent 39%,#2d1608 42% 52%,transparent 55%),var(--rim);box-shadow:0 1px 4px #000}
+header:after,footer:after{left:auto;right:.6vw}
+header h1{letter-spacing:2px;color:#f5dcad;text-shadow:0 2px #000}
+header nav{gap:5px;height:74%}
+header nav button,.wing button,.controls button,#turn #align,#options button:not(.gold),#machinery button:not(.on),#locker button:not(.on){
+ background:var(--knob);box-shadow:var(--edge);border:1px solid #81613c;border-radius:5px;color:#ecd6b2
+}
+header nav button.on,header nav button:hover,.controls button:hover,.wing button:hover,#turn #align.on{background:linear-gradient(#382717,#1b1712);color:#ffd789;border-color:#ffc476;box-shadow:inset 0 0 10px #faad4925,0 0 7px #f9ad4838;text-shadow:0 0 9px #f69a32a3}
+.gold,.group button.on,#quick button.on{background:linear-gradient(115deg,#c28540,#ffe0a2 36%,#e0a657 76%,#f6cf84);color:#211509;box-shadow:inset 0 1px #fff3bf,inset 0 -2px #99561e}
+#task,#turn,#quick,#zoom,#maptools,#toast,#arcBox{background:linear-gradient(#191e20f5,#0b0e0fee);border-color:#977040;box-shadow:var(--edge)}
+#turn #align{color:#ffd588}
+#turn small,.dial label,#action label{color:#dcc39f}
+#turn #setScope{background:none}
+#glassRing{border:10px solid transparent;background:linear-gradient(transparent,transparent) padding-box;box-shadow:inset 0 0 25px 6px #000a,0 0 0 2px #19140d,0 0 0 4px #a27342,0 0 0 10px #0d0e0e,0 10px 24px #000a}
+#glassRing:before{content:'';position:absolute;inset:-10px;background:var(--rim);border-radius:50%;mask:radial-gradient(closest-side,transparent calc(100% - 10px),black calc(100% - 9px))}
+.wing canvas,.dial canvas{filter:drop-shadow(0 4px 5px #000b)}
+main:not(.optics) #lensMode,.wide #glassRing{display:none}
+.optics.wide #sea,.optics.wide #shade{clip-path:none}
+.optics.wide #shade{background:radial-gradient(ellipse 66% 78% at center,transparent 49%,#08101635 73%,#080d10c9 100%),linear-gradient(#0b101657,transparent 29%,transparent 70%,#06090c99)}
+@media(min-width:981px) and (min-height:601px){
+ .wide .wing{width:clamp(174px,14vw,228px);justify-content:flex-end;bottom:67px;gap:6px;top:auto}
+ .wide #portWing{left:2vw}.wide #starWing{right:2vw}
+ .wide .wing>canvas{width:min(11vw,17vh)}
+ .wide .twins{gap:5px}
+ .wide .twins canvas{width:min(6.6vw,10vh)}
+ .wide .wing .row{gap:6px}
+ .wide .wing button{padding:7px 10px;font-size:13px}
+}
+@media(min-width:981px) and (min-height:731px){
+ footer{height:clamp(125px,15vh,148px)}
+ .dial canvas{width:min(7.7vw,12vh)}
+}
+@media(max-width:980px){
+ header:before,header:after,footer:before,footer:after{display:none}
+ header nav{gap:2px}
+}
+@media(max-width:790px){
+ #lensMode{position:absolute;right:0;bottom:calc(100% + 6px);background:#121719e8;border:1px solid #98703d;padding:5px 8px}
+ #zoom{overflow:visible}
+}
+@media(min-width:981px) and (min-height:601px){
+ .wide .wing{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:8px;width:auto}
+ .wide .wing .twins{flex-direction:column}
+ .wide .wing .twins canvas{width:min(5.3vw,8vh)}
+ .wide .wing .row{grid-column:span 2;justify-content:center}
+ .wide #starWing .twins{grid-column:1;grid-row:1}
+}
+@media(min-width:791px) and (max-width:980px){
+ #lensMode{position:absolute;right:0;bottom:calc(100% + 6px);background:#121719e8;border:1px solid #98703d;padding:5px 8px}
+ #zoom{overflow:visible}
+}

@@ -1,3 +1,4 @@
+import {brass} from './instruments'
 import {plan,autoSpeed} from './navigation'
 import {deckSmoke} from './deck'
 import {clearance,remember as rememberTrack,strand,refloat,restoreStranding} from './shoals'
@@ -40,8 +41,8 @@ function gauge(i,value,target){
  let c=$('g'+i).getContext('2d'),r=i?135:180,zero=i?-135:0
  c.save();c.translate(150,150)
  function circ(radius,col){c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fillStyle=col;c.fill()}
- let gr=c.createLinearGradient(-90,-120,80,120)
- ;['#eddaa0','#867854','#302f29','#b7a16b','#544e3f'].forEach((v,i)=>gr.addColorStop(i/4,v))
+ let gr=brass(c)
+
  circ(148,gr);circ(141,'#050a0d');circ(134,'#384950');circ(130,'#101e24')
  c.textAlign='center';c.textBaseline='middle'
  const marks=[36,25,30][i],min=mins[i],span=limits[i]-min
@@ -509,7 +510,19 @@ function panelUI(){
 }
 
 const binoculars=()=>stationName==='bridge'&&zoom>1
-const powers=Array.from($('zoom').querySelectorAll('button:not(#binocs)')) as HTMLButtonElement[]
+let wide=true
+try{wide=localStorage.getItem('aw-panorama')!=='off'}catch{}
+function lensMode(){
+ main.classList.toggle('wide',wide)
+ $('lensMode').textContent=wide?'◯ Round':'▭ Wide'
+ $('lensMode').setAttribute('aria-pressed',String(wide))
+}
+lensMode()
+$('lensMode').onclick=()=>{
+ wide=!wide;lensMode()
+ try{localStorage.setItem('aw-panorama',wide?'on':'off')}catch{}
+}
+const powers=Array.from($('zoom').querySelectorAll('button:not(#binocs):not(#lensMode)')) as HTMLButtonElement[]
 function magnify(z){
  const bridge=stationName==='bridge',was=binoculars()
  zoom=z
@@ -985,7 +998,7 @@ function paintScope(){
  if(binoculars())paintBinoculars()
  else{
  c.save();c.translate(Math.round(X)+.5,Math.round(Y)+.5)
- const r=Math.min(w*.275,h*.64)
+ const r=Math.min(w*.275,h*.64)*(wide?.78:1)
  for(let s of [-1,1]){
  line(0,14*s,0,r*.64*s,ink,1.3);line(14*s,0,r*s,0,ink,1.3)
  for(let j=1;j<=20;j++){
@@ -996,9 +1009,9 @@ function paintScope(){
  }
  ring(0,0,5,ink);c.restore()
  }
- const top=binoculars()?Math.max(3,h*.5-Math.min(h*.437,w*.321)-45):h/2-Math.min(h*.45,w*.465)+3
+ const top=binoculars()?Math.max(3,h*.5-Math.min(h*.437,w*.321)-45):wide?(w<790&&h>460?88:5):h/2-Math.min(h*.45,w*.465)+3
  c.save();c.translate(0,top)
- let width=Math.min(w*(w<790?.98:.47),stationName==='scope'?Math.min(h*.69,w*.73):700)
+ let width=Math.min(w*(w<790?.98:.47),stationName==='scope'&&!wide?Math.min(h*.69,w*.73):700)
  let gr=c.createLinearGradient(X-width/2,0,X+width/2,0)
  ;['#07182000','#071820a1','#071820b8','#071820a1','#07182000'].forEach((v,i)=>gr.addColorStop(i/4,v))
  c.fillStyle=gr;c.fillRect(X-width/2,0,width,66)
@@ -1230,9 +1243,9 @@ function frame(now){
  if(stationName==='deck')spread=Math.max(1.05,w/h*.49)
  if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
  if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
- const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom)
+ const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom,wide)
  c.save()
- if(stationName==='scope'){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
+ if(stationName==='scope'&&!wide){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
  effects(muzzle)
  strikeEffect()
  if(stationName==='scope'||binoculars())paintScope()
