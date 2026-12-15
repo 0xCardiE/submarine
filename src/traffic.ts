@@ -1,4 +1,4 @@
-import {stepGuard,vitality,alarm,recall} from './encounter'
+import {stepGuard,shipSpeed,alarm,recall} from './encounter'
 import {land,dist,az,clamp,delta,wrap,move} from './world'
 import lanes from './lanes.json'
 export const docks=lanes.docks
@@ -39,12 +39,13 @@ function breakAway(p,s,dt){
  const turn=clamp((elapsed-s.i%3*1.6)/13,0,1)
  const escape=az(p,s)+side+17*Math.sin(elapsed*.083+s.i)
  wanted=wrap(s.breakOrigin+delta(escape-s.breakOrigin)*turn)
- pace=(5.4+s.pace*.58)*(vitality(s)<.5?.7:1)
+ pace=shipSpeed(s,5.4+s.pace*.58)
  s.returning=true;s.docked=false
  }else{
  const dest={...s};locate(dest,0)
- if(dist(s,dest)<26){s.breakAt=0;s.returning=false;s.alarm=false;s.warned=false;return false}
- wanted=az(s,dest);pace=Math.max(s.pace*1.65,7)
+ pace=shipSpeed(s,Math.max(s.pace*1.65,7))
+ if(dist(s,dest)<=pace*dt){s.breakAt=0;s.returning=false;s.alarm=false;s.warned=false;return false}
+ wanted=az(s,dest);if(dist(s,dest)<26)s.course=wanted
  }
  s.course=wrap(s.course+clamp(delta(wanted-s.course),-dt*5,dt*5))
  s.goal=wanted
@@ -86,7 +87,7 @@ export function populate(p,prev=null){
  for(const old of prev.ships.filter(s=>s.convoy>0)){
  const s={...old,excursion:null,breakAt:0,returning:false,alarm:false,warned:false,i:p.ships.length,flash:-20,flee:0,known:false,observed:0}
  if(s.sunk!==null)s.sunk=-100
- else{s.progress+=s.pace*(p.time-prev.time);locate(s,0)}
+ else{s.progress+=shipSpeed(s,s.pace)*(p.time-prev.time);locate(s,0)}
  p.ships.push(s)
  }
  return
@@ -103,14 +104,16 @@ export function advanceTraffic(p,dt,record){
  if(p.mode==='training')return
  for(let s of p.ships){
  if(s.sunk!==null)continue
+ // During an excursion the rendezvous must move slower than the ship.
+ const offRoute=s.excursion||s.returning||s.breakAt
+ const cruise=shipSpeed(s,s.pace)
+ s.progress+=dt*(offRoute&&cruise<s.pace?cruise*.5:cruise)
  if(s.excursion){
- s.progress+=s.pace*dt
  const back={...s};locate(back,0)
  s.excursion={x:back.x,z:back.z}
  if(stepGuard(s,p,dt))continue
  }
  if(s.line==null){s.line=lanes.groups[p.zone][s.i%4];s.progress=0}
- s.progress+=s.pace*dt*(vitality(s)<.6?.74:1)
  if(breakAway(p,s,dt))continue
  locate(s,dt)
  }
@@ -125,7 +128,7 @@ export function shippingBoard(p){
  const r=routes[s.line],m=s.pace*500
  let at=repeat(s.progress,(r.length+m)*2)
  let next=[r.length,r.length+m,2*r.length+m,2*(r.length+m)].find(v=>v>at)
- return [identity(s),s.docked?'Moored':'Under way',s.destination,Math.ceil((next-at)/s.pace/60)]
+ return [identity(s),s.docked?'Moored':'Under way',s.destination,Math.ceil((next-at)/(s.docked?s.pace:shipSpeed(s,s.pace))/60)]
  })
 }
 export function routesOnChart(c,X,Y){

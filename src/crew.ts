@@ -56,7 +56,7 @@ export function maneuver(p,b,dt,turn,speed,storm){
  p.yaw=toward(p.yaw,clamp(turn*.7,-maxTurn,maxTurn),dt*maxTurn*.74)
  p.heading=(p.heading+clamp(p.yaw*dt,-Math.abs(turn),Math.abs(turn))+360)%360
  if(Math.abs(turn)<.02){p.heading=p.course;p.yaw=0}
- let error=p.dive-p.depth,limit=b.dive*pilot*(p.blow?2.3:1)*(1-p.wear*.32)
+ let error=p.dive-p.depth,limit=b.dive*pilot*(1-p.wear*.32)
  p.vertical=toward(p.vertical,Math.sign(error)*Math.min(limit,Math.sqrt(Math.abs(error)*limit*1.25)),dt*limit*.85)
  p.depth=clamp(p.depth+p.vertical*dt,0,100)
  p.pitch=toward(p.pitch,p.vertical*3+p.trim*.26,dt*1.5)

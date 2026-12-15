@@ -5,7 +5,7 @@ Your first assignment is a survey. The marker on the chart shows the destination
 |
 For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission starts independently. Practice run lets you explore the controls without a deadline.
 |
-The scope shows the direction you are looking. Select Round beside the zoom controls for the brass eyepiece or Wide for a panoramic view. Your choice is saved on this device. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
+The scope shows the direction you are looking. Select Scope frame in the watch menu to switch between panoramic and round views. Your choice is saved on this device. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
 ['Boat selection','Three hulls, three voyages',`The boats and flotillas are fictional. Their gauges use knots, metres and a simulated clock. Their performance is tuned for the game.
 |
 <strong>Petrel</strong> is a quick coastal boat. She changes direction and depth rapidly but carries the smallest reserve. Take her for island passages and short sorties.
@@ -33,10 +33,12 @@ Surface running spends fuel, and the generator charges the battery. Below the su
 |
 Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets give orders to the ballast crew. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
 |
-A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
-['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen or select <strong>Ships</strong> in the scope to rotate the four ship models. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+Silent running is in Stations → Sound. It orders 3 kt and caps speed at 4 kt.
 |
-Ships cruise between changes of course, turn around headlands and can scatter when alarmed. The log records changes of state. Regular services continue across the gulf when you leave the area.
+A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
+['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate the four ship models. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+|
+Ships cruise between changes of course, turn around headlands and can scatter when alarmed. Damaged ships slow down as their hull deteriorates. A ship with half its hull left can manage about one knot. The log records changes of state. Regular services continue across the gulf when you leave the area.
 |
 The game uses abstract combat. See Status lights for the four lamps and the meaning of the readouts.
 |

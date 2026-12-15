@@ -1,3 +1,4 @@
+import effects from './effects.json'
 import {sinkTime} from './encounter'
 import clips from './voices.json'
 import {conditions} from './conditions'
@@ -20,6 +21,10 @@ export let audible=true
 export function startSound(){
  if(ac){ac.resume();return}
  ac=new AudioContext()
+ for(const [name,base64] of Object.entries(effects)){
+ const bytes=Uint8Array.from(atob(base64),s=>s.charCodeAt(0))
+ sounds.set(name,ac.decodeAudioData(bytes.buffer).catch(()=>null))
+ }
  bus=ac.createGain();bus.gain.value=audible?.55:0;const limiter=ac.createDynamicsCompressor()
  limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=5
  bus.connect(limiter);limiter.connect(ac.destination)
@@ -103,11 +108,33 @@ export function cue(from=490,to=320,dur=.17,loud=.17,noise=false){
  if(noise){layer(from,.72,loud,.025,dur);layer(to,1.2,loud*1.3,.14,dur*1.13);return}
  layer(1400,2,.19,.003,.075);layer(380,3,.41,.005,.14,.026)
 }
-export function depthSound(down){
- layer(87,2,2,.06,2.4);layer(530,.54,.93,.35,4.2)
- layer(down?1700:950,.6,.51,.73,3.8,.24,-.45);layer(280,5,1.2,.3,2,.4,.4)
- for(let j=0;j<23;j++)layer(270+Math.random()*930,9,.46,.014,.28,.2+Math.random()*2.9,Math.random()-.5)
+const sounds=new Map()
+let changing,depthRevision=0
+async function playEffect(name:keyof typeof effects,level:number){
+ if(!ac||!audible)return
+ const depth=name!=='launch',revision=depth?++depthRevision:0
+ const buffer=await sounds.get(name)
+ if(!buffer||!audible||(depth&&revision!==depthRevision))return
+ const now=ac.currentTime
+ if(depth&&changing){
+ const {node,volume}=changing
+ volume.gain.setTargetAtTime(0,now,.045)
+ node.stop(now+.24)
+ }
+ const node=ac.createBufferSource(),volume=ac.createGain()
+ node.buffer=buffer;node.playbackRate.value=.965+Math.random()*.07
+ volume.gain.value=level;node.connect(volume);volume.connect(bus)
+ if(depth)changing={node,volume}
+ node.onended=()=>{
+ if(changing?.node===node)changing=null
+ volume.disconnect()
+ }
+ node.start()
 }
+export function depthSound(down){
+ playEffect(down?'dive':'rise',.76)
+}
+export function breach(){playEffect('breach',.88)}
 export function boom(){soundEvent('hit')}
 export function soundEvent(kind,d=0){
  const a=1/(1+d/1600)
@@ -126,8 +153,7 @@ export function soundEvent(kind,d=0){
  }
  if(kind==='dud'){layer(240,9,1.8*a,.007,.73);layer(900,.8,.58*a,.03,.35);return}
  if(kind==='launch'){
- layer(134,1.6,4,.013,.93);layer(880,5,1.15,.007,.5,.08);layer(68,1.6,4,.11,2.4,.15)
- layer(2000,.63,.44,.17,2.1,.15);layer(420,.72,1.2,.36,3.5,.22)
+ playEffect('launch',1.18)
  return
  }
  layer(340,.58,1.55*a,.073,1.6);layer(2350,.55,.57*a,.23,2.6,.2)
@@ -228,9 +254,9 @@ function mechanical(p,now){
 export function signal(event:'dive'|'launch'|'alert'){
  if(!ac||!audible)return
  const dive=event==='dive',alert=event==='alert'
- const notes=dive?[171,151]:alert?[510,670,510]:[305,420]
- const gap=dive?.94:alert?.23:.32
- const duration=dive?.84:alert?.18:.26
+ const notes=dive?[144,139]:alert?[510,670,510]:[173,172]
+ const gap=dive?1.02:alert?.23:.48
+ const duration=dive?.88:alert?.18:.34
  const horn=ac.createPeriodicWave(new Float32Array(9),new Float32Array([0,1,.62,.36,.19,.28,.14,.08,.04]))
  notes.forEach((pitch,i)=>{
  const start=ac.currentTime+.035+gap*i
@@ -242,8 +268,8 @@ export function signal(event:'dive'|'launch'|'alert'){
  src.frequency.exponentialRampToValueAtTime(hz,start+duration*.24)
  src.frequency.exponentialRampToValueAtTime(hz*(dive?.68:.96),start+duration)
  env.gain.setValueAtTime(0,start)
- env.gain.linearRampToValueAtTime(dive?.26:.18,start+.033)
- env.gain.setValueAtTime(dive?.19:.14,start+duration*.67)
+ env.gain.linearRampToValueAtTime(dive?.134:alert?.18:.076,start+.033)
+ env.gain.setValueAtTime(dive?.095:alert?.14:.05,start+duration*.67)
  env.gain.exponentialRampToValueAtTime(.0001,start+duration+.08)
  src.connect(env);env.connect(ambience);env.connect(room)
  src.start(start);src.stop(start+duration+.1)

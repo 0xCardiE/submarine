@@ -1,6 +1,12 @@
 import {dist,move,az,land,clamp,delta,wrap} from './world'
 export const hearts=[11,12,13,9]
 export const vitality=s=>s.hp/(s.maxHp||2)
+// A damaged ship keeps its own speed limit, independent of player speed.
+// Units are metres per second. A half-strength hull can make about 1 kt.
+export function shipSpeed(s,requested){
+ const hull=clamp(vitality(s),0,1)
+ return hull===1?requested:Math.min(requested,2.4*hull*hull)
+}
 export function outfit(s){
  if(!s.maxHp){s.maxHp=hearts[s.type];s.hp=Math.ceil(s.hp*s.maxHp/2)}
 }
@@ -50,24 +56,25 @@ export function stepGuard(s,p,dt){
  if(!s.excursion)return false
  const chasing=s.i===p.guard&&p.escort>0
  const goal=chasing?p:s.excursion,d=dist(s,goal)
- if(!chasing&&d<25){Object.assign(s,s.excursion);delete s.excursion;return true}
+ if(!chasing&&d<=shipSpeed(s,16)*dt){Object.assign(s,s.excursion);delete s.excursion;return true}
  const heading=az(s,goal)
- s.course=wrap(s.course+clamp(delta(heading-s.course),-dt*12,dt*12))
+ s.course=!chasing&&d<25?heading:wrap(s.course+clamp(delta(heading-s.course),-dt*12,dt*12))
  if(chasing&&d<215){
  // Leave the escort visible during its close pass.
  s.course=wrap(s.course+dt*27)
  if(d<145)s.course=wrap(heading+123)
  }
- let pos=move(s,s.course,dt*(chasing?23:16))
- if(chasing&&dist(pos,p)<145)pos=move(p,az(p,pos),145)
+ const step=dt*shipSpeed(s,chasing?23:16)
+ let pos=move(s,s.course,step)
+ if(chasing&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
  if(!chasing&&dist(pos,p)<115&&dist(s.excursion,p)>115){
- s.course=wrap(az(p,s)+90);pos=move(s,s.course,16*dt)
+ s.course=wrap(az(p,s)+90);pos=move(s,s.course,step)
  }
  if(!land(pos.x,pos.z))Object.assign(s,pos)
  else{
- const detour=move(s,s.course+90,dt*10)
+ const detour=move(s,s.course+90,dt*shipSpeed(s,10))
  if(!land(detour.x,detour.z))Object.assign(s,detour)
- else if(!chasing){Object.assign(s,s.excursion);delete s.excursion}
+ else if(!chasing)s.course=wrap(s.course+90)
  }
  return true
 }

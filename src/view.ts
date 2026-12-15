@@ -2,7 +2,7 @@ import {shipEffects,descent} from './foundering'
 import {deckModel} from './deck'
 import {land} from './world'
 import {vessel} from './vessel'
-import {sinkTime} from './encounter'
+import {sinkTime,shipSpeed} from './encounter'
 import {portsView} from './harbour'
 import {heave} from './conditions'
 import * as T from 'three'
@@ -517,15 +517,16 @@ export function createView(canvas,height){
  g.updateMatrixWorld(true)
  actor.fx.update(g,s,p,t,storm,span,sink,hit,day)
  }
+ const strength=shipSpeed(s,5)/5
  const wash=g.userData.wake
  wash.visible=!s.docked&&p.mode!=='training'&&!sinking
  if(wash.visible)wash.children.forEach((v,j)=>{
  const u=((j>>1)/16+t*.088)%1
- const swift=s.flee>p.time||s.excursion
- const trail=61+u*(swift?145:90)
+ const swift=strength===1&&(s.flee>p.time||s.excursion)
+ const trail=61+u*(swift?145:90)*strength
  v.position.set(trail,.38+.29*Math.cos(j+t*2.32)-bob/span-motion.pitch*trail,(j%2?1:-1)*(5+u*22+1.6*Math.sin(j+t))+g.userData.bank*u*u*315)
  v.scale.set(30+u*24,3+u*(swift?6:2),1)
- v.material.opacity=T.MathUtils.smoothstep(u,0,.08)*(1-u)*(swift?.79:.46)*(.37+.63*day)*(.27+.73*Math.abs(Math.sin((s.bearing-s.course)*rad)))
+ v.material.opacity=strength*T.MathUtils.smoothstep(u,0,.08)*(1-u)*(swift?.79:.46)*(.37+.63*day)*(.27+.73*Math.abs(Math.sin((s.bearing-s.course)*rad)))
  })
  g.children.slice(1,45).forEach((b:any,k)=>{
  let r=((k+t*1.6)%20)/20
@@ -542,7 +543,7 @@ export function createView(canvas,height){
  b.position.set(x,.39+Math.sin(k+t*3)*.17-bob/span-motion.pitch*x,side*beam)
  const bow=1-T.MathUtils.smoothstep(x,-66,-44)
  b.scale.set(12+4*Math.abs(facing),1.45+bow*(2.3+storm*1.7),1)
- b.material.opacity=s.docked||p.mode==='training'||sinking?0:fade*(.22+.42*T.MathUtils.smoothstep(facing,-.28,.28))
+ b.material.opacity=s.docked||p.mode==='training'||sinking?0:strength*fade*(.22+.42*T.MathUtils.smoothstep(facing,-.28,.28))
  }
  })
  })

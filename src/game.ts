@@ -14,7 +14,7 @@ import {conditions,starts,heave,initialFront} from './conditions'
 import {rooms,diagram,scopePlot,sideDials} from './instruments'
 import {createView,rad} from './view'
 import {ports,coast,loadWorld,land,height,bottom,draft,underHull,water,dist,wrap,clamp,delta,move,az,zones,outside} from './world'
-import {mix,startSound,mute,audible,cue,boom,depthSound} from './sound'
+import {mix,startSound,mute,audible,cue,boom,depthSound,breach} from './sound'
 import {book} from './manual' 
 const $=(id:string):any=>document.getElementById(id),main=document.querySelector('main'),dlg=document.querySelector('dialog'),article=document.querySelector('article')
 styleControls(dlg)
@@ -335,8 +335,8 @@ function slots(write){
 }
 $('load').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()))}catch{open('Invalid save','Choose an exported game file.')}e.target.value=''}
 function menu(){
- open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
- $('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
+ open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><button class="full" id="lensMode">Scope frame · '+(wide?'Panoramic':'Round')+'</button><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
+ $('lensMode').onclick=changeFrame;$('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
 }
 $('menu').onclick=menu
 $('register').onclick=harbourBook
@@ -429,7 +429,6 @@ function station(name){
 }
 stationButtons.forEach(b=>b.onclick=()=>station(b.dataset.station))
 function switchSilent(){p.quiet=!p.quiet;if(p.quiet)throttle(3);record(p.quiet?'Silent running':'Normal running')}
-function switchParty(){p.party=p.party===-1?p.flood.indexOf(Math.max(...p.flood)):-1;if(p.party!==-1&&p.fire>=0)p.party=p.fire;cue()}
 $('crash').onclick=()=>dive(36)
 function setCamera(rear){
  stern=rear;orbit=rear?0:-.98;orbitRise=rear?.15:.34
@@ -444,8 +443,7 @@ $('aheadView').onclick=()=>{p.bearing=p.heading;p.tilt=-.075;p.fixedLook=false;s
 $('setScope').onclick=()=>editOrder(3)
 $('level').onclick=()=>dive(Math.round(p.depth))
 $('drift').onclick=()=>{if(!p.debris||!p.escort)return;p.debris=false;recall(p);record('Decoy event · contact passed')}
-$('silent').onclick=switchSilent;$('party').onclick=switchParty
-$('pd').onclick=()=>dive(8);$('up').onclick=()=>dive(0);$('blow').onclick=()=>{p.blow=true;dive(0)}
+$('pd').onclick=()=>dive(8);$('up').onclick=()=>dive(0)
 function sailBase(){
  if((p.route.at(-1)||p.way)?.port==='Rendezvous'){halt();return}
  if(p.assignment&&p.assignment.done&&dist(p,p.assignment.point)<500)return castOff()
@@ -461,7 +459,7 @@ function resupply(port){
  harbourRest(p)
  const before=[p.torps,p.rounds,Math.round(p.fuel),Math.round(p.hull)]
  p.torps=boat().stores;p.rounds=24;p.air=p.hull=p.battery=p.fuel=100
- p.racks=[0,0,0,0];p.bank=[Math.ceil(p.torps/2),Math.floor(p.torps/2)];p.flood.fill(0);p.closed.fill(false);p.party=p.fire=-1;p.trim=0;p.ready=p.gunReady=0;p.blow=false;p.quiet=false
+ p.racks=[0,0,0,0];p.bank=[Math.ceil(p.torps/2),Math.floor(p.torps/2)];p.flood.fill(0);p.closed.fill(false);p.party=p.fire=-1;p.trim=0;p.ready=p.gunReady=0;p.quiet=false
  record('Resupplied · '+port);cue(340,750,.7)
  p.receipt='Fuel '+before[2]+'% → 100% · Hull '+before[3]+'% → 100% · Torpedoes '+before[0]+' → '+p.torps+' · Shells '+before[1]+' → 24'
  save()
@@ -480,7 +478,6 @@ function shipBook(){
  inspectFleet($('gallery'),active&&nearest?nearest.type:0,names.map((name,i)=>name+' · '+tons[i].toLocaleString()+' tons'))
  if(active)$('markShip').onclick=()=>{if(nearest){p.mark=nearest.i;record('Marked · '+identity(p.ships[p.mark]));dlg.close()}else $('markShip').textContent='No contact centered'}
 }
-$('ships').onclick=shipBook
 function showPanel(){
  const button=(id,label)=>'<button id="'+id+'">'+label+'</button>',canvas='<canvas id="visual" width="900" height="210"></canvas>'
  let html=stationName==='crewroom'?crewMarkup():''
@@ -512,17 +509,14 @@ function panelUI(){
 const binoculars=()=>stationName==='bridge'&&zoom>1
 let wide=true
 try{wide=localStorage.getItem('aw-panorama')!=='off'}catch{}
-function lensMode(){
+main.classList.toggle('wide',wide)
+function changeFrame(){
+ wide=!wide
  main.classList.toggle('wide',wide)
- $('lensMode').textContent=wide?'◯ Round':'▭ Wide'
- $('lensMode').setAttribute('aria-pressed',String(wide))
-}
-lensMode()
-$('lensMode').onclick=()=>{
- wide=!wide;lensMode()
+ $('lensMode').textContent='Scope frame · '+(wide?'Panoramic':'Round')
  try{localStorage.setItem('aw-panorama',wide?'on':'off')}catch{}
 }
-const powers=Array.from($('zoom').querySelectorAll('button:not(#binocs):not(#lensMode)')) as HTMLButtonElement[]
+const powers=Array.from($('zoom').querySelectorAll('button:not(#binocs)')) as HTMLButtonElement[]
 function magnify(z){
  const bridge=stationName==='bridge',was=binoculars()
  zoom=z
@@ -541,14 +535,13 @@ $('binocs').onclick=()=>{if(stationName==='bridge'){magnify(binoculars()?1:2);cu
 function dive(v){
  if(p.ground)return toast('Aground · refloat first')
 
- if(v>0)p.blow=false
  let max=depthLimit()
  if(v>max)toast('Depth limited by seabed · '+max+' m')
- const leaving=surfaced()
+ const leaving=surfaced(),previous=Math.sign(p.dive-p.depth)
  p.dive=clamp(v,0,max)
- if(leaving&&p.dive>0)signal('dive')
+ if(leaving&&p.dive>0&&previous<=0)signal('dive')
  syncWatch()
- if(p.dive!==p.depth){depthSound(p.dive>p.depth);reply(p.dive>p.depth?'Diving.':'Coming up.')}
+ if(p.dive!==p.depth&&previous!==Math.sign(p.dive-p.depth)){depthSound(p.dive>p.depth);reply(p.dive>p.depth?'Diving.':'Coming up.')}
 }
 function throttle(v){
  if(p.ground)return toast('Aground · refloat first')
@@ -634,7 +627,7 @@ function tick(dt){
  p.propPhase=((p.propPhase||0)+dt*p.speed*.78)%(Math.PI*200)
  if(stationName==='bridge'&&!p.fixedLook)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
 
- if(p.depth===p.dive&&lastDepth!==p.depth){p.blow=false;cue(610,850,.4);reply(p.depth?'Level, sir.':'Surfaced.')}
+ if(p.depth===p.dive&&lastDepth!==p.depth){if(p.depth===0)breach();else cue(610,850,.4);reply(p.depth?'Level, sir.':'Surfaced.')}
   let {burn,charge}=power()
  p.fuel=clamp(p.fuel-dt*burn/3600,0,100);p.battery=clamp(p.battery+dt*charge/3600,0,100)
  if(!p.battery&&p.dive){dive(0);record('Battery depleted · ascending');setRate(1)}
@@ -683,7 +676,8 @@ function lookout(){
  if(!sight||sight.owner!==p||sight.i!==s.i)sight={owner:p,i:s.i,x:s.x,z:s.z,time:p.time,speed:null}
  const elapsed=p.time-sight.time
  if(elapsed>=2){
- sight.speed=Math.round(dist(sight,s)/elapsed/.51444)
+ const knots=dist(sight,s)/elapsed/.51444
+ sight.speed=knots<5?Math.round(knots*10)/10:Math.round(knots)
  Object.assign(sight,{x:s.x,z:s.z,time:p.time})
  }
  const interval=s.known?50:200
@@ -704,7 +698,7 @@ function contacts(dt){
 const kinds=shipTypes,tons=tonnages
 function systems(q){
  const bank=[Math.ceil(q.torps/2),Math.floor(q.torps/2)]
- return {route:[],mode:'patrol',episode:0,bank,racks:[0,1,2,3].map(i=>bank[i>>1]>i%2?0:-1),gunReady:0,mark:-1,foam:true,double:false,air:100,party:-1,fire:-1,flood:[0,0,0,0,0],trim:0,closed:[false,false,false,false],quiet:false,blow:false,drill:false,reports:[],start:20400,front:0,refit:'',wrecks:[],tonnage:0,careerTons:0,medals:0,rank:'Lieutenant',difficulty:1,unreliable:false,trail:[],lastPoint:-1,until:0,lastRisk:0,escort:0,debris:true,dayOffset:0,orders:0,receipt:''}
+ return {route:[],mode:'patrol',episode:0,bank,racks:[0,1,2,3].map(i=>bank[i>>1]>i%2?0:-1),gunReady:0,mark:-1,foam:true,double:false,air:100,party:-1,fire:-1,flood:[0,0,0,0,0],trim:0,closed:[false,false,false,false],quiet:false,drill:false,reports:[],start:20400,front:0,refit:'',wrecks:[],tonnage:0,careerTons:0,medals:0,rank:'Lieutenant',difficulty:1,unreliable:false,trail:[],lastPoint:-1,until:0,lastRisk:0,escort:0,debris:true,dayOffset:0,orders:0,receipt:''}
 }
 function testDepth(){return p.hull<65||p.flood[2]>10?50:100}
 function casualty(i){
@@ -1117,7 +1111,6 @@ function ui(){
  $('watch').textContent=weather.period+' · '+weather.name
  $('pd').classList.toggle('on',p.dive===8);$('up').classList.toggle('on',p.dive===0)
 
- $('party').classList.toggle('on',p.party!==-1);$('silent').classList.toggle('on',p.quiet)
  if(stationName==='scope')sideDials(p,speedLimit())
  if(panel)panelUI()
  $('date').textContent=dateTime().toUTCString().slice(5,16).toUpperCase()
