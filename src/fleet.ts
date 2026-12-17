@@ -13,8 +13,8 @@ export function shipModel(kind:number){
  const pieces:T.BufferGeometry[]=[]
  const escort=kind===3,liner=kind===2,tanker=kind===1
  const iron=0x32383a, charcoal=0x151f25, glass=0x193039, canvas=0xd4c3a3, wood=0x826b50
- const base=[0x49535a,0x353c3e,0x26323c,0x81949a][kind]
- const house=[0xbab9ad,0xd1cbbb,0xe6dcc0,0x9ca9aa][kind]
+ const base=[0x273940,0x353c3e,0x26323c,0x81949a][kind]
+ const house=[0xd3cbb6,0xd1cbbb,0xe6dcc0,0x9ca9aa][kind]
  const deck=escort?0x535f60:tanker?0x754937:wood
  const rail=liner?canvas:0x5c6360
  function add(geo:T.BufferGeometry,x,y,z,tint){
@@ -32,11 +32,12 @@ export function shipModel(kind:number){
  geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,v.normalize()))
  add(geo,(x+X)/2,(y+Y)/2,(z+Z)/2,c)
  }
+ const cargo=kind===0
  const extent=tanker?10.6:liner?10.2:escort?9.35:9.55
  const width=x=>extent*Math.pow(Math.max(.00002,1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85)),x<0?1.06:.58)
- const height=x=>(tanker?7:9)+(x<-44?Math.pow((-x-44)/31,2)*(escort?5:3.2):x>50?1.4*((x-50)/25)**2:0)
+ const height=x=>(tanker?7:9)+(cargo?(x<=-57?1.55:x>=55?1.12:0):0)+(x<-44?Math.pow((-x-44)/31,2)*(escort?5:3.2):x>50?1.4*((x-50)/25)**2:0)
  // Loft the flared stem, bilge and cruiser stern from successive moulded sections.
- const bands=[[-7,.16,.84],[-4,.68,.89],[-1,.92,.95],[1.35,.96,.966],[2,.98,.977],[6,1,.995],[9,1,1]]
+ const bands=[[-7,.49,.82],[-4,.86,.89],[-1,.938,.94],[.27,.96,.951],[1.05,.975,.963],[6,1,.995],[9,1,1]]
  const at=(x,k,side)=>{
  const [y,beam,rake]=bands[k]
  return [x*rake,k===6?height(x):y,side*width(x)*beam]
@@ -50,16 +51,25 @@ export function shipModel(kind:number){
  const X=x+2.5
  for(const sign of sides){
  for(let k=0;k<6;k++){
- const color=k<3?0x823e31:k===3?charcoal:base
+ const color=k<3?0x6a3228:k===3?charcoal:base
  const a=at(x,k,sign),b=at(X,k,sign),c=at(X,k+1,sign),d=at(x,k+1,sign)
  if(sign>0)panel(a,b,c,d,color);else panel(b,a,d,c,color)
  }
  const y=height(x),Y=height(X),z=width(x)*sign,Z=width(X)*sign
+ // Steel bulwarks wrap the raised ends.
+ if(x<-57||x>=55){
+ panel([x,y,z],[X,Y,Z],[X,Y+.99,Z],[x,y+.99,z],base)
+ wire(x,y+1,z,X,Y+1,Z,.14,iron)
+ for(let j=0;j<2;j++)box(x+j*1.1,y+.46,z,.46,.19,.15,charcoal)
+ }
+ wire(x,y-.22,z,X,Y-.22,Z,.17,escort?iron:0xc2a676)
  wire(x,y,z,x,y+1.18,z,.115,rail)
  for(const h of [.12,.66,1.18])wire(x,y+h,z,X,Y+h,Z,h===.12?.24:.088,rail)
  if(x>-65&&x<65&&(!tanker||Math.abs(x)>36)){
  const geo=new T.CylinderGeometry(.31,.31,.29,9).rotateX(pi/2)
- add(geo,x,Math.min(6.6,y-1),z,glass)
+ const pz=z*.997
+ add(geo,x,Math.min(6.6,y-1),pz,0x0d1820)
+ wire(x-.36,6.99,pz,x+.36,6.99,pz,.106,iron)
  }
  }
  panel(at(x,6,1),at(X,6,1),at(X,6,-1),at(x,6,-1),deck)
@@ -67,11 +77,16 @@ export function shipModel(kind:number){
  }
  function gallery(x,y,w,d,h=3.45){
  box(x,y+h*.5,0,w,h,d,house)
+ box(x,y+h-.29,0,w+.18,.42,d+.17,rail)
  box(x,y+h,0,w+1,.32,d+1,iron)
  box(x,y+h+.18,0,w+.92,.13,d+.92,deck)
  for(const sign of sides){
  for(let a=-w/2+1.2;a<w/2-.6;a+=2.1){
- box(x+a,y+h*.59,sign*(d/2+.035),1.27,h*.35,.12,glass)
+ const z=sign*(d/2+.035)
+ box(x+a,y+h*.59,z,1.49,h*.41,.12,iron)
+ box(x+a,y+h*.59,z+sign*.063,1.21,h*.32,.066,glass)
+ box(x+a,y+h*.684,z+sign*.1,1.2,.19,.035,0x54737c)
+ if(a<-w/2+1.5||a>w/2-3)box(x+a-.88,y+h*.5,z+sign*.32,.13,h,.15,house)
  box(x+a,y+h*.82,sign*(d/2+.12),1.58,.12,.27,rail)
  }
  for(let a=-d/2+1;a<d/2-.5;a+=1.84)box(x+sign*w/2,y+h*.59,a,.18,h*.37,1.27,glass)
@@ -86,6 +101,12 @@ export function shipModel(kind:number){
  round(x,top-1,0,r*.98,2.4,charcoal)
  round(x,top+.24,0,r*1.03,.22,iron)
  round(x,top+.4,0,r*.82,.13,0x101514)
+ if(!escort){
+ round(x,top-4.9,0,r*.991,2.4,cargo?0xac4928:0x67332b)
+ for(const h of [3.8,6])round(x,top-h,0,r,.28,canvas)
+ }
+ for(const z of [-.36,.36])wire(x+r,foot, z,x+r,top,z,.1,iron)
+ for(let y=foot;y<top;y+=.58)wire(x+r,y,-.4,x+r,y,.4,.077,iron)
  for(let i=0;i<3;i++)round(x,top-3-i*2.7,0,r*.99,.28,iron)
  for(const side of sides){
  wire(x,top-2,side*r,x+5,foot,side*5,.11)
@@ -117,7 +138,20 @@ export function shipModel(kind:number){
  }
  }
  if(liner){
- for(let k=0;k<4;k++)gallery(k*1.6,9+k*3.5,102-k*10,16-k)
+ // Recessed promenade with an open colonnade below the boat deck.
+ for(let k=0;k<4;k++)gallery(k*1.6,9+k*3.5,102-k*10,k===2?10:16-k)
+ for(const side of sides){
+ box(3,19.5,side*6.6,82,.31,3.8,house)
+ box(3,16,side*7.4,83,.51,2.1,house)
+ for(let x=-37;x<=43;x+=3.2)box(x,17.75,side*8.15,.24,3.5,.23,house)
+ for(let x=-46;x<46;x+=3)box(x,9.33,side*8.6,2.7,.32,.11,wood)
+ for(const x of [-23,-4,4,23]){
+ round(x,24.6,side*4,.76,3.5,canvas)
+ round(x,26.4,side*4,1.14,.36,iron)
+ }
+ }
+ box(2,23.51,0,10,1.62,6,house)
+ for(let j=-4;j<=8;j++)box(j,24.42,0,.76,.19,4.59,glass)
  gallery(-29,23,13,14)
  for(const x of [-14,14])stack(x,38,3.65,0xac652b)
  for(const x of [-32,-20,-8,6,18,30])boats(x,22,8)
@@ -130,6 +164,24 @@ export function shipModel(kind:number){
  for(let x=-50;x<34;x+=7){
  for(const z of [-5,5]){round(x,7.44,z,1.48,.9,iron);round(x,8.05,z,1.27,.35,deck)}
  box(x,8.54,0,.42,3.1,3.15,iron)
+ }
+ // Exposed pipes, flange collars, manifold wheels and loading posts.
+ for(const side of sides){
+ for(let x=-50;x<34;x+=5){
+ box(x,10.76,side*1.4,.09,1.36,.1,iron)
+ for(const z of [2,3])add(new T.CylinderGeometry(.51,.51,.22,10).rotateZ(pi/2),x,8,side*z,iron)
+ }
+ for(const x of [6,9,12]){
+ box(x,7.53,side*6,1.76,1,6,iron)
+ add(new T.CylinderGeometry(.47,.47,6.6,12).rotateX(pi/2),x,8.35,side*6.35,rail)
+ round(x,9.01,side*6,.19,1.35,iron)
+ add(new T.TorusGeometry(.61,.095,5,14).rotateX(pi/2),x,9.73,side*6,0xb64a29)
+ }
+ round(2,14.61,side*4.3,.39,15.2,canvas)
+ wire(2,11,side*4.3,17,17.6,side*6,.42,canvas)
+ wire(2,22,side*4.3,17,17.6,side*6)
+ wire(17,17.6,side*6,17,8,side*6)
+ wire(2,22,side*4.3,-14,29,0)
  }
  for(const z of [-3,-2,2,3])add(new T.CylinderGeometry(.37,.37,89,8).rotateZ(pi/2),-9,8,z,rail)
  box(-9,10.1,0,92,.46,3,rail)
@@ -148,25 +200,96 @@ export function shipModel(kind:number){
  wire(-9,39,0,42,12,z,.13)
  }
  for(const x of [-52,58]){round(x,10.54,0,3.1,2.65,rail);round(x,11.94,0,3.34,.23,iron)}
+ // Rangefinder, lattice platform and shielded bow and stern mounts.
+ round(-21,25.9,0,1.6,2.1,iron)
+ box(-21,27,0,2.64,1.22,7,house)
+ for(const side of sides){
+ box(-21,27,side*3.6,1.8,1.48,.69,iron)
+ wire(-9,33,0,-12,24,side*4,.33,house)
+ for(let j=0;j<4;j++)wire(-9,31+j*1.5,side*2,-9,32.5+j*1.5,side*4,.09,iron)
+ }
+ for(const x of [-52,58]){
+ const sign=Math.sign(x)
+ add(new T.CylinderGeometry(2.07,2.94,3.07,8),x,13.54,0,house)
+ for(const z of [-.7,.7]){
+ wire(x,13.81,z,x+sign*9,15.12,z,.36,iron)
+ wire(x,13.81,z,x+sign*4,14.39,z,.67,rail)
+ }
+ }
  box(-25,24.7,0,2,2,4,iron)
  for(let x=28;x<52;x+=9){box(x,10.5,0,7,3,10,rail);box(x,12.1,0,7,.28,10,iron)}
  }else{
- gallery(2,9,30,15);gallery(2,12.5,23,14);gallery(-3,16,14,13);gallery(-5,19.5,12,16)
- stack(10,31,2.76,0x53585c);boats(9,17,7.67)
+ gallery(2,9,30,15);gallery(2,12.5,23,14);gallery(-3,16,14,13);gallery(-5,19.5,11,12)
+ stack(10,31,2.76,0xb18751);boats(9,17,7.67)
+ // Projecting bridge wings, engine casing and paired cowl ventilators.
+ box(-6,19.56,0,10,.45,20,iron)
+ box(12,15.82,0,10,2.7,9,house)
+ for(const side of sides){
+ const z=side*9.8
+ box(-6,20.36,z,10,1.29,.21,house)
+ box(-6,21.04,z,10,.12,.32,wood)
+ box(-10.9,20.36,side*8,.23,1.29,4,house)
+ for(const a of [-10,-7,-4,-1.5])wire(a,16,side*6.33,a,19.48,z,.24,iron)
+ round(-9,21.27,side*9,.29,.69,side<0?0xab3421:0x247153)
+ for(const a of [5.8,14.4]){
+ round(a,19,side*3.4,.74,4.2,0xbcaa86)
+ add(new T.SphereGeometry(.83,10,6),a,21,side*3.4,0xbcaa86)
+ add(new T.CylinderGeometry(.76,1.09,1.4,14).rotateZ(-pi/2),a-.66,21,side*3.4,0xbcaa86)
+ add(new T.CylinderGeometry(.91,.91,.06,14).rotateZ(pi/2),a-1.38,21,side*3.4,0x502e24)
+ }
+ for(let a=8;a<14;a+=.56)box(a,17.26,side*1.65,.42,.26,2.3,iron)
+ }
  for(const x of [-48,-28,26,47]){
- box(x,9.78,0,13,1.56,11,iron);box(x,10.59,0,12.7,.23,10.8,0x77705a)
- for(let a=-5;a<=5;a+=2.5)box(x+a,10.75,0,.21,.17,10.8,iron)
+ box(x,9.78,0,13,1.56,11,iron);box(x,10.59,0,12.7,.23,10.8,0x655f46)
+ for(let a=-5;a<=5;a+=2.5){
+ box(x+a,10.75,0,.21,.17,10.8,0x312f25)
+ for(const side of sides)box(x+a,10.18,side*5.55,.29,.85,.28,0xb29b72)
+ }
  }
  for(const x of [-39,36]){
  mast(x,39)
+ box(x,10.35,0,4.9,2.7,13,house)
+ box(x,11.72,0,5.3,.24,13.4,iron)
+ for(const side of sides){
+ for(let j=0;j<8;j++)box(x-1.79+.51*j,10.43,side*6.51,.25,1.42,.09,charcoal)
+ round(x,13.9,side*5.73,.45,4.4,canvas)
+ round(x,16.12,side*5.73,.7,.33,iron)
+ for(let k=0;k<8;k++)wire(x,19+k*1.8,0,x,20+k*1.8,side*(3.7-k*.39),.055,iron)
+ wire(x,19,side*4,x,34,0,.095,iron)
+ }
+ for(let k=0;k<27;k++)wire(x-.54,12+k*.65,-.42,x-.54,12+k*.65,.42,.08,iron)
  for(const z of [-2,2])for(const end of [-1,1]){
  const X=x+end*17
- wire(x,12,z,X,24,z*2,.55,0xad976e)
+ const drum=x+end*1.58
+ box(drum,12.23,z,.99,.96,2.1,iron)
+ add(new T.CylinderGeometry(.51,.51,1.6,10).rotateX(pi/2),drum,12.87,z,wood)
+ for(const off of [-.82,.82])add(new T.CylinderGeometry(.68,.68,.15,12).rotateX(pi/2),drum,12.87,z+off,iron)
+ wire(x,13,z,X,24,z*2,.47,0xb38b4e)
+ wire(drum,13,z,X,24.55,z*2,.099,iron)
+ wire(x,30,0,X,24.55,z*2,.072,iron)
+ wire(X,24,z*2,X-end*5,9,Math.sign(z)*7,.081)
+ round(X,23.86,z*2,.41,1.18,iron)
+ round(X,11.66,z*2,.22,.85,0xb4863f)
  wire(x,34,z*.2,X,24,z*2,.14)
  wire(X,24,z*2,X,11,z*2,.09)
  }
  }
  mast(-4,33,23);wire(-39,39,0,36,39,0)
+ }
+ // Recessed hawse pipes and stockless anchors follow the flare.
+ for(const side of sides){
+ const x=-64,y=height(x)-3.36,z=side*width(x)
+ const dir=new T.Vector3(-.32,0,side).normalize()
+ const align=new T.Quaternion().setFromUnitVectors(up,dir)
+ for(const [r,offset,c] of [[1.02,0,iron],[.79,.16,charcoal]]){
+ add(new T.CylinderGeometry(r,r,.31,18).applyQuaternion(align),x,y,z+side*offset,c)
+ }
+ wire(x,y,z+side*.4,x+.92,y-2.37,z+side*.58,.41,iron)
+ for(const end of [-1,1]){
+ const X=x+.92+end*1.04,Z=z+side*(.58+.32*end)
+ wire(x+.92,y-2.37,z+side*.58,X,y-1.89,Z,.4,iron)
+ wire(X,y-1.89,Z,X-.18,y-1.19,Z,.47,iron)
+ }
  }
  // Ladders, davits, signal pennants and the aft steering gear.
  const stairs=(x,y,z,levels)=>{
@@ -233,15 +356,25 @@ export function shipModel(kind:number){
  }
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide})
  material.onBeforeCompile=shader=>{
- shader.vertexShader='varying vec3 steel;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsteel=position;')
- shader.fragmentShader='varying vec3 steel;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.vertexShader='varying vec3 steel;varying float deckFace;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsteel=position;deckFace=abs(normal.y);')
+ shader.fragmentShader='varying vec3 steel;varying float deckFace;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float detail=1.-smoothstep(.2,1.6,fwidth(steel.x));
+ float plank=fract(steel.z*3.2);
+ float deckMask=step(7.,steel.y)*step(.81,deckFace)*step(.02,diffuseColor.r-diffuseColor.b);
+ diffuseColor.rgb*=1.-deckMask*detail*(.28*(1.-smoothstep(.0,.11,plank))+.09*sin(floor(steel.z*3.2)*47.));
  float runoff=sin(steel.x*3.46)+.41*sin(steel.x*15.3)+.33*sin(steel.x*.82);
  float scale=fract(sin(dot(floor(steel.xy*12.),vec2(31.3,9.97)))*4331.);
  float plate=fract(steel.x/5.+floor(steel.y/1.6)*.5);
  float seam=1.-smoothstep(.0,.065,min(plate,fract(steel.y/1.6)));
  float lower=1.-smoothstep(6.7,8.8,steel.y);
  diffuseColor.rgb*=1.+detail*(scale-.5)*.11-lower*(.19*seam*detail+.28*(1.-smoothstep(0.,3.,steel.y)));
+ float gutter=abs(fract(steel.x/2.5+.5)-.5);
+ float rust=exp(-gutter*16.)*smoothstep(1.,6.6,steel.y)*(1.-smoothstep(6.5,6.8,steel.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.06,.021),rust*detail*(.41+.18*sin(steel.x*68.)));
+ float ledge=mod(steel.y-9.,3.5);
+ diffuseColor.rgb*=1.-.39*smoothstep(2.45,3.43,ledge)*step(9.,steel.y)*step(.18,diffuseColor.r);
+ float mineral=exp(-abs(steel.y-1.11)*4.)*(.54+.4*sin(11.*steel.x));
+ diffuseColor.rgb+=vec3(.04,.039,.028)*mineral*detail;
  float soot=.5+.5*sin(steel.x*.62+sin(steel.x*.25)*.46+steel.y*.085);
  diffuseColor.rgb*=1.-lower*(.1*soot+.08*smoothstep(.81,1.,soot));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.084,.033),lower*detail*.52*smoothstep(.72,1.5,runoff)*smoothstep(1.,8.,steel.y));
@@ -259,17 +392,24 @@ export function swell(x,z,t,storm){
 export function floatShip(s,t,storm,span,sample=swell){
  const a=s.course*pi/180,dx=Math.sin(a),dz=Math.cos(a)
  const read=(along,side)=>sample(s.x+along*dx+side*dz,s.z+along*dz-side*dx,t,storm)
- const l=span*51,w=span*7
- // Average the pressure along both sides of the hull. A single crest
- // amidships should not twist the entire boat about its centre.
- let height=0,moment=0,heel=0
+ // Fit a plane to the water under nine tapered hull sections. Include
+ // centreline samples so a narrow ridge between the rails contributes.
+ const sub=s.type===undefined
+ const l=sub?31:span*64,w=sub?3.15:span*[9.55,10.6,10.2,9.35][s.type]*.94
+ let weight=0,height=0,moment=0,heel=0,longArm=0,crossArm=0
  for(let j=-4;j<=4;j++){
- const star=read(j*l/4,w),port=read(j*l/4,-w)
- const level=(star+port)*.5
- height+=level;moment+=level*j;heel+=star-port
+ const u=j/4,along=u*l
+ const beam=w*(1-(sub?.56:.66)*Math.abs(u)**3)
+ const star=read(along,beam),port=read(along,-beam)
+ const level=(star+port+4*read(along,0))/6
+ weight+=beam
+ height+=level*beam
+ moment+=level*beam*along
+ longArm+=beam*along*along
+ heel+=(star-port)*beam*beam
+ crossArm+=2*beam**3
  }
- // Least-squares slope through the nine sections (sum of j² = 60).
- return {rise:height/9,pitch:Math.atan2(-moment,15*l),roll:Math.atan2(heel,18*w)}
+ return {rise:height/weight,pitch:Math.atan2(-moment,longArm),roll:Math.atan2(heel,crossArm)}
 }
 
 type Motion={rise:number,pitch:number,roll:number}
@@ -311,7 +451,7 @@ export function inspectFleet(host:HTMLElement,initial:number,titles:string[]){
  const ratio=Math.min(2,devicePixelRatio)
  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))studio.setSize(w*ratio,h*ratio,false)
  camera.aspect=w/h
- const r=Math.max(152,365/camera.aspect)/zoom
+ const r=Math.max(172,408/camera.aspect)/zoom
  camera.position.set(Math.sin(angle)*r*Math.cos(rise),14+r*Math.sin(rise),Math.cos(angle)*r*Math.cos(rise))
  camera.lookAt(0,14,0);camera.updateProjectionMatrix()
  studio.render(scene,camera)

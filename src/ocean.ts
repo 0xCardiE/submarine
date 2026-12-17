@@ -92,6 +92,9 @@ export function makeOcean(uniforms,fragmentShader){
  field.bands.forEach((b,i)=>uniforms['band'+i]={value:b.texture})
  uniforms.origins={value:origin}
  uniforms.scales={value:field.scales}
+ uniforms.hulls={value:Array.from({length:6},()=>new T.Vector4())}
+ uniforms.drives={value:Array.from({length:6},()=>new T.Vector2())}
+ uniforms.hullCount={value:0}
  const geometry=new T.PlaneGeometry(2,1,224,184)
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,fragmentShader,side:T.DoubleSide,
  vertexShader:oceanglsl+`
@@ -110,6 +113,16 @@ export function makeOcean(uniforms,fragmentShader){
  float fade=1.-smoothstep(500.,2500.,r);
  float y=(heights.x+heights.y*(1.-smoothstep(120.,480.,r))+detail*heights.z)*fade;
  q+=((large.yz*255.-128.)*.007+(mid.yz*255.-128.)*.002)*fade;
+ // A moving hull lifts water near the shoulders and leaves a trough aft.
+ for(int i=0;i<6;i++){
+ if(i>=hullCount)break;
+ vec2 st=hullSpace(i,q);
+ float off=abs(st.y);
+ float arc=abs(off-1.6-.28*st.x);
+ float lift=(1.-smoothstep(0.,6.,arc))*smoothstep(-2.,10.,st.x)*(1.-smoothstep(18.,96.,st.x));
+ float trough=(1.-smoothstep(2.,16.,off))*(1.-smoothstep(0.,37.,abs(st.x-145.)));
+ y+=drives[i].y*drives[i].x*(lift*.83-.28*trough)*(1.-smoothstep(260.,790.,r));
+ }
  localSea=q;crestHeight=y;
  gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition.x+q.x,y,cameraPosition.z-q.y,1.);
  }`}))
@@ -123,4 +136,13 @@ export const oceanglsl=`
  uniform sampler2D band0,band1,band2,band3;
  uniform vec2 origins[4];
  uniform vec4 scales;
+ uniform vec4 hulls[6];
+ uniform vec2 drives[6];
+ uniform int hullCount;
+ // Longitudinal distance aft of the stem and lateral distance in model metres.
+ vec2 hullSpace(int i,vec2 point){
+ vec4 h=hulls[i];
+ vec2 d=(point-h.xy)/drives[i].x;
+ return vec2(72.-dot(d,h.zw),dot(d,vec2(h.w,-h.z)));
+ }
 `

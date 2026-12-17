@@ -9,7 +9,30 @@ import {heave} from './conditions'
 import * as T from 'three'
 import {shipModel,sizeOf,funnel,floatShip,settleHull} from './fleet'
 export const rad=Math.PI/180
-const surfaceEffects=` if(boat.w>0.){
+const surfaceEffects=`
+ for(int i=0;i<6;i++){
+ if(i>=hullCount)break;
+ vec2 st=hullSpace(i,direction*z);
+ float speed=drives[i].y;
+ float aft=st.x,beam=abs(st.y);
+ if(aft< -5.||aft>410.||beam>99.)continue;
+ float run=max(0.,aft-144.);
+ float fan=abs(beam-(1.6+.28*aft));
+ float bow=(1.-smoothstep(.2,3.8+.027*abs(aft),fan))*smoothstep(-3.,9.,aft)*(1.-smoothstep(24.,156.,aft));
+ float wake=1.-smoothstep(.25,4.2+.034*run,abs(beam-4.-.24*run));
+ float churn=(1.-smoothstep(1.,8.+.085*run,beam))*(.74+.26*cos(.35*beam));
+ float wash=smoothstep(131.,154.,aft)*(churn+.78*wake)*(1.-smoothstep(0.,95.+165.*speed,run));
+ float margin=9.4*pow(max(0.,1.-pow(abs(aft-72.)/74.,3.)),.93);
+ float shoulder=(1.-smoothstep(.1,2.7,abs(beam-margin)))*(1.-smoothstep(55.,75.,abs(aft-72.)));
+ float froth=clamp(speed*(bow*1.52+wash+shoulder),0.,1.);
+ if(froth>.001){
+ vec2 drift=st-vec2(t*(1.+speed*6.),0.);
+ float holes=n(drift*.34)+.42*n(drift*1.7)+.12*sin(.4*aft-.89*beam-t);
+ float plume=mix(.37,smoothstep(.22,.96,holes),1.-smoothstep(400.,1700.,z));
+ c=mix(c,vec3(.78,.93,.95)*(.24+.76*day),froth*(.23+.72*plume));
+ }
+ }
+ if(boat.w>0.){
  vec2 vpos=direction*z+boat.xy;
  vec2 forward=vec2(sin(boat.z),cos(boat.z));
  float station=dot(vpos,forward),off=abs(dot(vpos,vec2(forward.y,-forward.x)));
@@ -99,7 +122,14 @@ void main(){
  vec3 c=mix(vec3(1.,.65,.39),vec3(.10,.196,.31),smoothstep(.015,.245,h));
  c=mix(c,vec3(.43,.58,.65),.52*smoothstep(.15,1.3,sx));
  vec2 p=vec2(sin(a)*5.+cos(a)*3.,h*18.);
- float clouds=f(p+vec2(t*.012,0.))+.14*f(p*3.)+.055*f(p*8.);
+ // Two wind layers in a continuous sky projection, including the north seam.
+ vec2 dome=vec2(sin(a),cos(a))/(max(h,0.)+.19);
+ vec2 drift=dome*1.19+vec2(.009,-.004)*t;
+ float low=f(drift);
+ float cirrus=f(dome*vec2(1.7,4.2)+vec2(.003,.002)*t);
+ float clouds=.91*low+.24*cirrus+.07*f(drift*6.);
+ float bank=smoothstep(.48,.73,clouds);
+ float silver=bank*(1.-smoothstep(.59,.7,clouds))*exp(-d*3.);
  c=mix(c,mix(vec3(.99,.61,.39),vec3(.135,.205,.28),smoothstep(.04,.205,h)),smoothstep(.46,.69,clouds)*.83);
  c+=vec3(.32,.145,.05)*smoothstep(.53,.67,clouds)*(1.-smoothstep(.59,.71,clouds));
  c+=amber*.48*exp(-d*8.)+cream*.76*exp(-d*36.);
@@ -113,9 +143,14 @@ void main(){
  float star=step(.994,n(floor(stars)+.5))*(1.-smoothstep(.01,.17,length(fract(stars)-.5)));
  float moon=length(vec2(sx,h-.155));
  night+=vec3(.65,.83,1.)*(star+.81*(1.-smoothstep(.014,.015,moon))+.28*exp(-moon*22.));
+ night=mix(night,vec3(.063,.099,.149)+.095*exp(-moon*4.),bank*.74);
  c=mix(night,c,day);
+ c+=vec3(.98,.77,.53)*silver*day;
+ c*=1.-.17*smoothstep(.64,.9,clouds)*day;
  vec3 squall=mix(vec3(.52,.62,.65),vec3(.12,.19,.24),smoothstep(.02,.31,h))+(clouds-.52)*.38;
  c=mix(c,squall*(.21+.79*day),smoothstep(.05,.88,storm));
+ float curtain=smoothstep(.45,.74,low+.09*n(drift*vec2(14.,1.4)));
+ c=mix(c,vec3(.37,.45,.51)*(.21+.79*day),storm*curtain*(1.-smoothstep(.0,.21,h))*.62);
  if(h<0.&&spectral<.5&&sub<.5){
  float z=eye/max(-h,.0003);
  // Superimposed deep-water swells of different wavelengths.
@@ -279,6 +314,23 @@ const waves=shared+oceanglsl+`
  c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.));
  gl_FragColor=vec4(c+vec3(.44,.55,.69)*swell,1.);
  }`
+// Shared, feathered patches of spray. Break up the edge into small droplets.
+let sprayMap:T.CanvasTexture
+function seaSpray(){
+ if(sprayMap)return sprayMap
+ const c=document.createElement('canvas');c.width=256;c.height=96
+ const pen=c.getContext('2d')
+ let seed=441
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ pen.fillStyle='#fff'
+ for(let i=0;i<3200;i++){
+ const x=rand()*2-1,y=(rand()+rand()+rand()-1.5)*.64
+ pen.globalAlpha=.68*(1-x*x)*(1-Math.abs(y))
+ pen.beginPath();pen.ellipse(128+x*116,48+y*44,1+rand()*6,.66+rand()*2,0,0,Math.PI*2);pen.fill()
+ }
+ sprayMap=new T.CanvasTexture(c)
+ return sprayMap
+}
 function freighter(i){
  const g=new T.Group()
  g.add(shipModel(i))
@@ -287,13 +339,13 @@ function freighter(i){
  gr.addColorStop(0,'#fff');gr.addColorStop(1,'#fff0');ctx.fillStyle=gr;ctx.fillRect(0,0,64,64)
  const map=new T.CanvasTexture(canvas)
  for(let k=0;k<44;k++){
- const s=new T.Sprite(new T.SpriteMaterial({map,color:k<20?0x242831:0xfff6df,transparent:true,depthWrite:false}))
+ const s=new T.Sprite(new T.SpriteMaterial({map:k<20?map:seaSpray(),color:k<20?0x242831:0xfff6df,transparent:true,depthWrite:false}))
  if(k>=20)s.layers.set(1)
  g.add(s)
  }
  const wake=new T.Group()
  for(let j=0;j<32;j++){
- const puff=new T.Sprite(new T.SpriteMaterial({map,color:0xdbf8f2,transparent:true,depthWrite:false}))
+ const puff=new T.Sprite(new T.SpriteMaterial({map:seaSpray(),color:0xdbf8f2,transparent:true,depthWrite:false}))
  puff.layers.set(1);wake.add(puff)
  }
  g.add(wake);g.userData.wake=wake
@@ -322,7 +374,7 @@ function dress(g,i){
  const lamps=[]
  for(const side of [-1,1])for(let j=-2;j<=2;j++){
  const x=[-5, -15, -29, -21][i]+2*j
- lamps.push(piece(group,x,[21.6,15.6,25,21.6][i],side*[8.18,8.18,7.18,7.68][i],1.22,1.08,.1,lit))
+ lamps.push(piece(group,x,[21.6,15.6,25,21.6][i],side*[6.18,8.18,7.18,7.68][i],1.22,1.08,.1,lit))
  }
  let bits=[]
  for(let j=0;j<12;j++)bits.push(piece(group,0,0,0,1+j%4,.6,1.4,cloth))
@@ -381,7 +433,7 @@ export function createView(canvas,height){
  if(pt.y<0.) discard;
  vec2 uv=pt.xz+pt.y*vec2(.26,.64);
  float f=.4*layer(uv*.017)+.27*layer(uv*.065)+.2*layer(uv*.21)+.13*layer(uv*.64);
- float sun=max(0.,dot(normalize(normalV),normalize(vec3(-.86,.28,-.48))));
+ float sun=max(0.,dot(normalize(normalV),normalize(vec3(sin(solar),max(.15,alt),-cos(solar)))));
  float cliff=smoothstep(.33,.79,1.-normalV.y+f*.42);
  vec3 brush=mix(vec3(.055,.122,.115),vec3(.205,.246,.186),f);
  vec3 rock=mix(brush,vec3(.34,.294,.26),max(cliff,1.-smoothstep(.0,4.,pt.y)));
@@ -389,6 +441,11 @@ export function createView(canvas,height){
  float elevation=clamp(pt.y*.003,0.,1.);
  float trees=smoothstep(.35,.68,layer(uv*.004)+.27*(f-.5))*(1.-cliff);
  lit=mix(lit,vec3(.06,.116,.082)*(.64+.46*f)*(.66+sun*.92),trees*.66);
+ // Limestone shelves and wind-shadowed pockets of scrub.
+ float ledges=layer(vec2(uv.x*.009+uv.y*.014,pt.y*.21+.86*f));
+ float stone=cliff*smoothstep(.33,.75,ledges);
+ lit=mix(lit,vec3(.53,.48,.39)*(.51+sun*.93),stone*.54);
+ lit*=.83+.28*layer(uv*.00054+solar*.7);
  lit+=vec3(.039,.042,.022)*layer(uv*.001)*elevation;
  float haze=1.-exp(-length(pt.xz)*(.00013+.00054*veil));
  float dawn=1.-smoothstep(.14,.46,alt);
@@ -476,7 +533,7 @@ export function createView(canvas,height){
  ride=undefined
  for(const {g} of pool.values()){
  g.userData.ride=undefined;g.userData.bank=0
- delete g.userData.lastFrame;delete g.userData.lastCourse
+ delete g.userData.track;delete g.userData.lastFrame;delete g.userData.lastCourse
  }
  lensWet=0;lastBoat=p;shotAt=-1;burst=10;lastLook=null}
  const elapsed=Math.max(0,t-previous)
@@ -578,10 +635,12 @@ export function createView(canvas,height){
  cam.fov=2*Math.atan(spread*h/w/2)/rad;cam.aspect=w/h;cam.updateProjectionMatrix()
  cam.projectionMatrix.elements[9]=.106-2*bob
  cam.position.set(east,eye,-north);cam.rotation.y=-a
- ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light
- ambient.color.setHex(below?0x8be4f3:0xfff4e3)
+ sun.position.set(Math.sin(u.sun.value),Math.max(.18,sunHeight),-Math.cos(u.sun.value))
+ ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light*(1-.64*storm)
+ ambient.color.setHex(below?0x8be4f3:0xe6efff)
  sun.color.setHex(below?0xb5e7ee:storm>.3?0xddedfb:0xffdcac)
  let waveIndex=0
+ u.hullCount.value=0
  u.rollers.value.forEach(v=>v.set(0,0,0,0))
  for(const {g,core,fx} of pool.values()){g.visible=core.visible=false;if(fx)fx.group.visible=false}
  targets.filter(s=>s.visible&&p.depth<=12&&!below).forEach(s=>{
@@ -606,7 +665,20 @@ export function createView(canvas,height){
  const bank=T.MathUtils.clamp(turn/elapsed,-9,9)*.003
  g.userData.bank=T.MathUtils.lerp(g.userData.bank||0,bank,1-Math.exp(-elapsed*.6))
  g.userData.lastFrame=t;g.userData.lastCourse=s.course
- const bob=motion.rise*(s.docked?.25:1)
+ // Measure travel in simulation time so a limping convoy shares a slow wake.
+ const old=g.userData.track
+ const dt=old?p.time-old.time:0
+ const moving=!s.docked&&!sinking&&p.mode!=='training'
+ const actual=dt>0&&dt<6?Math.hypot(s.x-old.x,s.z-old.z)/dt:dt===0?old?.speed:undefined
+ const speed=moving?Math.min(12,actual??shipSpeed(s,s.pace)):0
+ g.userData.track={x:s.x,z:s.z,time:p.time,speed}
+ const strength=Math.min(1.17,speed/6)
+ if(strength>.01&&u.hullCount.value<6){
+ const n=u.hullCount.value++
+ u.hulls.value[n].set(s.x-p.x-east,s.z-p.z-north,Math.sin(s.course*rad),Math.cos(s.course*rad))
+ u.drives.value[n].set(span,strength)
+ }
+ const bob=motion.rise*(s.docked?.25:1)-.13*strength*strength*span
  g.position.set(s.x-p.x,bob-pose.drop*span,p.z-s.z)
  g.rotation.set(motion.roll+g.userData.bank+pose.roll,-Math.PI/2-s.course*rad,motion.pitch+pose.pitch,'YXZ')
  let hit=p.time-s.flash;update(s,t,day,hit)
@@ -618,33 +690,36 @@ export function createView(canvas,height){
  g.updateMatrixWorld(true)
  actor.fx.update(g,s,p,t,storm,span,sink,hit,day)
  }
- const strength=shipSpeed(s,5)/5
+
  const wash=g.userData.wake
  wash.visible=!s.docked&&p.mode!=='training'&&!sinking
  if(wash.visible)wash.children.forEach((v,j)=>{
  const u=((j>>1)/16+t*.088)%1
- const swift=strength===1&&(s.flee>p.time||s.excursion)
+ const swift=strength>.86&&(s.flee>p.time||s.excursion)
  const trail=61+u*(swift?145:90)*strength
  v.position.set(trail,.38+.29*Math.cos(j+t*2.32)-bob/span-motion.pitch*trail,(j%2?1:-1)*(5+u*22+1.6*Math.sin(j+t))+g.userData.bank*u*u*315)
  v.scale.set(30+u*24,3+u*(swift?6:2),1)
- v.material.opacity=strength*T.MathUtils.smoothstep(u,0,.08)*(1-u)*(swift?.79:.46)*(.37+.63*day)*(.27+.73*Math.abs(Math.sin((s.bearing-s.course)*rad)))
+ v.material.opacity=.55*strength*T.MathUtils.smoothstep(u,0,.08)*(1-u)*(swift?.79:.46)*(.37+.63*day)*(.27+.73*Math.abs(Math.sin((s.bearing-s.course)*rad)))
  })
  g.children.slice(1,45).forEach((b:any,k)=>{
  let r=((k+t*1.6)%20)/20
  if(k<20){b.visible=!s.burning&&sink<.28;const [x0,y0]=funnel[i]
  const x=s.burning?-8:i===2&&k%2?-14:x0
- b.position.set(x+r*(storm*39+36), (s.burning?13:y0)+Math.sqrt(r)*19+2*r*Math.sin(19*r+t),r*6)
+ // Keep the first exhaust puffs touching each funnel, even as the others drift.
+ if(k===0||i===2&&k===1)r=.006
+ else r=r*r
+ b.position.set(x+r*(storm*39+21+speed*3), (s.burning?13:y0)+Math.sqrt(r)*19+2*r*Math.sin(19*r+t),r*(6+4*Math.sin(t*.62+r*9)))
  b.scale.set(4+r*28,5+23*r,1);b.material.opacity=(s.docked?.08:.36)*(1-r)*(1-T.MathUtils.smoothstep(sink,.06,.28))}
  else {
  // Both rails carry foam. A head-on crossing must never flip a whole row of sprites.
  const side=k<32?1:-1,u=(((k-20)%12)/12+t*7/144)%1,x=-72+144*u
  const facing=side*Math.sin((s.bearing-s.course)*rad)
  const fade=T.MathUtils.smoothstep(u,0,.075)*(1-T.MathUtils.smoothstep(u,.86,1))
- const beam=2+8*Math.sqrt(Math.sin((x+75)*Math.PI/150))
+ const beam=1+[9.55,10.6,10.2,9.35][i]*Math.pow(1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85),x<0?1.06:.58)
  b.position.set(x,.39+Math.sin(k+t*3)*.17-bob/span-motion.pitch*x,side*beam)
  const bow=1-T.MathUtils.smoothstep(x,-66,-44)
- b.scale.set(12+4*Math.abs(facing),1.45+bow*(2.3+storm*1.7),1)
- b.material.opacity=s.docked||p.mode==='training'||sinking?0:strength*fade*(.22+.42*T.MathUtils.smoothstep(facing,-.28,.28))
+ b.scale.set(15+4*Math.abs(facing),1.8+bow*(4+storm*1.7)*strength,1)
+ b.material.opacity=s.docked||p.mode==='training'||sinking?0:strength*fade*(.21+.53*T.MathUtils.smoothstep(facing,-.28,.28))
  }
  })
  })

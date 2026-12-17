@@ -117,6 +117,31 @@ export function vessel(){
  piece(new T.TorusGeometry(.44,.102,10,32).rotateY(Math.PI/2),j*1.75,4.23,-.6,0xc45c31)
  for(let k of [-1,1])box(j*1.75,4.23+.43*k,-.6,.21,.21,.22,ivory)
  }
+ // Slotted casing vents, handrails and bridge lookout stations.
+ for(const side of [-1,1]){
+ for(let j=-3;j<=3;j++){
+ const z=.7+j*.9,x=side*1.77*Math.sqrt(1-(j*.9/4.99)**2)
+ box(x,2.15,z,.068,.25,.49,black)
+ box(x,2.32,z,.11,.056,.56,edge)
+ }
+ for(let j=0;j<16;j++){
+ const point=(k,y)=>vec(side*1.79*Math.sin(k*Math.PI/16),y,.7+4.99*Math.cos(k*Math.PI/16))
+ rod(point(j,4.97),point(j+1,4.97),.042,edge)
+ if(j%2===0)rod(point(j,4.97),point(j,4.75),.038,metal)
+ }
+ disc(.92*side,6.52,.27,.078,.66,edge)
+ disc(.92*side,6.9,.27,.17,.19,shade)
+ for(const dx of [-.105,.105]){
+ rod(vec(.92*side+dx,6.99,.48),vec(.92*side+dx,7.04,.02),.085,black)
+ rod(vec(.92*side+dx,7.04,.02),vec(.92*side+dx,7.05,-.06),.099,brass)
+ }
+ for(const j of [-19,18]){
+ const x=side*1.74
+ disc(x,1.83,j,.32,.11,shade)
+ disc(x,2.01,j,.19,.3,metal)
+ disc(x,2.2,j,.26,.12,edge)
+ }
+ }
  disc(0,7.36,-.8,.185,2.4,metal)
  disc(0,9.52,-.8,.122,2.25,edge)
  disc(0,10.52,-.8,.163,.51,black)
@@ -190,6 +215,12 @@ export function vessel(){
  float wash=.91+.06*sin(localPos.x*118.+sin(localPos.z*2.3))+.05*sin(211.*localPos.x+localPos.z);
  float grain=fract(sin(dot(floor(localPos*52.),vec3(3.27,5.21,7.77)))*378.52);
  diffuseColor.rgb*=wash+.12*(grain-.5);
+ float skinDetail=1.-smoothstep(.06,.52,fwidth(localPos.z));
+ vec2 joint=fract(localPos.zy/vec2(2.75,.78)+vec2(.5*floor(localPos.y/.78),0.));
+ float seam=1.-smoothstep(.0,.032,min(joint.x,joint.y));
+ float streak=pow(max(0.,cos(6.283*localPos.z)),12.)*smoothstep(.05,1.,localPos.y)*(1.-smoothstep(1.,1.16,localPos.y));
+ diffuseColor.rgb*=1.-.21*seam*skinDetail*(1.-smoothstep(1.7,1.78,localPos.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.052,.016),streak*.6*skinDetail);
  if(localPos.y<.47)diffuseColor.rgb*=.5;
  if(localPos.y<-.42)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.043,.026),.68);
  if(wear>0.){

@@ -29,3 +29,11 @@ function run(fps){
  return motion.pose
 }
 for(const axis of ['rise','pitch','roll'])assert(Math.abs(run(15)[axis]-run(90)[axis])<1e-8)
+
+// A planar water surface must produce the same inclination on every hull.
+for(const type of [undefined,0,1,2,3]){
+ const pose=floatShip({x:0,z:0,course:0,type},1,0,1,(x,z)=>2+.04*x-.03*z)
+ assert(Math.abs(pose.rise-2)<1e-8)
+ assert(Math.abs(Math.tan(pose.pitch)-.03)<1e-8)
+ assert(Math.abs(Math.tan(pose.roll)-.04)<1e-8)
+}
