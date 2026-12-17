@@ -1,3 +1,4 @@
+import {makeOcean,oceanglsl} from './ocean'
 import {shipEffects,descent} from './foundering'
 import {deckModel} from './deck'
 import {land} from './world'
@@ -8,7 +9,71 @@ import {heave} from './conditions'
 import * as T from 'three'
 import {shipModel,sizeOf,funnel,floatShip} from './fleet'
 export const rad=Math.PI/180
-const shader=`
+const surfaceEffects=` if(boat.w>0.){
+ vec2 vpos=direction*z+boat.xy;
+ vec2 forward=vec2(sin(boat.z),cos(boat.z));
+ float station=dot(vpos,forward),off=abs(dot(vpos,vec2(forward.y,-forward.x)));
+ float flow=clamp(35.-station,0.,160.);
+ float edge=clamp(sqrt(flow)*.83,0.,3.7);
+ float water=abs(off-edge)+1.2*(yy-.5);
+ float side=(1.-smoothstep(.0,1.9,water))*(1.-smoothstep(27.,39.,abs(station)));
+ float stern=(1.-smoothstep(2.,11.,off))*(1.-smoothstep(-39.,-25.,station)) * smoothstep(-132.,-40.,station);
+ float ripple=abs(off-flow*.17);
+ float curl=(1.-smoothstep(.4,2.1,ripple))*smoothstep(1.,16.,flow)*(1.-smoothstep(22.,104.,flow));
+ float turbulence=f(vpos*.68+forward*t*(1.+boat.w*5.));
+ float bow=(1.-smoothstep(.05,1.3,abs(off-edge-.5)))*smoothstep(20.,34.,station)*(1.-smoothstep(34.,37.,station));
+ float froth=(1.-smoothstep(.35,2.7,abs(off-3.2-.027*max(0.,-station-35.))))*smoothstep(-143.,-48.,station)*(1.-smoothstep(-36.,-30.,station));
+ float trail=(side*1.52+stern+.93*curl+bow*2.4+froth*1.6);
+ float aft=.8-station;
+ float feather=(1.-smoothstep(.02,.38+.025*abs(aft),abs(off-.15-.19*aft)))*smoothstep(-.4,.4,aft)*(1.-smoothstep(1.,17.,aft));
+ trail=mix(trail,feather*2.6,smoothstep(.15,2.,immersion));
+ c=mix(c,vec3(.76,.92,.92)*(.32+.68*day),clamp(trail*smoothstep(.23,.76,turbulence+.38*(yy2-.5))*boat.w,0.,.92));
+ }
+ for(int id=0;id<4;id++){
+ vec4 trail=wakes[id],track=courses[id];
+ if(trail.x>0.){
+ vec2 rel=direction*z-track.xy;
+ float along=dot(rel,track.zw);
+ float across=dot(rel,vec2(track.w,-track.z));
+ float back=trail.x-along;
+ float age=back/max(1.,trail.y);
+ float fade=smoothstep(.0,5.,along)*(1.-smoothstep(.15,1.08,age))*smoothstep(-2.,1.,back);
+ if(fade>0.){
+ float grain=f(vec2(across*2.,along*.74)+vec2(t*.54,-t*.83));
+ float turbulence=(grain-.5)*(.55+age*3.)+(yy-.5)*.51;
+ float halfWidth=.24+age*1.6+.003*z;
+ float offset=trail.w>.5?.013*along+.57:0.;
+ float crossTrack=abs(abs(across+turbulence)-offset)/halfWidth;
+ float curl=1.-smoothstep(.07,.67,abs(crossTrack-.91));
+ float middle=1.-smoothstep(.18,1.15,crossTrack);
+ float bubbles=smoothstep(.23,.82,grain*.54+yy2*.29+yy*.31);
+ float core=exp(-abs(back)*.19)*middle;
+ float froth=clamp((curl*.8+middle*.52+core)*bubbles,0.,1.);
+ c=mix(c,vec3(.14,.46,.48)*(.3+.7*day),middle*.57*fade*trail.z);
+ c=mix(c,vec3(.88,.97,1.)*(.44+.56*day),froth*fade*trail.z);
+ }
+ }
+ }
+ // Rings from the plunge spread across the surface in world metres.
+ for(int i=0;i<4;i++){
+ vec4 pulse=rollers[i];
+ if(pulse.w>0.){
+ float radius=length(direction*z-pulse.xy);
+ float ridge=radius-pulse.z+(yy-.5)*8.+(yy2-.5)*3.;
+ float foamLine=1.-smoothstep(.2,6.,abs(ridge));
+ float trough=1.-smoothstep(1.,9.,abs(ridge+8.));
+ c*=1.-.4*trough*pulse.w;
+ c=mix(c,vec3(.8,.94,.98)*(.39+.61*day),foamLine*pulse.w*(.51+.43*r));
+ }
+ }
+ if(splash.z>0.){
+ float radius=length(direction*z-splash.xy);
+ float ring=abs(radius-splash.z*13.+(yy-.5)*6.);
+ c=mix(c,vec3(.84,.93,.97)*(.4+.6*day),(1.-smoothstep(.0,7.,ring))*(1.-splash.z/4.)*r);
+ }
+`
+const shared=`
+uniform float spectral;
 uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
 uniform sampler2D tex,mirror;
 uniform float mist,immersion,optics;
@@ -18,11 +83,13 @@ uniform vec4 boat,rollers[4];
 
 uniform vec3 splash;
 uniform vec2 worldEye;
-varying vec2 v;
 float n(vec2 p){return texture2D(tex,p/256.).r;}
 float f(vec2 p){return n(p)*.49+n(p*2.08)*.26+n(p*4.3)*.14+n(p*8.6)*.07+n(p*17.4)*.04;}
 float wave(vec2 p){
  return f(p+vec2(t*.28,t*.54))+.4*f(p*2.6-vec2(t*.2,t*.83));}
+`
+const shader=shared+oceanglsl+`
+varying vec2 v;
 void main(){
  vec2 uv=vec2(v.x-.5,(v.y-.447-offset)*ar)*spread;
  float a=angle+atan(uv.x),h=uv.y/sqrt(1.+uv.x*uv.x);
@@ -49,7 +116,7 @@ void main(){
  c=mix(night,c,day);
  vec3 squall=mix(vec3(.52,.62,.65),vec3(.12,.19,.24),smoothstep(.02,.31,h))+(clouds-.52)*.38;
  c=mix(c,squall*(.21+.79*day),smoothstep(.05,.88,storm));
- if(h<0.){
+ if(h<0.&&spectral<.5&&sub<.5){
  float z=eye/max(-h,.0003);
  // Superimposed deep-water swells of different wavelengths.
  vec2 direction=vec2(sin(a),cos(a));
@@ -131,69 +198,7 @@ void main(){
  vec4 mirrored=texture2D(mirror,samplePt);
  float weight=(1.-smoothstep(.0,.16,-h))*.57*mirrored.a;
  c=mix(c,pow(max(mirrored.rgb,vec3(0.)),vec3(.455)),weight);
- if(boat.w>0.){
- vec2 vpos=direction*z+boat.xy;
- vec2 forward=vec2(sin(boat.z),cos(boat.z));
- float station=dot(vpos,forward),off=abs(dot(vpos,vec2(forward.y,-forward.x)));
- float flow=clamp(35.-station,0.,160.);
- float edge=clamp(sqrt(flow)*.83,0.,3.7);
- float water=abs(off-edge)+1.2*(yy-.5);
- float side=(1.-smoothstep(.0,1.9,water))*(1.-smoothstep(27.,39.,abs(station)));
- float stern=(1.-smoothstep(2.,11.,off))*(1.-smoothstep(-39.,-25.,station)) * smoothstep(-132.,-40.,station);
- float ripple=abs(off-flow*.17);
- float curl=(1.-smoothstep(.4,2.1,ripple))*smoothstep(1.,16.,flow)*(1.-smoothstep(22.,104.,flow));
- float turbulence=f(vpos*.68+forward*t*(1.+boat.w*5.));
- float bow=(1.-smoothstep(.05,1.3,abs(off-edge-.5)))*smoothstep(20.,34.,station)*(1.-smoothstep(34.,37.,station));
- float froth=(1.-smoothstep(.35,2.7,abs(off-3.2-.027*max(0.,-station-35.))))*smoothstep(-143.,-48.,station)*(1.-smoothstep(-36.,-30.,station));
- float trail=(side*1.52+stern+.93*curl+bow*2.4+froth*1.6);
- float aft=.8-station;
- float feather=(1.-smoothstep(.02,.38+.025*abs(aft),abs(off-.15-.19*aft)))*smoothstep(-.4,.4,aft)*(1.-smoothstep(1.,17.,aft));
- trail=mix(trail,feather*2.6,smoothstep(.15,2.,immersion));
- c=mix(c,vec3(.76,.92,.92)*(.32+.68*day),clamp(trail*smoothstep(.23,.76,turbulence+.38*(yy2-.5))*boat.w,0.,.92));
- }
- for(int id=0;id<4;id++){
- vec4 trail=wakes[id],track=courses[id];
- if(trail.x>0.){
- vec2 rel=direction*z-track.xy;
- float along=dot(rel,track.zw);
- float across=dot(rel,vec2(track.w,-track.z));
- float back=trail.x-along;
- float age=back/max(1.,trail.y);
- float fade=smoothstep(.0,5.,along)*(1.-smoothstep(.15,1.08,age))*smoothstep(-2.,1.,back);
- if(fade>0.){
- float grain=f(vec2(across*2.,along*.74)+vec2(t*.54,-t*.83));
- float turbulence=(grain-.5)*(.55+age*3.)+(yy-.5)*.51;
- float halfWidth=.24+age*1.6+.003*z;
- float offset=trail.w>.5?.013*along+.57:0.;
- float crossTrack=abs(abs(across+turbulence)-offset)/halfWidth;
- float curl=1.-smoothstep(.07,.67,abs(crossTrack-.91));
- float middle=1.-smoothstep(.18,1.15,crossTrack);
- float bubbles=smoothstep(.23,.82,grain*.54+yy2*.29+yy*.31);
- float core=exp(-abs(back)*.19)*middle;
- float froth=clamp((curl*.8+middle*.52+core)*bubbles,0.,1.);
- c=mix(c,vec3(.14,.46,.48)*(.3+.7*day),middle*.57*fade*trail.z);
- c=mix(c,vec3(.88,.97,1.)*(.44+.56*day),froth*fade*trail.z);
- }
- }
- }
- // Rings from the plunge spread across the surface in world metres.
- for(int i=0;i<4;i++){
- vec4 pulse=rollers[i];
- if(pulse.w>0.){
- float radius=length(direction*z-pulse.xy);
- float ridge=radius-pulse.z+(yy-.5)*8.+(yy2-.5)*3.;
- float foamLine=1.-smoothstep(.2,6.,abs(ridge));
- float trough=1.-smoothstep(1.,9.,abs(ridge+8.));
- c*=1.-.4*trough*pulse.w;
- c=mix(c,vec3(.8,.94,.98)*(.39+.61*day),foamLine*pulse.w*(.51+.43*r));
- }
- }
- if(splash.z>0.){
- float radius=length(direction*z-splash.xy);
- float ring=abs(radius-splash.z*13.+(yy-.5)*6.);
- c=mix(c,vec3(.84,.93,.97)*(.4+.6*day),(1.-smoothstep(.0,7.,ring))*(1.-splash.z/4.)*r);
- }
-
+${surfaceEffects}
  }
  c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.));
  c+=vec3(.44,.55,.69)*swell;
@@ -205,9 +210,75 @@ void main(){
  c+=.095*smoothstep(.86,1.,n(v*vec2(145.,195.)-vec2(0.,t*3.)));
  c+=vec3(.072,.138,.152)*smoothstep(.72,1.,v.y)*(.74+sin(v.x*8.+t*.21)*.24);
  c+=vec3(.19,.21,.16)*smoothstep(.95,.995,n(v*vec2(280.,155.)+vec2(-t*1.72,t*.5)));
+ if(spectral>.5){
+ // View the moving ceiling through the water column. Fade its contrast
+ // and the scattered light with the distance to the surface.
+ float depth=max(1.,immersion-eye);
+ vec2 p=vec2(sin(a),cos(a))*depth/max(.08,h+.16);
+ vec4 broad=texture2D(band0,origins[0]+p/233.);
+ vec4 chop=texture2D(band1,origins[1]+p/47.);
+ float beam=smoothstep(.35,.68,chop.r*.46+broad.r*.54);
+ float lightPath=exp(-depth*.028)*(.14+.86*day);
+ float ceiling=smoothstep(-.05,.42,h);
+ c*=.77+.2*day;
+ c+=vec3(.18,.46,.49)*lightPath*(ceiling*(.16+beam*.65)+.36*rays*beam);
+ c+=vec3(.26,.39,.39)*lightPath*pow(beam,6.)*ceiling;
+ }
  }
  gl_FragColor=vec4(c,1.);
 }`
+const waves=shared+oceanglsl+`
+ varying vec2 localSea;
+ varying float crestHeight;
+ uniform vec2 viewport;
+ void main(){
+ vec2 v=gl_FragCoord.xy/viewport;
+ float z=max(.01,length(localSea));
+ vec2 direction=localSea/z;
+ float h=(crestHeight-eye)/z;
+ vec4 a=texture2D(band0,origins[0]+localSea/233.);
+ vec4 b=texture2D(band1,origins[1]+localSea/47.);
+ vec4 d=texture2D(band2,origins[2]+localSea/9.,-.65*optics);
+ vec4 e=texture2D(band3,origins[3]+localSea/1.73,-1.15*optics);
+ float distanceFade=1.-smoothstep(80.,750.,z);
+ vec2 slope=((a.gb+b.gb+d.gb+e.gb)*255.-512.)/300.;
+ // Short ripples break up reflections, including under magnification.
+ vec2 ripples=(localSea+mod(worldEye,256.))*vec2(5.,9.)+vec2(.51,-1.34)*t;
+ float micro=n(ripples);
+ slope+=vec2(micro-.5,n(ripples+3.)-.5)*(.064+.062*optics)*(1.-smoothstep(10.,94.+80.*optics,z));
+ slope*=mix(.54,1.19,distanceFade);
+ vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+ vec3 I=normalize(vec3(direction.x,h,direction.y));
+ vec3 R=reflect(I,N);
+ float incidence=clamp(dot(-I,N),0.,1.);
+ float fresnel=.025+.975*pow(1.-incidence,5.3);
+ vec3 L=normalize(vec3(sin(sun),day<.5?.155:elevation,cos(sun)));
+ float glow=max(0.,dot(R,L));
+ float dawn=1.-smoothstep(.15,.64,elevation);
+ float dusk=dawn*day*(1.-storm);
+ float high=smoothstep(.0,.42,R.y);
+ vec3 horizon=mix(vec3(.71,.81,.9),vec3(1.,.61,.39),dusk*(.32+.68*pow(glow,6.)));
+ vec3 sky=mix(horizon,vec3(.125,.29,.44),high);
+ sky=mix(sky,vec3(.54,.62,.68)-.25*high,storm);
+ sky*=mix(.74,.48,optics)+mix(.26,.52,optics)*smoothstep(-.035,.035,R.y);
+ float back=clamp(crestHeight/(scales.x*3.)+.39,0.,1.);
+ vec3 deep=mix(vec3(.014,.064,.097),vec3(.047,.245,.292),back*(.4+.6*glow));
+ vec3 c=mix(deep,sky,.08+.63*fresnel)*(.18+.82*day)*(1.-storm*.28);
+ float spec=max(0.,dot(normalize(L-I),N));
+ float glint=pow(glow,145.)*.34+pow(glow,1850.)*1.74+pow(spec,2300.)*.84;
+ c+=mix(vec3(.94,.97,1.),vec3(1.,.65,.32),dusk)*glint*(1.-storm)*(.46+.54*day);
+ c=mix(c,horizon*(.19+.57*day),.66*smoothstep(95.,1250.,z));
+ vec2 reflected=vec2(v.x,2.*(.447+offset)-v.y)-slope*(.023+.74*abs(h))*(1.+optics*1.7);
+ vec4 mirrored=texture2D(mirror,reflected);
+ c=mix(c,pow(max(mirrored.rgb,vec3(0.)),vec3(.455)),.58*mirrored.a*(1.-smoothstep(.014,.19,-h))*smoothstep(.0,.06,1.-reflected.y));
+ float yy=d.r,yy2=e.r,r=b.r;
+ float foam=max(max(a.a,b.a),d.a*.76);
+ float lace=smoothstep(.32,.85,yy2*.58+yy*.42+.26*(micro-.5));
+ c=mix(c,vec3(.82,.93,.97)*(.22+.78*day),foam*lace*(.25+.63*storm)*distanceFade);
+ ${surfaceEffects}
+ c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.));
+ gl_FragColor=vec4(c+vec3(.44,.55,.69)*swell,1.);
+ }`
 function freighter(i){
  const g=new T.Group()
  g.add(shipModel(i))
@@ -282,6 +353,9 @@ export function createView(canvas,height){
  const towns=portsView(scene)
  let u:any={worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},courses:{value:Array.from({length:4},()=>new T.Vector4())},wakes:{value:Array.from({length:4},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
+ u.spectral={value:0};u.viewport={value:new T.Vector2()}
+ const ocean=makeOcean(u,waves)
+ scene.add(ocean.mesh)
  sky.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:shader,depthTest:false,depthWrite:false})))
  const sun=new T.DirectionalLight(0xffcc89,3.2);sun.position.set(-5,3,-2)
  const ambient=new T.HemisphereLight(0xfff4e3,0x8db4d8,1.32)
@@ -362,7 +436,7 @@ export function createView(canvas,height){
  spray.frustumCulled=false;scene.add(spray)
  const own=vessel();scene.add(own.group)
  const mount=deckModel();own.group.add(mount.base)
- let lastBoat,shotAt=-1,burst=10,previous=0,lastLook=null,sway=0
+ let lensWet=0,lastBoat,shotAt=-1,burst=10,previous=0,lastLook=null,sway=0
  const pool=new Map()
  function getActor(s){
  let key=s.i+':'+s.type
@@ -374,13 +448,14 @@ export function createView(canvas,height){
  wet.customProgramCacheKey=()=> 'fleet-waterline-v1'
  wet.onBeforeCompile=shader=>{
  paint.onBeforeCompile(shader,renderer)
+ shader.uniforms.spectral=u.spectral
  shader.uniforms.seaEye=u.worldEye;shader.uniforms.waveClock=u.t;shader.uniforms.severity=u.storm
- shader.vertexShader='varying float freeboard;\n uniform vec2 seaEye; uniform float waveClock,severity;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ shader.vertexShader='varying float freeboard;\n uniform vec2 seaEye; uniform float waveClock,severity,spectral;\n'+shader.vertexShader.replace('#include <project_vertex>',`
  vec3 atSea=(modelMatrix*vec4(transformed,1.)).xyz;
  vec2 q=atSea.xz-cameraPosition.xz;
  vec2 seaPos=seaEye+vec2(q.x,-q.y);
  float waterLevel=(.11+severity*.69)*(sin(dot(seaPos,vec2(.034,.021))-waveClock*.83)+.56*sin(dot(seaPos,vec2(.017,-.057))-waveClock*1.01)+.27*cos(dot(seaPos,vec2(.09,.016))-waveClock*1.39));
- freeboard=atSea.y-waterLevel;
+ freeboard=spectral>.5?max(0.,atSea.y):atSea.y-waterLevel;
  #include <project_vertex>
  `)
  shader.fragmentShader='varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>','diffuseColor.rgb*=.65+.35*smoothstep(0.,1.4,freeboard);\n#include <roughnessmap_fragment>')
@@ -392,11 +467,11 @@ export function createView(canvas,height){
  }
  return pool.get(key)
  }
- return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false)=>{
+ return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true)=>{
  const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=outside&&(rear||p.depth>10.55)
  const waterline=outside&&!below?T.MathUtils.smoothstep(p.depth,2,7):0
  const fired=p.gunReady-3.6
- if(lastBoat!==p){lastBoat=p;shotAt=-1;burst=10;lastLook=null}
+ if(lastBoat!==p){lensWet=0;lastBoat=p;shotAt=-1;burst=10;lastLook=null}
  const elapsed=Math.max(0,t-previous)
  // Let the camera lean into a turn, then settle behind the rotating prop.
  const turn=deck&&lastLook!==null?Math.sin((p.bearing-lastLook)*rad):0
@@ -452,9 +527,23 @@ export function createView(canvas,height){
  let bob=heave(t,storm)-(p.tilt||0)+p.pitch*.002,light=(.15+.85*day)*(1-.42*storm)+flash*.4
  scene.fog.color.setHex(storm>.3?0x85969f:day<.5?0x22334b:0xb9a68c).multiplyScalar(light)
  scene.fog.density=.000071+.00042*storm*storm+.00036*weather.fog
- const wave=(.072+storm*.33)*Math.sin(t*1.23)
+ const activeOcean=enhanced&&!below&&p.depth<=12
+ ocean.mesh.visible=activeOcean
+ u.spectral.value=+enhanced
+ u.viewport.value.set(canvas.width,canvas.height)
+ if(enhanced)ocean.update(t,storm,p.x+east,p.z+north)
+ const trim=activeOcean?floatShip({...p,course:p.heading},t,storm,.61,ocean.height):null
+ const wave=trim?trim.rise:(.072+storm*.33)*Math.sin(t*1.23)
  const lift=outside?radiusBoat*rise*h/w*spread:0
  let eye=rear?lift-3.02:outside?lift+1:bridge?(deck?3.5:6.58)+wave:1.65+Math.max(0,1-p.depth/8)*4
+ if(activeOcean&&scope){
+ eye+=wave*.48-Math.max(0,p.depth-8)*.375
+ eye=Math.max(.24,eye)
+ // Sample just ahead too, so spray arrives as the crest reaches the glass.
+ const q=ocean.height(p.x+Math.sin(a)*1.3,p.z+Math.cos(a)*1.3)
+ const flood=T.MathUtils.smoothstep(q-eye,-.28,.18)
+ lensWet=Math.max(flood,lensWet*Math.exp(-elapsed*2.7))
+ }else lensWet=0
  if(deck){
  eye=4.18+wave+.09*recoil
  bob+=.025+recoil*(.058+.016*Math.cos(age*56))
@@ -469,7 +558,7 @@ export function createView(canvas,height){
  if(own.group.visible){
  own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed,p.depth,p.hull)
  own.group.position.set(0,below?0:wave-p.depth,0)
- own.group.rotation.set(below?.013*Math.sin(t*.67):(.005+.018*storm)*Math.cos(t*1.23),-yaw,(.012+.05*storm)*Math.sin(t*.94),'YXZ')
+ own.group.rotation.set(below?.013*Math.sin(t*.67):trim?-trim.pitch:(.005+.018*storm)*Math.cos(t*1.23),-yaw,trim?trim.roll:(.012+.05*storm)*Math.sin(t*.94),'YXZ')
  }
  if(below){
  surface.visible=false;scene.fog.color.setHex(0x154756);scene.fog.density=.007
@@ -499,7 +588,7 @@ export function createView(canvas,height){
  }
  }
  const pose=descent(sink,s.i%2?1:-1)
- const span=sizeOf[i],motion=floatShip(s,t,storm,span)
+ const span=sizeOf[i],motion=floatShip(s,t,storm,span,activeOcean?ocean.height:undefined)
  const turn=((s.course-(g.userData.lastCourse??s.course)+540)%360)-180
  const elapsed=Math.max(.001,t-(g.userData.lastFrame??t))
  const bank=T.MathUtils.clamp(turn/elapsed,-9,9)*.006
@@ -558,6 +647,7 @@ export function createView(canvas,height){
  if(scope&&!wide){renderer.setScissor(Math.floor(canvas.width/2-radius),Math.floor(canvas.height/2-radius),radius*2,radius*2);renderer.setScissorTest(true)}
  renderer.setClearColor(0,1);renderer.clear();renderer.render(sky,fixed);renderer.render(scene,cam)
  if(scope)renderer.setScissorTest(false)
+ if(scope)return {wash:lensWet}
  if(deck){
  const pos=mount.tip.getWorldPosition(new T.Vector3()).project(cam)
  return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age}

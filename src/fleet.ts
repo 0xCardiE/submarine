@@ -256,9 +256,9 @@ export function shipModel(kind:number){
 export function swell(x,z,t,storm){
  return (.11+storm*.69)*(Math.sin(.034*x+.021*z-t*.83)+.56*Math.sin(.017*x-.057*z-t*1.01)+.27*Math.cos(.09*x+.016*z-t*1.39))
 }
-export function floatShip(s,t,storm,span){
+export function floatShip(s,t,storm,span,sample=swell){
  const a=s.course*pi/180,dx=Math.sin(a),dz=Math.cos(a)
- const read=(along,side)=>swell(s.x+along*dx+side*dz,s.z+along*dz-side*dx,t,storm)
+ const read=(along,side)=>sample(s.x+along*dx+side*dz,s.z+along*dz-side*dx,t,storm)
  const l=span*51,w=span*7
  const bow=read(l,0),stern=read(-l,0),star=read(0,w),port=read(0,-w)
  return {rise:(bow+stern+star+port)/4,pitch:Math.atan2(stern-bow,2*l),roll:Math.atan2(star-port,2*w)}

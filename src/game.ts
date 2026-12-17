@@ -335,7 +335,11 @@ function slots(write){
 }
 $('load').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()))}catch{open('Invalid save','Choose an exported game file.')}e.target.value=''}
 function menu(){
- open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><button class="full" id="lensMode">Scope frame · '+(wide?'Panoramic':'Round')+'</button><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
+ open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><button class="full" id="oceanMode">'+oceanLabel()+'</button><button class="full" id="lensMode">Scope frame · '+(wide?'Panoramic':'Round')+'</button><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
+ $('oceanMode').onclick=()=>{
+ enhanced=!enhanced;$('oceanMode').textContent=oceanLabel()
+ try{localStorage.setItem('aw-ocean',enhanced?'spectral':'light')}catch{}
+ }
  $('lensMode').onclick=changeFrame;$('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
 }
 $('menu').onclick=menu
@@ -507,6 +511,9 @@ function panelUI(){
 }
 
 const binoculars=()=>stationName==='bridge'&&zoom>1
+let enhanced=true
+try{enhanced=localStorage.getItem('aw-ocean')!=='light'}catch{}
+const oceanLabel=()=>enhanced?'Ocean · Spectral':'Ocean · Lightweight'
 let wide=true
 try{wide=localStorage.getItem('aw-panorama')!=='off'}catch{}
 main.classList.toggle('wide',wide)
@@ -788,7 +795,7 @@ function effects(muzzle){
  if(stationName==='view'&&(p.depth>0||stern))return
  let horizon=h*(.553+(p.tilt||0)-heave(t,weather.storm))
  const q=p.runs.find(r=>r.gun)
- if(muzzle&&muzzle.age<1.8){
+ if(muzzle?.age<1.8){
  const dir=q?delta(az(p,q.to)-p.bearing)*rad:0
  const dx=Math.tan(clamp(dir,-1,1))*w/spread
  deckSmoke(c,muzzle.x+dx,muzzle.y,muzzle.age,Math.min(w/810,h/460))
@@ -825,9 +832,24 @@ function effects(muzzle){
  }
  c.stroke();c.restore()
  }
- if(stationName==='scope'&&weather.rain>.01){
+ const wash=muzzle?.wash||0
+ if(wash>.01){
  c.save()
- for(let i=1;i<=180*weather.rain;i++){
+ c.globalAlpha=wash
+ const water=c.createLinearGradient(0,0,0,h)
+ water.addColorStop(0,'#468692be');water.addColorStop(.4,'#164957ed');water.addColorStop(1,'#021c2dfa')
+ c.fillStyle=water
+ c.beginPath();c.moveTo(0,h)
+ for(let x=0;x<=w+10;x+=10){
+ const edge=h*(1.1-wash*1.3+.06*Math.sin(x*.021+t*6)+.02*Math.sin(x*.12-t*8))
+ c.lineTo(x,edge)
+ }
+ c.lineTo(w,h);c.fill();c.restore()
+ }
+ const droplets=Math.max(weather.rain,Math.sqrt(wash))
+ if(stationName==='scope'&&droplets>.01){
+ c.save()
+ for(let i=1;i<=180*droplets;i++){
  const age=(t*(.09+.025*(i%5))+i*.618)%1,r=1.1+(i%11)**2*.027
  const x=(i*321.72)%w+Math.sin(age*12+i)*2,y=(i*143.73+age**5*r*48)%h
  c.globalAlpha=Math.min(1,age*8,(1-age)*5)*.8
@@ -1236,7 +1258,7 @@ function frame(now){
  if(stationName==='deck')spread=Math.max(1.05,w/h*.49)
  if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
  if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
- const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom,wide)
+ const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom,wide,enhanced)
  c.save()
  if(stationName==='scope'&&!wide){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
  effects(muzzle)

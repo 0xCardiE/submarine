@@ -5,6 +5,8 @@ Your first assignment is a survey. The marker on the chart shows the destination
 |
 For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission starts independently. Practice run lets you explore the controls without a deadline.
 |
+In the watch menu, Ocean switches between Spectral and Lightweight. Spectral moves the sea surface and rocks the ships with the waves. Choose Lightweight for slower devices.
+|
 The scope shows the direction you are looking. Select Scope frame in the watch menu to switch between panoramic and round views. Your choice is saved on this device. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
 ['Boat selection','Three hulls, three voyages',`The boats and flotillas are fictional. Their gauges use knots, metres and a simulated clock. Their performance is tuned for the game.
 |
