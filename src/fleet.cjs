@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,800))}})
  const click=id=>p.locator('#'+id).click(),pic=async tag=>{await p.screenshot({path:'fleet-'+tag+'.jpg'});console.log(tag)}
  await p.goto('http://localhost:3000');await click('fleetBook')
- for(let j=0;j<4;j++){
+ for(let j=0;j<6;j++){
  await p.locator('[data-class]').nth(j).click()
  await pic('model'+j)
  }

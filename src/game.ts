@@ -1,3 +1,4 @@
+import {classes,cruise,rating} from './ships'
 import {fleet,discharge,batteryTime} from './endurance'
 import {brass} from './instruments'
 import {plan,autoSpeed} from './navigation'
@@ -61,7 +62,7 @@ function gauge(i,value,target){
  if(!i){c.fillStyle='#d3dccd';c.beginPath();c.moveTo(0,81);c.lineTo(-8,0);c.lineTo(8,0);c.fill()}
  circ(13,gr);circ(6,'#16242b');c.restore()
 }
-const names=['Orione','Alba','Levante','Stella'],rates=[1,5,15,30,60],prefix='aw2-',slot=i=>prefix+i
+const names=classes.map(c=>c.example),rates=[1,5,15,30,60],prefix='aw2-',slot=i=>prefix+i
 let p:any,active=false,map=false,engine=false,rate=1,zoom=1,scale=6500,focus=null,targets=[],nearest,timeout,render,w,h,spread,factor,held=0,t=0,lastGauge=[],drag,mid,zone=0,model=1,free=false,origin,stationName='scope',last=performance.now(),stamp=0,frameId=0
 let boat=()=>fleet[p.model],speedLimit=()=>Math.max(1,Math.floor(Math.min(p.quiet?4:20,p.depth>0?boat().sub:boat().max)*(p.flood[p.depth>0?0:1]>5?.5:1))),home=()=>p.assignment?p.assignment.done:!p.free&&p.kills>=p.quota
 const dateTime=()=>new Date(Date.UTC(1944,8,16)+(p.start+p.time+p.dayOffset*86400)*1000),clock=()=>dateTime().toISOString().slice(11,19)
@@ -84,14 +85,17 @@ function createShip(i,first=false){
  return {x:s.x,z:s.z,i,hp:2,course:first?0:Math.random()*360,goal:first?0:angle+90,pace:2.5+i*.4,flee:0,sunk:null,flash:-20,change:p.time+160+i*23}
 }
 const episodes=[
- ['The winter ferry',0,3,2,1,'An escorted ferry crosses the rain off Vis.'],
+ ['The winter steamer',0,3,2,1,'An escorted steamer crosses the rain off Vis.'],
  ['Northern lights',1,3,0,2,'A moonlit passage through the northern gulf.'],
  ['The Istrian run',2,1,0,3,'A fast column moves past the Istrian coast.'],
  ['Stone harbour',3,2,1,2,'Dusk settles on the eastern islands.'],
- ['The Bari packet',4,0,2,1,'One freighter in a squall off the Italian shore.'],
+ ['The Bari packet',4,0,2,1,'A small coastal freighter in a squall off the Italian shore.'],
  ['Southern gate',5,1,3,2,'A storm rolls over the strait.'],
  ['Island watch',0,0,0,3,'Three transports at first light.'],
- ['Last crossing',5,2,2,4,'The last convoy of the season.']
+ ['Last crossing',5,2,2,4,'The last convoy of the season.'],
+ ['The island pair',0,0,0,2,'Two small coasters at dawn. The slower one sets a 5 kt pace.'],
+ ['Midnight express',1,3,0,1,'A 20 kt liner and a destroyer cross the northern gulf by moonlight.'],
+ ['Liberty run',2,1,1,2,'A Liberty ship leads an oil tanker out of Pula at 11 kt.']
 ]
 let chosen='patrol',episode=0
 function scenarios(){
@@ -105,8 +109,38 @@ function records(){
  open('Hall of fame','<small>Local service records</small><div id="honours"></div><button class="full" id="school">Recognition school</button>')
  if(!list.length)$('honours').textContent='Complete a patrol to record your first score.'
  list.forEach((v,i)=>{let item=document.createElement('p');item.textContent=pad(i+1)+' · '+v.name+' · '+v.score+' pts · '+v.tons+' tons · '+v.rank+' · '+v.medals+' medals';$('honours').append(item)})
- $('school').onclick=()=>{open('Recognition school','<p>Which ship has a displacement of 6,200 tons?</p><div class="row">'+names.slice(0,3).map((n,i)=>'<button id="answer'+i+'">'+n+'</button>').join('')+'</div><p id="verdict"></p>')
- names.slice(0,3).forEach((n,i)=>$('answer'+i).onclick=()=>{if(!i){$('verdict').textContent='Correct. Orione is a fleet transport.';cue()}else{chosen='training';free=false;fresh()}})
+ $('school').onclick=recognition
+}
+function recognition(){
+ const bag=classes.map((_,i)=>i)
+ for(let i=bag.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1))
+ ;[bag[i],bag[j]]=[bag[j],bag[i]]
+ }
+ let round=0,score=0
+ const choices=classes.map((c,i)=>'<button data-guess="'+i+'">'+c.name+'</button>').join('')
+ open('Recognition school','<section id="gallery"><div class="row"><strong></strong><button data-out>−</button><button data-in>+</button><button data-spin>Rotate</button><button data-reset>Reset</button></div><div class="classes">'+choices+'</div><p id="verdict">Drag to inspect the ship, then choose its class.</p><button id="nextShip" class="gold full" hidden></button></section>')
+ const show=inspectFleet($('gallery'),bag[0],classes.map(()=>''))
+ const next=$('nextShip') as HTMLButtonElement
+ const options=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-guess]'))
+ const status=()=>{$('gallery').querySelector('strong').textContent='Ship '+(round+1)+' / '+bag.length+' · '+score+' correct'}
+ status()
+ options.forEach((b,i)=>b.onclick=()=>{
+ const answer=bag[round],c=classes[answer]
+ options.forEach(o=>o.disabled=true)
+ options[answer].classList.add('on')
+ if(i===answer){score++;cue()}
+ status()
+ $('verdict').textContent=(i===answer?'Correct! ':'This is the ')+c.name+' · '+rating(c)+'. '+c.hint
+ next.hidden=false
+ next.textContent=round===bag.length-1?'Score '+score+' / '+bag.length+' · Play again':'Next ship ›'
+ })
+ next.onclick=()=>{
+ if(++round===bag.length)return recognition()
+ next.hidden=true
+ options.forEach(o=>{o.disabled=false;o.classList.remove('on')})
+ $('verdict').textContent='Which class is this?'
+ show(bag[round]);status()
  }
 }
 function remember(){
@@ -125,7 +159,7 @@ function contactCard(){
  const count=p.ships.filter(s=>s.sunk===null).length
  open('Contact report','<small id="seen"></small><p id="report"></p><div class="row"><button id="accept" class="gold">Take the watch</button><button id="decline">View chart</button></div>')
  $('seen').textContent='Hidden · '+clock()+' · '+zones[p.zone].name+' · '+conditions(p).name
- $('report').textContent=(count-1)+(count===2?' merchant':' merchants')+' and one escort. '+crossingText()+' You are already in position. The scope opens on the first merchant.'
+ $('report').textContent=(count-1)+(count===2?' merchant':' merchants')+' and one destroyer. '+crossingText()+' You are already in position. The scope opens on the first merchant.'
  $('accept').onclick=()=>{dlg.close();station('scope');setRate(1);reply('All quiet, captain.')}
  $('decline').onclick=()=>{dlg.close();station('chart');scale=6500}
 }
@@ -248,7 +282,7 @@ function fresh(n=1,score=0){
  p.climateX=p.x;p.climateZ=p.z;populate(p,chosen==='career'?prev:null)
  if(chosen!=='training'&&!p.ships.some(s=>!s.convoy&&s.type===3)){
  const guard=createShip(3,true)
- Object.assign(guard,{i:p.ships.length,type:3,line:p.ships[0].line,progress:0,observed:0,known:false,convoy:0,name:'Vento',pace:3.3})
+ Object.assign(guard,{i:p.ships.length,type:3,line:p.ships[0].line,progress:0,observed:0,known:false,convoy:0,name:'Vento',independent:cruise(3,p.zone),pace:p.ships[0].pace})
  const anchor=p.ships[p.ships.findLastIndex(s=>!s.convoy)]
  Object.assign(guard,{line:anchor.line,progress:anchor.progress+(chosen==='patrol'||chosen==='free'?805:470),x:anchor.x,z:anchor.z})
  Object.assign(guard,lineAt(guard.line,guard.progress));p.ships.push(guard)
@@ -315,7 +349,7 @@ function restore(q){
  q={...systems(q),...commission(),...q}
  if(legacy)populate(q)
  if(!Number.isInteger(q.mark)||!q.ships[q.mark])q.mark=-1
- if(!Array.isArray(q.crew)||q.crew.length!==6||!q.crew.every(m=>m&&[m.fatigue,m.xp,m.injury].every(finite))||!Array.isArray(q.leaks)||q.leaks.length!==5||![0,1].includes(q.watch)||!q.ships.every(s=>Number.isInteger(s.type)&&s.type>=0&&s.type<4&&typeof s.name==='string'&&Number.isInteger(s.line)&&s.line>=0&&s.line<48&&finite(s.progress)))return open('Invalid save','Missing crew or traffic data.')
+ if(!Array.isArray(q.crew)||q.crew.length!==6||!q.crew.every(m=>m&&[m.fatigue,m.xp,m.injury].every(finite))||!Array.isArray(q.leaks)||q.leaks.length!==5||![0,1].includes(q.watch)||!q.ships.every(s=>Number.isInteger(s.type)&&s.type>=0&&s.type<classes.length&&typeof s.name==='string'&&Number.isInteger(s.line)&&s.line>=0&&s.line<48&&finite(s.progress)))return open('Invalid save','Missing crew or traffic data.')
  if(q.crossing&&(!point(q.crossing)||!finite(q.crossing.at)||typeof q.crossing.route!=='string'))q.crossing=null
  if(q.assignment&&(!point(q.assignment.point)||!Array.isArray(q.assignment.route)||!q.assignment.route.every(point)))return open('Invalid save','Invalid orders.')
  q.ships.forEach(s=>s.observed=s.observed||0)
@@ -491,8 +525,9 @@ function dock(port){
  $('storeSave').onclick=()=>slots(true)
 }
 function shipBook(){
- open('Ship gallery','<section id="gallery"><div class="row"><strong></strong><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-spin>Rotate</button><button data-reset>Reset</button></div><div class="classes">'+kinds.map((kind,i)=>'<button data-class="'+i+'">'+kind+'</button>').join('')+'</div><small>Drag to orbit · Scroll to zoom</small></section>'+(active?'<button id="markShip" class="gold full">Mark current contact</button>':''))
- inspectFleet($('gallery'),active&&nearest?nearest.type:0,names.map((name,i)=>name+' · '+tons[i].toLocaleString()+' tons'))
+ open('Ship gallery','<section id="gallery"><div class="row"><strong></strong><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-spin>Rotate</button><button data-reset>Reset</button></div><div class="classes">'+kinds.map((kind,i)=>'<button data-class="'+i+'">'+kind+'</button>').join('')+'</div><small>Drag to orbit · Scroll to zoom</small></section>'+(active?'<button id="markShip" class="gold full">Mark current contact</button>':'<button id="quizShips" class="gold full">Recognition school</button>'))
+ inspectFleet($('gallery'),active&&nearest?nearest.type:0,names.map((name,i)=>name+' · '+tons[i].toLocaleString()+' tons · '+rating(classes[i])))
+ if(!active)$('quizShips').onclick=recognition
  if(active)$('markShip').onclick=()=>{if(nearest){p.mark=nearest.i;record('Marked · '+identity(p.ships[p.mark]));dlg.close()}else $('markShip').textContent='No contact centered'}
 }
 function showPanel(){

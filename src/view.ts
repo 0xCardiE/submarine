@@ -1,3 +1,4 @@
+import {classes} from './ships'
 import {makeOcean,oceanglsl} from './ocean'
 import {shipEffects,descent} from './foundering'
 import {deckModel} from './deck'
@@ -373,8 +374,8 @@ function dress(g,i){
  const lit=new T.MeshBasicMaterial({color:0xffc97e})
  const lamps=[]
  for(const side of [-1,1])for(let j=-2;j<=2;j++){
- const x=[-5, -15, -29, -21][i]+2*j
- lamps.push(piece(group,x,[21.6,15.6,25,21.6][i],side*[6.18,8.18,7.18,7.68][i],1.22,1.08,.1,lit))
+ const x=[-5,-15,-29,-21,30,-3][i]+2*j
+ lamps.push(piece(group,x,[21.6,15.6,25,21.6,21.1,21.6][i],side*[6.18,8.18,7.18,7.68,8.68,7.68][i],1.22,1.08,.1,lit))
  }
  let bits=[]
  for(let j=0;j<12;j++)bits.push(piece(group,0,0,0,1+j%4,.6,1.4,cloth))
@@ -382,6 +383,7 @@ function dress(g,i){
  people.forEach((v,j)=>{
  v.visible=s.hp>0
  v.position.set((j<2?-1:1)*(33+j%2*9+2*Math.sin(t*.58+j)),i===1?7:i===2?12.5:9,(j%2?1:-1)*(i===2?7.7:6.25))
+ if(i===4){v.scale.setScalar(1.8);v.position.set(-28+j*12+Math.sin(t*.58+j)*3,9,(j%2?1:-1)*7.4)}
  const stride=Math.sin(t*7+j)*.5
  v.children[3].rotation.z=v.children[6].rotation.z=stride
  v.children[4].rotation.z=v.children[5].rotation.z=-stride
@@ -670,7 +672,7 @@ export function createView(canvas,height){
  const dt=old?p.time-old.time:0
  const moving=!s.docked&&!sinking&&p.mode!=='training'
  const actual=dt>0&&dt<6?Math.hypot(s.x-old.x,s.z-old.z)/dt:dt===0?old?.speed:undefined
- const speed=moving?Math.min(12,actual??shipSpeed(s,s.pace)):0
+ const speed=moving?Math.min(20,actual??shipSpeed(s,s.pace)):0
  g.userData.track={x:s.x,z:s.z,time:p.time,speed}
  const strength=Math.min(1.17,speed/6)
  if(strength>.01&&u.hullCount.value<6){
@@ -715,7 +717,7 @@ export function createView(canvas,height){
  const side=k<32?1:-1,u=(((k-20)%12)/12+t*7/144)%1,x=-72+144*u
  const facing=side*Math.sin((s.bearing-s.course)*rad)
  const fade=T.MathUtils.smoothstep(u,0,.075)*(1-T.MathUtils.smoothstep(u,.86,1))
- const beam=1+[9.55,10.6,10.2,9.35][i]*Math.pow(1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85),x<0?1.06:.58)
+ const beam=1+classes[i].beam*Math.pow(1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85),x<0?1.06:.58)
  b.position.set(x,.39+Math.sin(k+t*3)*.17-bob/span-motion.pitch*x,side*beam)
  const bow=1-T.MathUtils.smoothstep(x,-66,-44)
  b.scale.set(15+4*Math.abs(facing),1.8+bow*(4+storm*1.7)*strength,1)

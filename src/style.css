@@ -266,7 +266,7 @@ dialog:has(#gallery){width:min(1060px,96vw)}
 #gallery canvas:active{cursor:grabbing}
 #gallery strong{font:23px B;letter-spacing:1px;color:#edce95;margin-right:auto}
 #gallery .row{margin:10px 0;gap:6px;flex-wrap:wrap}
-.classes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.classes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 #gallery small{display:block;margin-top:12px}
 #gallery button.on{background:#ffcf80;color:#14242a}
 @media(max-width:620px){.classes{grid-template-columns:1fr 1fr}#gallery strong{width:100%;font-size:18px}#gallery button{padding:7px;font-size:13px}}
@@ -347,3 +347,5 @@ header nav button.on,header nav button:hover,.controls button:hover,.wing button
  .wide .wing .row{grid-column:span 2;justify-content:center}
  .wide #starWing .twins{grid-column:1;grid-row:1}
 }
+
+#gallery [data-guess].on:disabled{opacity:1}#quizShips{margin-top:12px}

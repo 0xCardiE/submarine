@@ -3,7 +3,7 @@ global.Path2D=class{moveTo(){}lineTo(){}closePath(){}}
 const src=require('esbuild').buildSync({stdin:{contents:"export * from './traffic';export * from './encounter';export {dist,zones,az,land,move} from './world'",resolveDir:process.cwd()},bundle:true,platform:'node',write:false})
 const api={};new Function('module',src.outputFiles[0].text)(api)
 const {advanceTraffic,populate,outfit,play,sweep,alarm,pressure,dist,hearts,lineAt,zones,land,move,sinkTime,at,az}=api.exports
-assert.equal(new Set(hearts).size,4);assert(hearts.every(v=>v>4));assert(sinkTime>=60)
+assert.equal(new Set(hearts).size,6);assert(hearts.every(v=>v>4));assert(sinkTime>=60)
 const blank=()=>({...zones[0],time:0,heading:90,bearing:90,tilt:0,depth:8,mode:'patrol',difficulty:2,zone:0,ships:[]})
 for(let gun of [false,true]){
  let p={...blank(),bearing:gun?270:45,heading:270},q=play(p,gun,1);p.bearing=0

@@ -13,12 +13,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const results=await p.evaluate(()=>{
  const click=id=>document.getElementById(id).click()
  const results=[]
- for(let i=0;i<14;i++){
- if(i<8){
+ for(let i=0;i<17;i++){
+ if(i<11){
  click('encounter')
  document.querySelectorAll('[data-episode]')[i].click()
  }else{
- click('new');document.getElementById('area').value=String(i-8);click('sail')
+ click('new');document.getElementById('area').value=String(i-11);click('sail')
  }
  const q=JSON.parse(localStorage.getItem('aw2-0'))
  results.push(q)
@@ -36,11 +36,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  updateWatch(q,.25,()=>{},()=>{})
  return damage
  }
- assert.equal(mode,i<8?'battle':'career')
- if(i>=8)assert.equal(zone,i-8)
+ assert.equal(mode,i<11?'battle':'career')
+ if(i>=11)assert.equal(zone,i-11)
  assert(depth>0&&order===depth&&!escort)
  for(let j=0;j<20;j++){assert.equal(tick(),0);assert(!q.escort)}
- if(i>=8)return
+ if(i>=11)return
  q.depth=q.dive=0
  let spotted=false,warning=false,damage=0
  for(let j=0;j<540&&!damage;j++){

@@ -1,15 +1,20 @@
 const assert=require('node:assert/strict')
 global.Path2D=class{moveTo(){}lineTo(){}closePath(){}}
 const api={}
-const src=require('esbuild').buildSync({stdin:{contents:"export * from './traffic';export * from './world';export * from './endurance'",resolveDir:process.cwd()},bundle:true,platform:'node',write:false})
+const src=require('esbuild').buildSync({stdin:{contents:"export * from './traffic';export * from './world';export * from './endurance';export * from './ships'",resolveDir:process.cwd()},bundle:true,platform:'node',write:false})
 new Function('module',src.outputFiles[0].text)(api)
 const {loadWorld,openCrossing,advanceTraffic,dist,delta,az,land,underHull,move,draft}=api.exports
 loadWorld().then(()=>{
- for(let episode=0;episode<8;episode++){
- const count=[1,2,3,2,1,2,3,4][episode]
+ for(let episode=0;episode<11;episode++){
+ const count=[1,2,3,2,1,2,3,4,2,1,2][episode]
  const ships=Array.from({length:Math.min(4,count+1)},(_,i)=>({i,type:i===count?3:i,hp:2,sunk:null,convoy:0}))
  const p={episode,ships,mode:'battle',time:0}
  openCrossing(p)
+ for(const s of ships){
+ const c=api.exports.classes[s.type]
+ assert(s.independent>=c.min*api.exports.knot&&s.independent<=c.max*api.exports.knot)
+ }
+ assert.equal(ships[0].pace,Math.min(...ships.map(s=>s.independent)))
  const first=ships[0],opening=delta(az(p,first)-p.heading)
  console.log(episode+1,p.crossing.route,opening.toFixed(1),Math.floor(underHull(p,p.heading)),Math.round(p.crossing.at))
  assert(underHull(p,p.heading)>draft+10)

@@ -24,9 +24,9 @@ The log shows metres travelled this patrol. The first tab changes from Scope to 
 
 ## Ship gallery
 
-Choose **Ship gallery** to rotate and zoom the four vessels. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.
+Choose **Ship gallery** to rotate and zoom all six vessels. Open **Recognition school** for a shuffled six-ship challenge. Try **The island pair**, **Midnight express** and **Liberty run** for three different convoy speeds. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.
 
-![Cargo steamer in the ship gallery](docs/fleet.jpg)
+![Liberty ship in the ship gallery](docs/fleet.jpg)
 
 ## Run locally
 

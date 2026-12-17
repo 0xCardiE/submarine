@@ -2,7 +2,7 @@
 
 An original, fictional single-player submarine game built with Three.js, TypeScript, Web Audio and the Adriatic map from 0xCardiE/adriatic1575. Open Adriatic-Watch.html in a modern WebGL 2 browser. The game embeds the charts, depth survey, terrain, artwork, fonts and code. Use the title screen's Captain’s Manual for the complete controls and patrol guide.
 
-The game has six starting areas, three fictional hulls, a dated career, eight standalone missions and a practice run. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
+The game has six starting areas, three fictional hulls, a dated career, eleven standalone missions and a practice run. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
 
 The game stores automatic and numbered saves locally. Export JSON to move between browsers. Saves from the earlier photography prototype are incompatible.
 
@@ -67,7 +67,7 @@ Run node events.cjs to exercise collisions, misses, optional failures, escape an
 
 ## Fleet and sound update
 
-Open **Ship gallery** from the main menu to rotate the original ship meshes. The gallery and patrol renderer share geometry from fleet.ts. The sea and moving waterline use a common swell pattern. Hull motion uses four samples and a smoothed bank during turns. This is a visual approximation of buoyancy. The two close camera modes still use the existing submarine model.
+Open **Ship gallery** from the main menu to rotate the original ship meshes. The gallery and patrol renderer share geometry from fleet.ts. The sea and moving waterline use a common swell pattern. Hull motion uses 27 samples and a smoothed bank during turns. This is a visual approximation of buoyancy. The two close camera modes still use the existing submarine model.
 
 Visual references include [SS Jeremiah O’Brien](https://commons.wikimedia.org/wiki/File:Jeremiah_O.Brien_2022-c.jpg), [Hat Creek](https://commons.wikimedia.org/wiki/File:Type_T2-SE-A1_tanker_Hat_Creek_underway_at_sea_on_16_August_1943.jpg), [HMCS Regina](https://commons.wikimedia.org/wiki/File:HMCS_Regina_K234_CT-252.jpg) and the [Three.js water masking discussion](https://discourse.threejs.org/t/parametric-boat-with-dynamic-water-masking/88150). No photos or marketplace meshes are embedded.
 
@@ -84,3 +84,5 @@ With the game on port 3000, run `node sea-motion.cjs` to sample consecutive sea 
 ### Ship waterline and sinking checks
 
 Run `node bow-view.cjs` to check the bow foam as an approaching vessel crosses the centre line at 2× and 4×. The test compares frames with nearly identical geometry and a fixed wave clock, then tests the particle loops. Run `node loss-view.cjs` to check flame pixels during a broadside sinking. Both tests take an optional `CAPTURE` path prefix. With the build on port 3000, `node sinking.cjs` checks the metal resonance channels during a saved sinking.
+
+Run `node classes.cjs` with the preview on port 3000 to test the six models, recognition challenge and three new mission reloads. Independent class ratings live in ships.ts. Regular services and mission formations follow the slowest vessel.

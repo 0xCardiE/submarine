@@ -52,7 +52,7 @@ export function shipEffects(map){
  if(!group.visible)return
  // Transform just the anchors. Gravity, wind and the sea stay in world space.
  for(let k=0;k<3;k++){
- anchor.set([[-27,3,44],[-15,5,45],[-28,8,35],[-20,8,39]][s.type][k],[[10,18,10],[15,8,15],[24,22,18],[21,12,11]][s.type][k],k===1?-5:5).applyMatrix4(g.matrixWorld)
+ anchor.set([[-27,3,44],[-15,5,45],[-28,8,35],[-20,8,39],[-34,-4,40],[-36,3,43]][s.type][k],[[10,18,10],[15,8,15],[24,22,18],[21,12,11],[11,11,19],[11,21,11]][s.type][k],k===1?-5:5).applyMatrix4(g.matrixWorld)
  const level=swell(p.x+anchor.x,p.z-anchor.z,t,storm)
  const exposure=smooth(anchor.y-level,0,3*span)
  const heat=exposure*(s.burning?1:1-smooth(hit,1,3))

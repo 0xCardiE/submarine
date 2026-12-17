@@ -40,7 +40,9 @@ Silent running is in Stations → Sound. It orders 3 kt and caps speed at 4 kt.
 The Engine page estimates battery time at your current speed. Air is a separate limit. Full submerged power drains a fresh battery in about 34 minutes aboard Petrel, 54 aboard Nautilus and 89 aboard Atlas. Petrel accelerates fastest and Atlas takes longer to gather speed.
 |
 A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
-['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate the four ship models. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate all six ship models. Recognition school shuffles the models for a six-round identification challenge. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+|
+Independent speeds are 5–8 kt for a small coastal freighter, 7–10 kt for an older cargo steamer, 11 kt for a Liberty ship, 9–13 kt for an oil tanker, 15–25 kt for a passenger liner and 30–37 kt for a responding destroyer. A ship in convoy can travel below these speeds. Liberty ships join local career traffic from 1942.
 |
 Ships cruise between changes of course, turn around headlands and can scatter when alarmed. Damaged ships slow down as their hull deteriorates. A ship with half its hull left can manage about one knot. The log records changes of state. Regular services continue across the gulf when you leave the area.
 |
@@ -102,7 +104,7 @@ When an alarm spreads, the group can split up and the escort can leave formation
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.
 |
 The battery refit extends electrical endurance, the fuel tank extends cruising range, and the pumps accelerate water removal. A mission return after meeting your quota ends the patrol and applies the same replenishment.`],
-['Assignments','The service record',`New career begins a series of assignments. Missions offers eight standalone scenarios, a random choice and a practice run.
+['Assignments','The service record',`New career begins a series of assignments. Missions offers eleven standalone scenarios, a random choice and a practice run.
 |
 A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Each scenario opens with a contact card.
 |
@@ -124,7 +126,7 @@ Select <strong>Chart → Ports</strong> to read port notices and check the next 
 |
 A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The lookout report shows estimated distance, then speed after a short observation. Identification adds name, class and tonnage. Practice vessels stay at 0 kt.
 |
-The recognition book illustrates the four classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
+The ship gallery illustrates all six classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
 ['Sailing orders','Your first career patrol',`Start a career in the Vis area to sail from Komiža on 10 June 1940. Read the dated bulletin and orders. Choose <strong>Cast off</strong> to follow the plotted legs or <strong>Review chart</strong> to inspect the passage. Retrieve unfinished orders from Chart → Ports.
 |
 The first assignment is a survey. The boat stops near the marker and logs completion. Choose <strong>Return</strong> for the passage back. Keep the chart open to follow the last leg into port.

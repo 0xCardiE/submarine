@@ -1,5 +1,6 @@
+import {classes,cruise,knot} from './ships'
 import {dist,move,az,land,clamp,delta,wrap} from './world'
-export const hearts=[11,12,13,9]
+export const hearts=classes.map(c=>c.hp)
 export const vitality=s=>s.hp/(s.maxHp||2)
 // A damaged ship keeps its own speed limit, independent of player speed.
 // Units are metres per second. A half-strength hull can make about 1 kt.
@@ -32,7 +33,7 @@ export function sweep(q,p,dt){
  if(land(x,z))return {x:a.x+(b.x-a.x)*(i-1)/steps,z:a.z+(b.z-a.z)*(i-1)/steps,reason:'Shore'}
  if(q.gun&&(p.time<q.when||i<steps))continue
  for(const s of actors){
- const size=[1,1.16,1.3,.66][s.type],angle=s.course*Math.PI/180
+ const size=classes[s.type].span/.92,angle=s.course*Math.PI/180
  const dx=x-s.x,dz=z-s.z,along=dx*Math.sin(angle)+dz*Math.cos(angle),side=dx*Math.cos(angle)-dz*Math.sin(angle)
  if(Math.hypot(Math.max(0,Math.abs(along)-56*size),side)<(q.gun?28:17)*size+5)return {x,z,ship:s,reason:q.dud?'Dud':''}
  }
@@ -55,8 +56,10 @@ export function recall(p){
 export function stepGuard(s,p,dt){
  if(!s.excursion)return false
  const chasing=s.i===p.guard&&p.escort>0
+ const top=s.independent>=30*knot?Math.min(s.independent,37*knot):cruise(3,s.line??0)
+ const pace=shipSpeed(s,chasing?top:Math.min(top,16))
  const goal=chasing?p:s.excursion,d=dist(s,goal)
- if(!chasing&&d<=shipSpeed(s,16)*dt){Object.assign(s,s.excursion);delete s.excursion;return true}
+ if(!chasing&&d<=pace*dt){Object.assign(s,s.excursion);delete s.excursion;return true}
  const heading=az(s,goal)
  s.course=!chasing&&d<25?heading:wrap(s.course+clamp(delta(heading-s.course),-dt*12,dt*12))
  if(chasing&&d<215){
@@ -64,7 +67,7 @@ export function stepGuard(s,p,dt){
  s.course=wrap(s.course+dt*27)
  if(d<145)s.course=wrap(heading+123)
  }
- const step=dt*shipSpeed(s,chasing?23:16)
+ const step=dt*pace
  let pos=move(s,s.course,step)
  if(chasing&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
  if(!chasing&&dist(pos,p)<115&&dist(s.excursion,p)>115){
