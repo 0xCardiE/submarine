@@ -260,8 +260,36 @@ export function floatShip(s,t,storm,span,sample=swell){
  const a=s.course*pi/180,dx=Math.sin(a),dz=Math.cos(a)
  const read=(along,side)=>sample(s.x+along*dx+side*dz,s.z+along*dz-side*dx,t,storm)
  const l=span*51,w=span*7
- const bow=read(l,0),stern=read(-l,0),star=read(0,w),port=read(0,-w)
- return {rise:(bow+stern+star+port)/4,pitch:Math.atan2(stern-bow,2*l),roll:Math.atan2(star-port,2*w)}
+ // Average the pressure along both sides of the hull. A single crest
+ // amidships should not twist the entire boat about its centre.
+ let height=0,moment=0,heel=0
+ for(let j=-4;j<=4;j++){
+ const star=read(j*l/4,w),port=read(j*l/4,-w)
+ const level=(star+port)*.5
+ height+=level;moment+=level*j;heel+=star-port
+ }
+ // Least-squares slope through the nine sections (sum of j² = 60).
+ return {rise:height/9,pitch:Math.atan2(-moment,15*l),roll:Math.atan2(heel,18*w)}
+}
+
+type Motion={rise:number,pitch:number,roll:number}
+type Ride={time:number,pose:Motion,velocity:Motion}
+// Exact critically damped response for a constant target over one frame.
+// Each vessel carries its own momentum. Reset on a new patrol or a long gap.
+export function settleHull(last:Ride|undefined,target:Motion,time:number,span:number):Ride{
+ const dt=last?time-last.time:0
+ if(!last||dt<0||dt>1.5)return {time,pose:{...target},velocity:{rise:0,pitch:0,roll:0}}
+ const {pose,velocity}=last
+ const inertia=Math.sqrt(span/.61)
+ for(const axis of ['rise','pitch','roll'] as const){
+ const rate=(axis==='rise'?1.65:axis==='pitch'?1.36:1.04)/inertia
+ const decay=Math.exp(-rate*dt),error=pose[axis]-target[axis]
+ const impulse=velocity[axis]+rate*error
+ pose[axis]=target[axis]+(error+impulse*dt)*decay
+ velocity[axis]=(velocity[axis]-rate*impulse*dt)*decay
+ }
+ last.time=time
+ return last
 }
 
 // A separate studio light rig lets the player examine the same mesh at any hour.

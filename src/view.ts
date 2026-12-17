@@ -7,7 +7,7 @@ import {sinkTime,shipSpeed} from './encounter'
 import {portsView} from './harbour'
 import {heave} from './conditions'
 import * as T from 'three'
-import {shipModel,sizeOf,funnel,floatShip} from './fleet'
+import {shipModel,sizeOf,funnel,floatShip,settleHull} from './fleet'
 export const rad=Math.PI/180
 const surfaceEffects=` if(boat.w>0.){
  vec2 vpos=direction*z+boat.xy;
@@ -436,6 +436,7 @@ export function createView(canvas,height){
  spray.frustumCulled=false;scene.add(spray)
  const own=vessel();scene.add(own.group)
  const mount=deckModel();own.group.add(mount.base)
+ let ride:ReturnType<typeof settleHull>
  let lensWet=0,lastBoat,shotAt=-1,burst=10,previous=0,lastLook=null,sway=0
  const pool=new Map()
  function getActor(s){
@@ -471,7 +472,13 @@ export function createView(canvas,height){
  const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=outside&&(rear||p.depth>10.55)
  const waterline=outside&&!below?T.MathUtils.smoothstep(p.depth,2,7):0
  const fired=p.gunReady-3.6
- if(lastBoat!==p){lensWet=0;lastBoat=p;shotAt=-1;burst=10;lastLook=null}
+ if(lastBoat!==p){
+ ride=undefined
+ for(const {g} of pool.values()){
+ g.userData.ride=undefined;g.userData.bank=0
+ delete g.userData.lastFrame;delete g.userData.lastCourse
+ }
+ lensWet=0;lastBoat=p;shotAt=-1;burst=10;lastLook=null}
  const elapsed=Math.max(0,t-previous)
  // Let the camera lean into a turn, then settle behind the rotating prop.
  const turn=deck&&lastLook!==null?Math.sin((p.bearing-lastLook)*rad):0
@@ -532,8 +539,11 @@ export function createView(canvas,height){
  u.spectral.value=+enhanced
  u.viewport.value.set(canvas.width,canvas.height)
  if(enhanced)ocean.update(t,storm,p.x+east,p.z+north)
- const trim=activeOcean?floatShip({...p,course:p.heading},t,storm,.61,ocean.height):null
- const wave=trim?trim.rise:(.072+storm*.33)*Math.sin(t*1.23)
+ const target=floatShip({x:p.x,z:p.z,course:p.heading},t,storm,.61,activeOcean?ocean.height:undefined)
+ ride=settleHull(ride,target,t,.61)
+ const trim=ride.pose
+ const coupling=1-.86*T.MathUtils.smoothstep(p.depth,1,11)
+ const wave=trim.rise*coupling
  const lift=outside?radiusBoat*rise*h/w*spread:0
  let eye=rear?lift-3.02:outside?lift+1:bridge?(deck?3.5:6.58)+wave:1.65+Math.max(0,1-p.depth/8)*4
  if(activeOcean&&scope){
@@ -558,7 +568,7 @@ export function createView(canvas,height){
  if(own.group.visible){
  own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed,p.depth,p.hull)
  own.group.position.set(0,below?0:wave-p.depth,0)
- own.group.rotation.set(below?.013*Math.sin(t*.67):trim?-trim.pitch:(.005+.018*storm)*Math.cos(t*1.23),-yaw,trim?trim.roll:(.012+.05*storm)*Math.sin(t*.94),'YXZ')
+ own.group.rotation.set(-trim.pitch*coupling,-yaw,trim.roll*coupling,'YXZ')
  }
  if(below){
  surface.visible=false;scene.fog.color.setHex(0x154756);scene.fog.density=.007
@@ -588,11 +598,13 @@ export function createView(canvas,height){
  }
  }
  const pose=descent(sink,s.i%2?1:-1)
- const span=sizeOf[i],motion=floatShip(s,t,storm,span,activeOcean?ocean.height:undefined)
+ const span=sizeOf[i],raw=floatShip(s,t,storm,span,activeOcean?ocean.height:undefined)
+ g.userData.ride=settleHull(g.userData.ride,raw,t,span)
+ const motion=g.userData.ride.pose
  const turn=((s.course-(g.userData.lastCourse??s.course)+540)%360)-180
  const elapsed=Math.max(.001,t-(g.userData.lastFrame??t))
- const bank=T.MathUtils.clamp(turn/elapsed,-9,9)*.006
- g.userData.bank=T.MathUtils.lerp(g.userData.bank||0,bank,1-Math.exp(-elapsed*.95))
+ const bank=T.MathUtils.clamp(turn/elapsed,-9,9)*.003
+ g.userData.bank=T.MathUtils.lerp(g.userData.bank||0,bank,1-Math.exp(-elapsed*.6))
  g.userData.lastFrame=t;g.userData.lastCourse=s.course
  const bob=motion.rise*(s.docked?.25:1)
  g.position.set(s.x-p.x,bob-pose.drop*span,p.z-s.z)

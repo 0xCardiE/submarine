@@ -13,7 +13,7 @@ export function conditions(p){
  const rain=Math.max(0,(storm-.3)/.7)
  return {fog,day,storm,rain,phase,sunHeight,period:hour<4.8||hour>=18.9?'Night':hour<7?'Dawn':hour<17?'Day':'Dusk',name:storm>.79?'Heavy seas':storm>.3?'Rain':fog>.32?'Fog':storm>.12?'Cloudy':'Fair'}
 }
-export function heave(t,storm){return .002*Math.sin(t*.84)+storm*storm*(.021*Math.sin(t*1.78)+.012*Math.cos(t*2.7))}
+export function heave(t,storm){return .0015*Math.sin(t*.58)+storm*storm*(.010*Math.sin(t*.78)+.004*Math.cos(t*1.05))}
 export function frontAt(p){
  // Travelling bands share a clock across the entire chart.
  const hour=(p.time+p.start)/3600
