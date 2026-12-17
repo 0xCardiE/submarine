@@ -2,6 +2,7 @@ import {stepGuard,shipSpeed,alarm,recall} from './encounter'
 import {land,dist,az,clamp,delta,wrap,move} from './world'
 import lanes from './lanes.json'
 export const docks=lanes.docks
+const knot=.51444
 const routes=lanes.lines.map(r=>{
  let ends=[0]
  for(let j=1;j<r.points.length;j++)ends.push(ends[j-1]+dist(r.points[j],r.points[j-1]))
@@ -39,11 +40,11 @@ function breakAway(p,s,dt){
  const turn=clamp((elapsed-s.i%3*1.6)/13,0,1)
  const escape=az(p,s)+side+17*Math.sin(elapsed*.083+s.i)
  wanted=wrap(s.breakOrigin+delta(escape-s.breakOrigin)*turn)
- pace=shipSpeed(s,5.4+s.pace*.58)
+ pace=shipSpeed(s,s.independent??s.pace)
  s.returning=true;s.docked=false
  }else{
  const dest={...s};locate(dest,0)
- pace=shipSpeed(s,Math.max(s.pace*1.65,7))
+ pace=shipSpeed(s,Math.max(s.independent??0,s.pace*1.14))
  if(dist(s,dest)<=pace*dt){s.breakAt=0;s.returning=false;s.alarm=false;s.warned=false;return false}
  wanted=az(s,dest);if(dist(s,dest)<26)s.course=wanted
  }
@@ -58,18 +59,27 @@ function breakAway(p,s,dt){
  }
  return true
 }
+// Progress uses metres throughout the round trip, including the two port calls.
+const dwell=s=>(s.layover??500)*s.pace
 function locate(s,dt){
- const r=routes[s.line],length=r.length,dwell=500*s.pace
- const x=repeat(s.progress,(length+dwell)*2)
- const reverse=x>=length+dwell
- const pos=reverse?Math.max(0,2*length+dwell-x):Math.min(length,x)
+ const r=routes[s.line],length=r.length,stay=dwell(s)
+ const x=repeat(s.progress,(length+stay)*2)
+ const reverse=x>=length+stay
+ const pos=reverse?Math.max(0,2*length+stay-x):Math.min(length,x)
  const at=lineAt(s.line,pos)
- s.docked=x>=length&&x<length+dwell||x>=length*2+dwell
+ s.docked=x>=length&&x<length+stay||x>=length*2+stay
  s.destination=reverse?r.origin:r.destination
  s.x=at.x;s.z=at.z
  const direction=wrap(at.course+(reverse?180:0))
  s.course=dt?wrap(s.course+clamp(delta(direction-s.course),-dt*4,dt*4)):direction
  s.goal=direction
+}
+// Fictional service timetables. Each column sails at the speed of its
+// slowest merchant. Independent speeds apply once the column scatters.
+const serviceKnots=[[6,7,8,9,10],[9,10,11,12,13],[15,16,17,18,19],[19]]
+function serviceSpeed(line,type){
+ const speeds=serviceKnots[type]
+ return speeds[(line*3+type)%speeds.length]*knot
 }
 export function populate(p,prev=null){
  let small=['training','battle'].includes(p.mode)
@@ -95,19 +105,30 @@ export function populate(p,prev=null){
  for(let line=0;line<lanes.services;line++){
  const r=routes[line]
  for(let j=0;j<3;j++){
- let i=p.ships.length,pace=3.7+(line%5)*.49
- const s={i,hp:2,course:0,goal:0,pace,flee:0,change:0,sunk:null,flash:-25,name:roll[line*3+j],type:j===2?3:(line+j)%3,convoy:line+1,line,known:false,observed:0,progress:(line%4===0?10:((line*.618+0.12)%1)*r.length)+j*420+pace*p.time}
+ const type=j===2?3:(line+j)%3
+ const i=p.ships.length,pace=Math.min(serviceSpeed(line,line%3),serviceSpeed(line,(line+1)%3))
+ const independent=serviceSpeed(line,type),layover=1200+600*(line%4)
+ const s={i,hp:2,course:0,goal:0,pace,flee:0,change:0,sunk:null,flash:-25,name:roll[line*3+j],type,independent,layover,convoy:line+1,line,known:false,observed:0,progress:(line%4===0?10:((line*.618+0.12)%1)*r.length)+j*420+pace*p.time}
  locate(s,0);p.ships.push(s)
  }}
 }
+export function convoyLimits(ships){
+ const caps=new Map()
+ for(const s of ships){
+ if(s.sunk!==null||s.excursion||s.returning||s.breakAt||s.docked)continue
+ caps.set(s.convoy,Math.min(caps.get(s.convoy)??Infinity,shipSpeed(s,s.pace)))
+ }
+ return caps
+}
 export function advanceTraffic(p,dt,record){
  if(p.mode==='training')return
+ const caps=convoyLimits(p.ships)
  for(let s of p.ships){
  if(s.sunk!==null)continue
  // During an excursion the rendezvous must move slower than the ship.
  const offRoute=s.excursion||s.returning||s.breakAt
- const cruise=shipSpeed(s,s.pace)
- s.progress+=dt*(offRoute&&cruise<s.pace?cruise*.5:cruise)
+ const cruise=Math.min(shipSpeed(s,s.pace),caps.get(s.convoy)??Infinity)
+ s.progress+=dt*(s.docked?s.pace:offRoute?cruise*.5:cruise)
  if(s.excursion){
  const back={...s};locate(back,0)
  s.excursion={x:back.x,z:back.z}
@@ -123,12 +144,30 @@ export function observe(s,p,dt){
  s.observed=(s.observed||0)+dt
  if(s.observed>=3.2)s.known=true
 }
+function transition(s,caps){
+ const r=routes[s.line],m=dwell(s)
+ const at=repeat(s.progress,(r.length+m)*2)
+ const next=[r.length,r.length+m,2*r.length+m,2*(r.length+m)].find(v=>v>at)
+ const speed=s.docked?s.pace:Math.min(shipSpeed(s,s.pace),caps.get(s.convoy)??Infinity)
+ return {seconds:(next-at)/speed,speed}
+}
+export function portNotice(p){
+ if(p.mode!=='career')return ''
+ const caps=convoyLimits(p.ships)
+ const report=p.ships.filter(s=>s.convoy>0&&s.sunk===null&&!s.excursion&&!s.returning&&!s.breakAt)
+ .map(s=>({s,...transition(s,caps)}))
+ .sort((a,b)=>a.seconds+dist(p,a.s)/6-b.seconds-dist(p,b.s)/6)[0]
+ if(!report)return ''
+ const {s,seconds,speed}=report
+ const eta=new Date((p.start+p.time+seconds)*1000).toISOString().slice(11,16)
+ return s.destination+' · Convoy '+s.convoy+(s.docked?' sailing ':' due ')+eta+' · '+Math.round(speed/knot)+' kt'
+}
 export function shippingBoard(p){
+ const caps=convoyLimits(p.ships)
  return p.ships.filter(s=>s.line!=null&&s.sunk===null&&(s.known||s.docked)).slice(0,12).map(s=>{
- const r=routes[s.line],m=s.pace*500
- let at=repeat(s.progress,(r.length+m)*2)
- let next=[r.length,r.length+m,2*r.length+m,2*(r.length+m)].find(v=>v>at)
- return [identity(s),s.docked?'Moored':'Under way',s.destination,Math.ceil((next-at)/(s.docked?s.pace:shipSpeed(s,s.pace))/60)]
+ const {seconds}=transition(s,caps)
+ if(s.excursion||s.breakAt||s.returning)return [identity(s),'Diverted',s.destination,'Delayed']
+ return [identity(s),s.docked?'Departs':'Arrives',s.destination,Math.ceil(seconds/60)]
  })
 }
 export function routesOnChart(c,X,Y){
@@ -157,4 +196,50 @@ export function updateWatch(p,dt,record,speak){
  speak('We have been spotted!')
  record('Spotted · '+identity(p.ships[p.guard])+' responding')
  return true
+}
+
+// Scenario layouts on the same port-to-port tracks shown by the chart.
+// [service, distance along route, side, gap to lane, opening lead, merchant knots]
+const crossings=[
+ [9,9100,1,890,490,[7]],
+ [0,64500,-1,1250,720,[8,10]],
+ [3,17200,1,1340,805,[10,12,16]],
+ [12,13300,-1,1050,615,[8,11]],
+ [11,9400,1,790,445,[6]],
+ [15,23000,-1,1130,730,[9,12]],
+ [7,43700,1,1020,550,[7,10,15]],
+ [15,30600,1,1410,865,[9,11,16]]
+] as const
+export function openCrossing(p){
+ const [line,along,side,gap,lead,knots]=crossings[p.episode]
+ const centre=lineAt(line,along)
+ const heading=wrap(centre.course+side*90)
+ Object.assign(p,move(centre,heading+180,gap))
+ p.course=p.heading=heading
+ const pace=Math.min(...knots)*knot
+ let slot=0
+ for(const s of p.ships){
+ s.independent=(s.type===3?19:knots[slot])*knot
+ const offset=s.type===3?285:-slot++*325
+ s.line=line;s.pace=pace;s.progress=along-lead+offset
+ locate(s,0)
+ }
+ p.bearing=az(p,p.ships[0])
+ const r=routes[line]
+ p.crossing={x:centre.x,z:centre.z,at:p.time+lead/pace,side:side===1?'right to left':'left to right',route:r.origin+' → '+r.destination,knots:Math.min(...knots)}
+}
+
+
+// Bring the inspection assignment's traffic inbound past the rendezvous.
+// Use the service's return leg so the ships keep moving after the meeting.
+export function inspectionRun(p,subSpeed){
+ const a=sector(p.zone),r=routes[a.index],pace=7*knot
+ const delay=(a.d-a.offset)/(subSpeed*knot)+125
+ for(const s of p.ships.filter(v=>v.convoy===0)){
+ s.line=a.index;s.pace=pace
+ const offset=s.type===3?285:-s.i*325
+ s.progress=2*r.length+dwell(s)-a.d-pace*delay+offset
+ locate(s,0)
+ }
+ p.assignment.eta=p.time+delay
 }

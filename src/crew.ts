@@ -63,7 +63,7 @@ export function maneuver(p,b,dt,turn,speed,storm){
  if(Math.abs(error)<.018||error*(p.dive-p.depth)<=0){p.depth=p.dive;p.vertical=0}
  let resistance=1-(p.depth===0?.13*storm:0)-p.wear*.23-Math.min(.15,Math.abs(p.yaw)*.014)
  const desired=speed*resistance*(p.blackout>0?.25:1)
- p.speed=toward(p.speed,desired,dt*(Math.abs(p.speed)>Math.abs(desired)||p.speed*desired<0?.58:.36)*eng)
+ p.speed=toward(p.speed,desired,dt*(Math.abs(p.speed)>Math.abs(desired)||p.speed*desired<0?.58:.36)*eng*(b.response??1))
 }
 export function crewMarkup(){
  return '<h2>Watch bill</h2><p id="standing"></p><div id="crewlist">'+roster.map(([name,role],i)=>'<section><label>'+(i<3?'Gold':'Blue')+' / '+role+'</label><h3>'+name+'</h3><span></span><progress max="100"></progress></section>').join('')+'</div><div class="row"><button id="swapWatch">Relieve watch</button><button id="autoWatch">Auto rotation</button><button id="voiceBtn">Voice</button></div><p id="health"></p>'

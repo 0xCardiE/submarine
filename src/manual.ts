@@ -3,7 +3,7 @@ export const book=[
 |
 Your first assignment is a survey. The marker on the chart shows the destination. When the crew completes the survey, select <strong>Return</strong> on the chart. Choose your shore leave after docking.
 |
-For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission starts independently. Practice run lets you explore the controls without a deadline.
+For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission opens submerged and stopped beside a shipping lane. The report gives the direction and first expected crossing time. View chart shows the same encounter. The forecast assumes the convoy stays on schedule. Practice run lets you explore the controls without a deadline.
 |
 In the watch menu, Ocean switches between Spectral and Lightweight. Spectral moves the sea surface and rocks the ships with the waves. Choose Lightweight for slower devices.
 |
@@ -36,6 +36,8 @@ Surface running spends fuel, and the generator charges the battery. Below the su
 Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets give orders to the ballast crew. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
 |
 Silent running is in Stations → Sound. It orders 3 kt and caps speed at 4 kt.
+|
+The Engine page estimates battery time at your current speed. Air is a separate limit. Full submerged power drains a fresh battery in about 34 minutes aboard Petrel, 54 aboard Nautilus and 89 aboard Atlas. Petrel accelerates fastest and Atlas takes longer to gather speed.
 |
 A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
 ['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate the four ship models. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
@@ -116,7 +118,7 @@ Gold and Blue trade places every four hours of game time. <strong>Relieve watch<
 A tired or injured watch works more slowly. Rest helps the off-duty crew recover. Smoke and emergency work increase fatigue. A port call gives the crew time to recover and restores worn machinery.
 |
 Try the drill on the Damage page, then check Crew. A leak can admit water while the party works. A blackout temporarily reduces power. Smoke can linger after a fire goes out. Select <strong>Voice</strong> to silence spoken reports while keeping the sea and machinery audible.`],
-['Port register','Following the regular services',`In Career, 72 named ships travel 24 regular routes. They continue their voyages beyond your horizon. Ships pause at either end of a route and then make the return crossing.
+['Port register','Following the regular services',`In Career, 72 named ships travel 24 regular routes. These fictional schedules continue beyond your horizon. Ships stay with the slowest member in formation. A scattered merchant may change speed. Harbour calls last 20 to 50 minutes. Radio brings a nearby port forecast every three hours. Ships pause at either end of a route and then make the return crossing.
 |
 Select <strong>Chart → Ports</strong> to read port notices and check the next change for listed ships. Select <strong>Toggle shipping lanes</strong> to show the regular routes. A lane tells you where the service runs. The ship may be elsewhere along it.
 |
