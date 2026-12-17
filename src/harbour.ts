@@ -1,66 +1,273 @@
 import * as T from 'three'
 import {dist,ports,height,land} from './world'
 import {docks} from './traffic'
+import {masonry,foliage} from './masonry'
+import {relief} from './coast'
 
-// Build each town once when its section of coast comes into view.
-function town(port){
- const g=new T.Group(),blocks=[],windows=[],jetty=docks[port.id]
+// Port-local X runs along the waterfront. Positive Z points out to sea.
+export function waterfront(port){
+ const berth=docks[port.id]
+ // The two lagoon services berth kilometres offshore. Search for the
+ // settlement around its map label even on these long approaches.
+ const ratio=Math.min(1,780/dist(berth,port))
+ const dock={x:port.x+(berth.x-port.x)*ratio,z:port.z+(berth.z-port.z)*ratio}
+ const bearing=Math.atan2(port.x-dock.x,dock.z-port.z)
+ let best=Infinity,angle=bearing,range=0
+ for(let k=-15;k<=15;k++){
+ const a=bearing+k*.086
+ for(let r=12;r<=2600;r+=12){
+ const x=dock.x+r*Math.sin(a),z=dock.z-r*Math.cos(a)
+ if(!land(x,z))continue
+ // Prefer a connected shore to offshore rocks or narrow spits.
+ let penalty=0
+ for(const offset of [48,96,164]){
+ if(!land(x+offset*Math.sin(a),z-offset*Math.cos(a)))penalty+=360
+ }
+ const cost=dist({x,z},port)+r*.17+Math.abs(height(x,z))*4+penalty
+ if(cost<best){best=cost;angle=a;range=r}
+ break
+ }
+ }
+ // Align streets with the shore, even when the approach is oblique.
+ const x=dock.x+range*Math.sin(angle),z=dock.z-range*Math.cos(angle)
+ let east=0,south=0
+ for(const radius of [65,140,220])for(let i=0;i<32;i++){
+ const a=i*Math.PI/16
+ if(land(x+radius*Math.sin(a),z-radius*Math.cos(a)))continue
+ east+=Math.sin(a);south+=Math.cos(a)
+ }
+ return {x,z,angle:Math.hypot(east,south)>5?Math.atan2(east,south):-angle}
+}
+
+function town(port,paint,solid,shapes,leaves){
+ const g=new T.Group(),origin=waterfront(port)
+ g.rotation.y=origin.angle;g.userData.origin=origin
+ const C=Math.cos(origin.angle),S=Math.sin(origin.angle)
+ function ground(x,z){
+ const a=origin.x+C*x+S*z,b=origin.z+S*x-C*z
+ return land(a,b)?relief(a,b,Math.max(.65,height(a,b))):-1
+ }
  let seed=Math.floor(Math.abs(port.x+port.z))
  const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
- function add(x,y,z,w,h,d,color,angle=0,lit=false){
+ // Soft contact shade under buildings and tree stands. The mask is in
+ // local coordinates so it stays anchored during terrain grid rebuilds.
+ const shade=document.createElement('canvas')
+ shade.width=shade.height=512
+ const pen=shade.getContext('2d')
+ pen.fillStyle='#fff';pen.fillRect(0,0,512,512)
+ pen.translate(256,256);pen.scale(.25,-.25)
+ function shadow(x,z,w,d){
+ pen.save();pen.translate(x,z);pen.scale(w,d)
+ const grad=pen.createRadialGradient(0,0,0,0,0,1)
+ grad.addColorStop(0,'#000b');grad.addColorStop(.57,'#0006');grad.addColorStop(1,'#0000')
+ pen.fillStyle=grad;pen.fillRect(-1,-1,2,2);pen.restore()
+ }
+ g.userData.shade=new T.CanvasTexture(shade)
+ const groups=shapes.map(()=>[])
+ const pos=[],uv=[]
+ function add(x,y,z,w,h,d,color,kind=0,angle=0){
  const mat=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),angle),new T.Vector3(w,h,d))
- ;(lit?windows:blocks).push({mat,color})
+ groups[kind].push({mat,color})
  }
- const dx=jetty.x-port.x,dz=port.z-jetty.z,dir=Math.atan2(dz,dx)
- // Choose a point on the visible shore near the port label.
- let ax=0,az=0,closest=Infinity
- for(let r=0;r<=1900;r+=35)for(let k=0;k<32;k++){
- const x=r*Math.cos(k*.19635),z=r*Math.sin(k*.19635),a=port.x+x,b=port.z-z
- if(r>closest)break
- if(land(a,b)&&height(a,b)>0&&height(a,b)<12){ax=x;az=z;closest=r;break}
+ function face(tile,a,b,c,d=c){
+ const u=(tile%4)/4,v=.75-Math.floor(tile/4)/4
+ const l=u+.002,r=u+.248,bottom=v+.002,top=v+.248
+ pos.push(...a,...b,...c)
+ uv.push(l,bottom,r,bottom,d===c?u+.125:r,top)
+ if(c!==d){pos.push(...a,...c,...d);uv.push(l,bottom,r,top,l,top)}
  }
- const C=Math.cos(dir),S=Math.sin(dir)
- for(let i=0;i<480;i++){
- let x=ax+(rng()-.5)*1400,z=az+(rng()-.5)*1050,y=height(port.x+x,port.z-z)
- if(y<1||y>160||!land(port.x+x,port.z-z))continue
- const w=10+rng()*17,h=6+rng()*13,d=10+rng()*14
- add(x,y+h/2-5,z,w,h+10,d,[0xd3be9c,0xccae87,0xeee0c5,0xbfaf9a][i%4])
- add(x,y+h+.6,z,w+2,2,d+2,0x93492e)
- add(x,y+h+2,z,w*.77,1.8,d*.73,0x9c5637)
- if(i%3!==0)add(x,y+h*.68,z,2.1,2.3,d+.2,0xffd69a,0,true)
- if(i%5===0)add(x,y+h*.4,z,w+.2,2.4,2,0xffc676,0,true)
+ function walls(x,y,z,w,h,d,tile){
+ const a=x-w/2,b=x+w/2,l=z-d/2,r=z+d/2,t=y+h
+ face(tile,[a,y,r],[b,y,r],[b,t,r],[a,t,r])
+ face(tile,[b,y,l],[a,y,l],[a,t,l],[b,t,l])
+ face(tile,[a,y,l],[a,y,r],[a,t,r],[a,t,l])
+ face(tile,[b,y,r],[b,y,l],[b,t,l],[b,t,r])
  }
- const wh=height(port.x+ax,port.z-az)
- for(const offset of [0,110,-145]){
- let x=ax-offset*S,z=az+offset*C
- add(x+85*C,2,z+85*S,190,3,14,0x726450,-dir)
- for(let j=12;j<181;j+=16)add(x+j*C,0,z+j*S,3,6,14,0x40382e,-dir)
- add(x+166*C,6,z+166*S,1,8,1,0x272d30)
- add(x+166*C,10,z+166*S,2.8,2,2.8,0xffbc61,0,true)
+ function roof(x,y,z,w,d,h,tile){
+ const a=x-w/2,b=x+w/2,l=z-d/2,r=z+d/2
+ const ridge=Math.max(0,w*.5-d*.36)
+ const left=[x-ridge,y+h,z],right=[x+ridge,y+h,z]
+ face(tile,[a,y,r],[b,y,r],right,left)
+ face(tile,[b,y,l],[a,y,l],left,right)
+ face(tile,[a,y,l],[a,y,r],left)
+ face(tile,[b,y,r],[b,y,l],right)
+ add(x,y-.16,z,w,.36,d,0x684330)
  }
- let bx=ax+C*180,bz=az+S*180
- add(bx,15,bz,10,26,10,0xede2c5);add(bx,21,bz,10.2,5,10.2,0xb24334)
- add(bx,28,bz,14,2,14,0x202c34);add(bx,31,bz,8,6,8,0x616d70)
- add(bx,35,bz,11,2,11,0x943823)
- add(ax,Math.max(0,wh)+12,az,32,28,21,0xc0ad95)
- for(const [list,mat] of [[blocks,new T.MeshLambertMaterial()],[windows,new T.MeshBasicMaterial()]] as any){
- const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,list.length)
- list.forEach((v,i)=>{mesh.setMatrixAt(i,v.mat);mesh.setColorAt(i,new T.Color(v.color))});g.add(mesh)
+ const large=['trieste','bari','venice','split','rijeka','ancona','brindisi','pula'].includes(port.id)
+ const village=port.radius<800
+ const reach=large?685:village?420:515
+ const lots=[]
+ let tower=null,score=Infinity
+ for(let row=0;row<(large?29:24);row++){
+ const z=224-row*21
+ for(let u=-reach;u<reach;u+=21){
+ const x=u+3*rng()+row%2*4,zz=z+4*rng()+7*Math.sin(x*.014)
+ const y=ground(x,zz)
+ if(y<0||y>115||rng()>(large?.97:.88)-Math.abs(x)/reach*.27-row*.013)continue
+ const w=12+6*rng(),d=10+6*rng()
+ const corners=[ground(x-w/2,zz+d/2),ground(x+w/2,zz+d/2),ground(x+w/2,zz-d/2),ground(x-w/2,zz-d/2)]
+ if(Math.min(...corners)<0||Math.max(...corners)-Math.min(...corners)>9)continue
+ const lot={x,y,z:zz,w,d}
+ lots.push(lot)
+ const rank=Math.abs(x-30)*.4+Math.abs(zz+98)+Math.abs(y-14)
+ if(rank<score){score=rank;tower=lot}
  }
- const lamp=new T.Mesh(new T.SphereGeometry(3.9,8,6),new T.MeshBasicMaterial({color:0xffe6a1}))
- lamp.position.set(bx,31,bz);g.add(lamp)
+ }
+ if(tower){
+ const near=q=>lots.filter(o=>Math.hypot(q.x-o.x,q.z-o.z)<60).length
+ if(near(tower)<6)tower=lots.find(q=>near(q)>=8)
+ }
+ for(const lot of lots){
+ const {x,y,z,w,d}=lot
+ shadow(x,z,w*1.14,d*1.16)
+ const base=y+.15
+ // Continuous stone plinths bury the lower edge on sloping plots.
+ walls(x,-3,z,w+.14,base+3,d+.14,14)
+ if(lot===tower){
+ const h=village?24:32
+ walls(x,base,z,9,h,9,14)
+ for(const j of [h-7,h,h+8])add(x,base+j,z,10.6,.81,10.6,0xe9d9b8)
+ walls(x,base+h,z,8.5,8,8.5,15)
+ roof(x,base+h+8.6,z,10,14,12,12)
+ add(x,base+h+21,z,.36,3,.36,0x362d1b)
+ add(x,base+h+21.6,z,1.9,.26,.26,0x362d1b)
+ continue
+ }
+ const floors=2+Math.min(2,Math.floor(rng()*(large?3:2.4)+(large?.7:0)))
+ const h=floors*(3.45+rng()*.58)
+ walls(x,base,z,w,h,d,(floors-2)*4+Math.floor(rng()*4))
+ roof(x,base+h,z,w+1,d+.96,2.4+d*.073,rng()>.57?12:13)
+ if(rng()<.72){
+ add(x+w*.28,base+h+2.6,z-1,1.04,3.8,1.14,0xbda387)
+ add(x+w*.28,base+h+4.6,z-1,1.21,.34,1.33,0x805645)
+ }
+ }
+ // Cypresses along lanes and irregular pine groves beyond the rooftops.
+ for(let i=0;i<1650;i++){
+ const x=(rng()-.5)*reach*3.1,z=286-rng()*970,y=ground(x,z)
+ if(y<1.6||y>240||lots.some(q=>Math.abs(q.x-x)<q.w*.5+2&&Math.abs(q.z-z)<q.d*.5+2))continue
+ const slim=rng()<.31,h=6+8*rng(),w=slim?h*.26:h*1.14,rotation=rng()*3.14
+ shadow(x,z,9,9)
+ const tint=[0xc0d4bd,0xc3cec2,0xa0b5ac,0xe3e0c3][i%4]
+ for(const angle of [rotation,rotation+Math.PI*.5])add(x,y+h*.5-1.6,z,w,h,1,tint,slim?5:6,angle)
+ if(!slim&&i%3){
+ for(const side of [-1,1]){
+ const u=x+side*5,v=z+4,level=ground(u,v)
+ if(level<2)continue
+ for(const a of [rotation,rotation+Math.PI*.5])add(u,level+h*.29-1,v,w*.74,h*.67,1,tint,6,a)
+ }
+ }
+ }
+ // Each quay segment follows the mapped water's edge.
+ const piers=[]
+ let last=null
+ for(let x=-reach;x<=reach;x+=10){
+ let z=268
+ while(z>-320&&ground(x,z)<0)z-=3
+ if(z<=-320||ground(x,z+3)>=0||ground(x,z)>14){last=null;continue}
+ if(last&&Math.abs(z-last.z)<24){
+ const a=last.x,b=x,l=last.z+4,r=z+4
+ face(14,[a,-2,l],[b,-2,r],[b,2.4,r],[a,2.4,l])
+ face(14,[a,2.4,l],[b,2.4,r],[b,2.4,r-13],[a,2.4,l-13])
+ add((a+b)/2,2.45,(l+r)/2,Math.hypot(10,l-r)+.4,.28,.9,0xc0ad8e,0,Math.atan2(l-r,10))
+ add(x,2.8,z+3,.54,.66,.54,0x353330)
+ }
+ last={x,z}
+ if(Math.abs(x)<290&&ground(x,z+45)<0&&ground(x,z+106)<0)piers.push({x,z})
+ }
+ function pier(x,z,len,main){
+ const w=main?12:6
+ add(x,1.72,z+len/2,w,1.05,len,0x887b68)
+ for(const side of [-1,1]){
+ for(let j=7;j<len;j+=9){
+ add(x+side*(w*.5-.55),0,z+j,.84,5.2,.84,0x423e35)
+ add(x+side*(w*.5-.55),2.71,z+j,1.01,.31,1.01,0x292d28)
+ }
+ }
+ for(let j=13;j<len-12;j+=22){
+ add(x,4.7,z+j,.23,5.4,.23,0x3c3934)
+ add(x,7.44,z+j,.89,.53,.89,0xe9ce8a)
+ }
+ }
+ if(piers.length){
+ piers.sort((a,b)=>Math.abs(a.x)-Math.abs(b.x))
+ const {x,z}=piers[0],len=village?86:124,b=z+len
+ pier(x,z,len,true)
+ // Small moored fishing craft with painted gunwales and bare masts.
+ for(let j=0;j<5;j++){
+ const side=j%2?1:-1,u=x+side*(10+rng()*2),v=z+22+Math.floor(j/2)*20
+ if(ground(u,v)>0)continue
+ const hull=[0x354956,0x793f2a,0x385b56,0x614936,0x233d48][j]
+ add(u,.23,v,2.12,1.3,6.21,hull,1)
+ add(u,.92,v,2.19,.47,6.32,0xe5cc9d,1)
+ add(u,1.17,v,1.85,.15,5.6,hull,1)
+ add(u,1.86,v-1,2.14,1.4,2.7,0xd3bb94)
+ add(u,2.11,v-1,2.18,.56,2.74,0x23363a)
+ add(u,5.63,v+1.6,.15,9.24,.15,0x523c28)
+ }
+ const secondary=piers.filter(q=>Math.abs(q.x-x)>102)
+ if(secondary.length)pier(secondary[0].x,secondary[0].z,67,false)
+ // Masonry beacon, gallery rail, glass lantern and conical cap.
+ add(x,.8,b,15,4,15,0x746e64,2)
+ add(x,10,b,8,16,8,0xe3d8ba,3)
+ add(x,13,b,7.1,3.5,7.1,0xa5442e,3)
+ add(x,18,b,9,.78,9,0x303936,2)
+ for(let i=0;i<12;i++){
+ const a=i*Math.PI/6
+ add(x+4*Math.sin(a),19,b+4*Math.cos(a),.16,1.8,.16,0x303936)
+ add(x+2.38*Math.sin(a),20.1,b+2.38*Math.cos(a),.18,4,.18,0x26373e)
+ }
+ add(x,19.87,b,8.3,.16,8.3,0x343b3c,2)
+ add(x,20.5,b,4.6,3.6,4.6,0x3a5055,2)
+ add(x,23.42,b,6.8,2.55,6.8,0x8c412e,4)
+ const lamp=new T.Mesh(shapes[1],new T.MeshBasicMaterial({color:0xffe6aa}))
+ lamp.position.set(x,21,b);g.userData.lamp=lamp;g.add(lamp)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.computeVertexNormals()
+ g.add(new T.Mesh(geo,paint));g.userData.geo=geo
+ groups.forEach((items,i)=>{
+ if(!items.length)return
+ const mesh=new T.InstancedMesh(shapes[i],i>=5?leaves[i-5]:solid,items.length)
+ items.forEach((v,j)=>{mesh.setMatrixAt(j,v.mat);mesh.setColorAt(j,new T.Color(v.color))})
+ g.add(mesh)
+ })
  return g
 }
-export function portsView(scene){
- const built=new Map()
+export function portsView(scene,shadeUniforms){
+ const built=new Map(),paint=masonry(),solid=new T.MeshLambertMaterial()
+ const leaves=[foliage(true),foliage(false)]
+ const shapes=[new T.BoxGeometry(),new T.DodecahedronGeometry(1),new T.CylinderGeometry(.5,.5,1,16),new T.CylinderGeometry(.36,.56,1,16),new T.ConeGeometry(.5,1,16),new T.PlaneGeometry(),new T.PlaneGeometry()]
  return (p,t,day,below=false)=>{
+ paint.emissiveIntensity=.9*(1-T.MathUtils.smoothstep(day,.14,.8))
+ let nearest=4000
+ shadeUniforms.strength.value=0
  for(const port of ports){
  let group=built.get(port)
- if(below||p.depth>12||dist(p,port)>12000){if(group)group.visible=false;continue}
- if(!group){group=town(port);scene.add(group);built.set(port,group)}
- group.visible=true;group.position.set(port.x-p.x,0,p.z-port.z)
- group.children[1].visible=day<.66
- group.children[2].scale.setScalar(.6+2*Math.pow(Math.max(Math.cos(t*1.6+port.x),0),16))
+ const distance=dist(p,port)
+ if(group&&distance>15500){
+ scene.remove(group);group.userData.geo.dispose();group.userData.shade.dispose();if(shadeUniforms.tex.value===group.userData.shade)shadeUniforms.tex.value=null
+ group.children.forEach(o=>{if(o.isInstancedMesh)o.dispose()})
+ group.userData.lamp?.material.dispose();built.delete(port)
+ continue
+ }
+ if(below||p.depth>12||distance>12000){if(group)group.visible=false;continue}
+ if(!group){group=town(port,paint,solid,shapes,leaves);scene.add(group);built.set(port,group)}
+ const {origin,lamp}=group.userData
+ for(const obj of group.children)if(obj.isInstancedMesh&&leaves.includes(obj.material))obj.visible=distance<5500
+ group.visible=true;group.position.set(origin.x-p.x,0,p.z-origin.z)
+ if(distance<nearest){
+ nearest=distance
+ shadeUniforms.tex.value=group.userData.shade
+ shadeUniforms.strength.value=1-T.MathUtils.smoothstep(distance,2000,4000)
+ shadeUniforms.transform.value.set(origin.x,-origin.z,Math.cos(origin.angle),Math.sin(origin.angle))
+ }
+ if(lamp){
+ lamp.visible=day<.88
+ lamp.scale.setScalar(2.46+(1-day)*1.35*Math.pow(Math.max(Math.cos(t*1.6+port.x),0),16))
+ }
  }
  }
 }

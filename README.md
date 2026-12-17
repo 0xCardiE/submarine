@@ -22,6 +22,12 @@ Press **X** to inspect your boat. At 8 m the orbit camera follows the raised per
 
 The log shows metres travelled this patrol. The first tab changes from Scope to Bridge at the surface. Choose **Binoculars** or press **B** on the bridge to raise and lower the glasses. Gun Deck appears alongside Bridge until you order a dive. In all three views the lookout reports estimated distance and speed for the ship in view, adding class and tonnage once identified. Practice ships are stationary. Choose a mission or career to watch moving ships.
 
+## Coastal towns
+
+Look toward Komiža through the binoculars to see tiled roofs, stone quays and moored boats. The game places towns along the mapped coast and lights their windows after sunset. Buildings and harbour fittings are decorative and procedurally generated.
+
+![Komiža waterfront, rendered with the game camera](docs/harbour.jpg)
+
 ## Ship gallery
 
 Choose **Ship gallery** to rotate and zoom all six vessels. Open **Recognition school** for a shuffled six-ship challenge. Try **The island pair**, **Midnight express** and **Liberty run** for three different convoy speeds. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.

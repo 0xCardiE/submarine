@@ -1,3 +1,4 @@
+import {relief} from './coast'
 import {classes} from './ships'
 import {makeOcean,oceanglsl} from './ocean'
 import {shipEffects,descent} from './foundering'
@@ -401,10 +402,11 @@ export function createView(canvas,height){
  renderer.autoClear=false;renderer.localClippingEnabled=true
  const scene=new T.Scene(),sky=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.5,48000),fixed=new T.Camera()
  let noise=new T.DataTexture(Uint8Array.from({length:65536},()=>Math.random()*256),256,256,T.RedFormat)
- 
+
  for(let tx of [noise]){tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.magFilter=tx.minFilter=T.LinearFilter;tx.needsUpdate=true}
  const mirror=new T.WebGLRenderTarget(640,320)
- const towns=portsView(scene)
+ const shade={tex:{value:null},strength:{value:0},transform:{value:new T.Vector4()}}
+ const towns=portsView(scene,shade)
  let u:any={worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},courses:{value:Array.from({length:4},()=>new T.Vector4())},wakes:{value:Array.from({length:4},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
  u.spectral={value:0};u.viewport={value:new T.Vector2()}
@@ -414,26 +416,29 @@ export function createView(canvas,height){
  const sun=new T.DirectionalLight(0xffcc89,3.2);sun.position.set(-5,3,-2)
  const ambient=new T.HemisphereLight(0xfff4e3,0x8db4d8,1.32)
  scene.add(sun,ambient);scene.fog=new T.FogExp2(0xb99c81,.000071)
- const terrain=new T.PlaneGeometry(40960,40960,288,288);terrain.rotateX(-Math.PI/2)
- const pos=terrain.attributes.position,col=new T.BufferAttribute(new Float32Array(pos.count*3),3)
- // Keep 12 m cells around the hull, widening gradually toward the horizon.
- const axis=n=>Math.sign(n)*(12*Math.abs(n)+Math.max(0,Math.abs(n)-60)**2*2.66)
- for(let i=0;i<pos.count;i++)pos.setXYZ(i,axis(i%289-144),0,axis(Math.floor(i/289)-144))
- terrain.setAttribute("color",col)
+ const terrain=new T.PlaneGeometry(40960,40960,384,384);terrain.rotateX(-Math.PI/2)
+ const pos=terrain.attributes.position
+ // Keep 16 m cells across the harbour, widening gradually toward the horizon.
+ const axis=n=>Math.sign(n)*(16*Math.abs(n)+Math.max(0,Math.abs(n)-144)**2*7.55)
+ for(let i=0;i<pos.count;i++)pos.setXYZ(i,axis(i%385-192),0,axis(Math.floor(i/385)-192))
  const surface=new T.Mesh(terrain,new T.ShaderMaterial({
- uniforms:{grain:{value:noise},light:u.light,solar:u.sun,alt:u.elevation,veil:u.mist},vertexColors:true,side:T.DoubleSide,
+ uniforms:{mirroring:{value:0},shadeMap:shade.tex,shadeOrigin:shade.transform,shadeStrength:shade.strength,modelOffset:{value:new T.Vector2()},origin:{value:new T.Vector2()},grain:{value:noise},light:u.light,solar:u.sun,alt:u.elevation,veil:u.mist},side:T.DoubleSide,
  vertexShader:`
- varying vec3 pt,normalV,tint;
- void main(){pt=position;normalV=normal;tint=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+ varying vec3 pt,normalV;
+
+ void main(){pt=position;normalV=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
  `,
  fragmentShader:`
- uniform sampler2D grain;
+ uniform sampler2D grain,shadeMap;
+ uniform vec4 shadeOrigin;
+ uniform float shadeStrength,mirroring;
+ uniform vec2 origin,modelOffset;
  uniform float light,veil,solar,alt;
- varying vec3 pt,normalV,tint;
+ varying vec3 pt,normalV;
  float layer(vec2 u){return texture2D(grain,u/256.).r;}
  void main(){
  if(pt.y<0.) discard;
- vec2 uv=pt.xz+pt.y*vec2(.26,.64);
+ vec2 uv=origin+pt.xz+pt.y*vec2(.26,.64);
  float f=.4*layer(uv*.017)+.27*layer(uv*.065)+.2*layer(uv*.21)+.13*layer(uv*.64);
  float sun=max(0.,dot(normalize(normalV),normalize(vec3(sin(solar),max(.15,alt),-cos(solar)))));
  float cliff=smoothstep(.33,.79,1.-normalV.y+f*.42);
@@ -449,31 +454,47 @@ export function createView(canvas,height){
  lit=mix(lit,vec3(.53,.48,.39)*(.51+sun*.93),stone*.54);
  lit*=.83+.28*layer(uv*.00054+solar*.7);
  lit+=vec3(.039,.042,.022)*layer(uv*.001)*elevation;
- float haze=1.-exp(-length(pt.xz)*(.00013+.00054*veil));
+ float grove=layer(uv*vec2(.34,.21))*.46+layer(uv*.12)*.54;
+ float terraces=smoothstep(.71,.93,fract(pt.y*.18+.21*f));
+ float arid=layer(uv*.0031);
+ lit=mix(lit,vec3(.39,.34,.23)*(.55+.84*sun),terraces*arid*.17*(1.-cliff));
+ lit*=.64+.75*grove;
+ float brushline=smoothstep(.35,.76,arid+.35*grove)*(1.-cliff);
+ lit=mix(lit,vec3(.132,.162,.083)*(.53+grove*1.25)*(.64+.92*sun),brushline*.56);
+ lit=mix(lit,vec3(.45,.412,.33)*(.65+.4*f+sun*.51),1.-smoothstep(.2,4.7,pt.y+f*2.));
+ float closeDetail=1.-smoothstep(600.,4400.,length(pt.xz+modelOffset));
+ float grit=layer(uv*1.1)*.52+layer(uv*2.7)*.29+layer(uv*6.)*.19;
+ lit*=1.+closeDetail*((grit-.5)*.81+.45*(f-.5));
+ if(shadeStrength>0.){
+ vec2 offset=pt.xz+origin-shadeOrigin.xy;
+ vec2 st=mat2(shadeOrigin.z,shadeOrigin.w,-shadeOrigin.w,shadeOrigin.z)*offset/2048.;
+ float strength=shadeStrength*(1.-smoothstep(.42,.5,max(abs(st.x),abs(st.y))));
+ lit*=mix(1.,texture2D(shadeMap,st+.5).r,strength);
+ }
+ float haze=1.-exp(-length(pt.xz+modelOffset)*(.00013+.00054*veil));
  float dawn=1.-smoothstep(.14,.46,alt);
- float along=max(0.,dot(normalize(pt.xz),vec2(sin(solar),-cos(solar))));
+ float along=max(0.,dot(normalize(pt.xz+modelOffset),vec2(sin(solar),-cos(solar))));
  float glow=pow(along,12.)*dawn*(1.-veil);
  float ridge=exp(-max(pt.y,0.)*.006);
  lit=mix(lit*vec3(.86,.91,1.),vec3(.365,.474,.574),haze*.89);
  lit+=vec3(.41,.19,.085)*glow*(.17+.48*ridge)*(.25+.75*haze);
  lit+=vec3(.12,.12,.13)*ridge*haze;
- gl_FragColor=vec4(lit*light,1.);
+ // The reflection pass samples linear RGB, unlike the display.
+ vec3 rgb=max(vec3(.0),lit*light);
+ gl_FragColor=vec4(mirroring>.5?pow(rgb,vec3(2.2)):rgb,1.);
  }`
  }))
  scene.add(surface)
  let ox=Infinity,oz=Infinity
  function rebuild(p){
  ox=Math.round(p.x/160)*160;oz=Math.round(p.z/160)*160
+ surface.material.uniforms.origin.value.set(ox,-oz)
  for(let i=0;i<pos.count;i++){
  let x=ox+pos.getX(i),z=oz-pos.getZ(i),h=height(x,z)
- if(Math.abs(x-ox)<900&&Math.abs(z-oz)<900)h=land(x,z)?Math.max(.65,h):-2
- let detail=(Math.sin(x*.057+z*.017)+Math.cos(z*.067-x*.078))*.5
- pos.setY(i,h>0?h+detail*Math.min(h*.23,13):Math.max(-2,h))
- let s=Math.max(.08,Math.min(1,.34+detail*.24+h/1200))
- if(h<9)col.setXYZ(i,.28,.255,.19)
- else col.setXYZ(i,.065+s*.16,.097+s*.14,.072+s*.105)
+ if(Math.abs(h)<25&&Math.abs(x-ox)<3500&&Math.abs(z-oz)<3500)h=land(x,z)?Math.max(.65,h):-2
+ pos.setY(i,relief(x,z,h))
  }
- terrain.computeVertexNormals();pos.needsUpdate=col.needsUpdate=true;terrain.computeBoundingSphere()
+ terrain.computeVertexNormals();pos.needsUpdate=true;terrain.computeBoundingSphere()
  }
  // Reuse a single depth-tested spray cloud for sea impacts.
  const particles=new T.BufferGeometry(),dots=new T.BufferAttribute(new Float32Array(400*3),3)
@@ -555,7 +576,7 @@ export function createView(canvas,height){
  const north=outside?-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-3.92*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
- surface.position.set(ox-p.x,0,p.z-oz);surface.visible=p.depth<=12
+ surface.position.set(ox-p.x,0,p.z-oz);surface.material.uniforms.modelOffset.value.set(ox-p.x,p.z-oz);surface.visible=p.depth<=12
  const ratio=Math.min(devicePixelRatio,1.5,1550/w)
  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w*ratio,h*ratio,false)
  const fx=p.splash
@@ -729,7 +750,9 @@ export function createView(canvas,height){
  // their billboards produces a second, unstable light source below the hull.
  cam.layers.set(0)
  if(p.depth<=12&&!below){
+ surface.material.uniforms.mirroring.value=1
  renderer.setRenderTarget(mirror);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(null)
+ surface.material.uniforms.mirroring.value=0
  }
  cam.layers.enable(1)
  const radius=Math.ceil(Math.min(h*.45,w*.465)*ratio)+3

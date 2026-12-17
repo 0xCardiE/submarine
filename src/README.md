@@ -86,3 +86,7 @@ With the game on port 3000, run `node sea-motion.cjs` to sample consecutive sea 
 Run `node bow-view.cjs` to check the bow foam as an approaching vessel crosses the centre line at 2× and 4×. The test compares frames with nearly identical geometry and a fixed wave clock, then tests the particle loops. Run `node loss-view.cjs` to check flame pixels during a broadside sinking. Both tests take an optional `CAPTURE` path prefix. With the build on port 3000, `node sinking.cjs` checks the metal resonance channels during a saved sinking.
 
 Run `node classes.cjs` with the preview on port 3000 to test the six models, recognition challenge and three new mission reloads. Independent class ratings live in ships.ts. Regular services and mission formations follow the slowest vessel.
+
+## Coastal scenery
+
+The port renderer uses chart land polygons to orient waterfronts and the terrain height field to seat buildings. Town layouts, piers, fishing craft, towers and beacon positions are procedural scenery. They do not change navigation, collision or mooring coordinates. Run `node harbours.cjs` to check every port for a land anchor, finite geometry, submerged visibility and release of distant town meshes.
