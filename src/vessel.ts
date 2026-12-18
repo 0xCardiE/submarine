@@ -272,8 +272,23 @@ export function vessel(){
  rim.position.copy(b.position);rim.position.y=5.47;rim.rotation.y=b.rotation.y;coaming.add(rim)
  }
  group.add(coaming)
+ const runoff=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xc2ecef,size:.081,transparent:true,depthWrite:false}))
+ const beads=new T.BufferAttribute(new Float32Array(960*3),3)
+ runoff.geometry.setAttribute('position',beads);runoff.layers.set(1);runoff.frustumCulled=false;group.add(runoff)
+ let wetUntil=-10
  const waterline=new T.Plane(vec(0,1,0),0)
  return {group,show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0)=>{
+ if(vertical<-.025&&depth>0&&depth<2.1||clearance>1.3)wetUntil=t+4
+ const wet=Math.min(1,Math.max(0,(wetUntil-t)/3))
+ runoff.visible=!below&&depth<1.8&&wet>0
+ if(runoff.visible){
+ runoff.material.opacity=.61*wet
+ for(let j=0;j<beads.count;j++){
+ const u=(t*1.72+j*.618033)%1,z=29*Math.sin(j*413.12)
+ beads.setXYZ(j,(j%2?1:-1)*(width(z)+.1+u*(.68+.24*Math.cos(j))),1.8-1.82*u*u,z+u*speed*.08)
+ }
+ beads.needsUpdate=true
+ }
  const strength=Math.min(1,Math.max(0,(speed-3)/12+storm*.33))*Math.max(0,Math.min(1,1-depth/2))
  spray.visible=!below&&strength>.05
  if(spray.visible){
@@ -310,6 +325,6 @@ export function vessel(){
  positions.needsUpdate=true
  }
  coaming.visible=bridge
- mat.clippingPlanes=below||spectral?[]:[waterline];mat.roughness=.64-storm*.28
+ mat.clippingPlanes=below||spectral?[]:[waterline];mat.roughness=.64-storm*.28-wet*.21
  }}
 }

@@ -16,6 +16,12 @@ Choose **Watch sinking** near a sinking ship and drag to orbit. To rescue surviv
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
+## Graphics
+
+From the **Watch menu**, choose Low, Medium, High (default) or Cinematic. For maximum detail choose **Cinematic → Anti-aliasing · Extra sampling** and leave adaptive resolution off. For slower devices enable adaptive resolution or switch to Medium. Frame stats shows timing and internal resolution.
+
+[Compare the eight new graphics scenes](output/Visuals.html?raw=true) in the downloadable slider. Watch for breaking surf, hull shadows, falling cargo, lifeboats and steam. Submerge near a recent loss to find the original class of ship on the seabed. The game uses procedural visual effects for flooding, foam and light. Existing saves without class data retain their older wreck models.
+
 ## Sea trials and repairs
 
 [Download the before-and-after comparison](output/Comparison.html?raw=true) and open it locally to compare eight scenes. Drag across the image to switch between the two renders.

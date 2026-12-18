@@ -125,3 +125,9 @@ The standalone comparison in `output/Comparison.html` pairs staged game renders 
 `node ride.cjs` measures RMS heave error against a wave plane fitted across the hull and RMS vertical acceleration from centered second differences. The reference course is due east at 7.2 m/s, sampled at 15 Hz for 36 seconds. The first four seconds are excluded. This measures the game model's response, not agreement with instrumented submarines. The heavy sea reference changed from 0.20165 m to 0.18298 m error and from 0.17945 m/s² to 0.16530 m/s² acceleration. `node hull-motion.cjs` checks frame-rate independence and hull inclinations.
 
 `node maintenance.cjs` covers interrupted work, kit progress, repair time and switching commands. Yard progress is tracked by boat model. Selecting another command or taking leave advances work on idle hulls. Music can be disabled independently from the watch menu. The adaptive score and pressure sounds are synthesized.
+
+## Graphics checks
+
+Run `node quality.cjs` with the latest game served at localhost on port 3000. It switches all four profiles during a patrol, checks sampling and stats, and reloads the game to test saved preferences. Run `node scenery.cjs` and `node loss-view.cjs` for scenery and fire checks.
+
+The paired captures use `visuals.cjs`. For the earlier build, copy the harness into the d3400d4 source directory, remove the graphics import and setLevel call, and omit the type field on the staged wreck. Run `node visuals.cjs old30- >/tmp/old30`. In the updated source run `node visuals.cjs final30- >/tmp/final30`, then `python3 visual_report.py`. Use the same browser and device for both runs and run the scenes separately from other tests. The report uses software rendering and GPU readback, so its timings are useful for comparing these scenes only.

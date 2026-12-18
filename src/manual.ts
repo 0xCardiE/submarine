@@ -170,3 +170,9 @@ The watch menu has a separate <strong>Music</strong> switch. It controls the tit
 Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Drag to orbit, scroll to change distance and use W A S D to move. Save PNG captures the view without the controls. Return resumes the watch.
 |
 At debrief, <strong>Patrol track → Play track</strong> runs through recorded positions, depth and hull condition. Drag the slider to inspect a particular sample.`])
+
+book.push(['Graphics','Tuning the view',`Open the <strong>Watch menu</strong> during a patrol. Low uses lightweight water. Medium restores the spectral sea. High is the default. Cinematic adds moving vessel shadows, denser shoals, longer scenery range and sharper reflections. Selecting a preset also sets the ocean mode. You can override the water separately.
+|
+<strong>Frame stats</strong> shows frames per second, average and peak frame time, and the internal drawing size. At 60 frames per second each frame takes about 17 ms. At 30 it takes 33 ms.
+|
+Choose <strong>Extra sampling</strong> to smooth thin rigging and railings when there is room under the preset’s resolution cap. This increases GPU work. Try <strong>Adaptive resolution</strong> for busy harbours. It reduces drawing resolution during slow periods and restores detail when the frame time improves. Your choices are saved in this browser.`])

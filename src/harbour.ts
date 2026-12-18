@@ -1,3 +1,4 @@
+import {profile} from './graphics'
 import {district} from './landmarks'
 import {dockLife,lantern} from './life'
 import * as T from 'three'
@@ -304,7 +305,7 @@ export function portsView(scene,shadeUniforms){
  group.userData.lights?.material.dispose();group.userData.lights?.geometry.dispose();group.userData.beam?.dispose();group.userData.life?.dispose();group.userData.lamp?.material.dispose();built.delete(port)
  continue
  }
- if(below||p.depth>12||distance>12000){if(group)group.visible=false;continue}
+ if(below||p.depth>12||distance>profile.range){if(group)group.visible=false;continue}
  if(!group){group=town(port,paint,solid,shapes,leaves);scene.add(group);built.set(port,group)}
  const {origin,lamp,life}=group.userData
  if(life){
@@ -313,7 +314,7 @@ export function portsView(scene,shadeUniforms){
  if(distance<1300)skiffs.push({x:origin.x+c*x+s*z,z:origin.z+s*x-c*z,dx:Math.sin(origin.angle+yaw),dz:-Math.cos(origin.angle+yaw),speed})
  },((p.start??43200)+(p.time||0))/3600%24)
  }
- for(const obj of group.children)if(obj.isInstancedMesh&&leaves.includes(obj.material))obj.visible=distance<5500
+ for(const obj of group.children)if(obj.isInstancedMesh&&leaves.includes(obj.material))obj.visible=distance<Math.min(profile.range*.6,5500)
  group.visible=true;group.position.set(origin.x-p.x,0,p.z-origin.z)
  if(distance<nearest){
  nearest=distance

@@ -36,8 +36,9 @@ export function castaways(group){
  man.visible=!!s.people&&i<s.people&&!s.rescued&&s.sunk!==null&&elapsed>=0&&age<duration(s)+155
  if(!man.visible)return
  const u=Math.min(1,elapsed/1.82),swim=Math.max(0,elapsed-1.82),phase=i*9.4+s.seed
- const along=(i-3.5)*9*span+Math.sin(phase)*swim*.15
- const lateral=side*((8+u*7)*span+Math.min(swim,105)*(.14+.08*Math.sin(i)))
+ const reach=T.MathUtils.smoothstep(swim,2,35+i*4)
+ const along=((i-3.5)*9*span+Math.sin(phase)*swim*.15)*(1-reach)+(i-3.5)*reach
+ const lateral=side*((1-reach)*((8+u*7)*span+Math.min(swim,105)*(.14+.08*Math.sin(i)))+reach*(10*span+11+.054*age))
  const x=s.x+along*Math.sin(angle)+lateral*Math.cos(angle)
  const z=s.z+along*Math.cos(angle)-lateral*Math.sin(angle)
  const y=sample(x,z)+.12+.09*Math.sin(t*3+phase)

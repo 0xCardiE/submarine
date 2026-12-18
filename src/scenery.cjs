@@ -5,6 +5,7 @@ import * as T from 'three'
 import {watchmen,dockLife} from './life'
 import {loadWorld,ports,land} from './world'
 import {portsView} from './harbour'
+import {shipModel,distantHull} from './fleet'
 import {seabed} from './scenery'
 import {breeze} from './foundering'
 window.exercise=async()=>{
@@ -41,8 +42,17 @@ window.exercise=async()=>{
  const hull=()=>ocean.children[0].children.at(-2).count
  floor(p,0,true);const early=hull()
  p.time=110;floor(p,20,true);const late=hull()
+ const classGeometry=shipModel(1).geometry
+ const halves=()=>ocean.children[0].children.filter(o=>o.visible&&o.geometry===classGeometry).length
+ Object.assign(p.wrecks[0],{type:1,split:true})
+ floor(p,21,true);const split=halves()
+ p.wrecks.length=0;floor(p,22,true);const cleared=halves()===0
+ const lod=Array.from({length:6},(_,i)=>{
+ const low=distantHull(i),high=shipModel(i).geometry
+ return Math.round(low.index.count/high.attributes.position.count*100)
+ })
  floor(p,30,false)
- return {walking,piers,tracked,fishing,safe,early,late,hidden:!ocean.children[0].visible,wind:breeze(0,1).x>breeze(0,0).x}
+ return {split,cleared,lod,walking,piers,tracked,fishing,safe,early,late,hidden:!ocean.children[0].visible,wind:breeze(0,1).x>breeze(0,0).x}
 }
 `},bundle:true,write:false}).outputFiles[0].text
 ;(async()=>{
@@ -52,6 +62,7 @@ window.exercise=async()=>{
  await page.addScriptTag({content:js})
  const r=await page.evaluate(()=>window.exercise())
  console.log(r)
+ assert(r.split===2&&r.cleared&&r.lod.every(n=>n>0&&n<100))
  assert(r.walking&&r.wind&&r.hidden&&r.safe)
  assert(r.piers>0&&r.piers===r.tracked&&r.fishing>0)
  assert(r.early===0&&r.late>40)

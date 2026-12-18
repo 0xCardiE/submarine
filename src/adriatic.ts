@@ -126,10 +126,12 @@ export function crossings(scene){
  const age=p.time-wreck.time
  if(age<7||age>1700||dist(wreck,p)>1350)continue
  for(let j=0;j<17;j++){
- const slip=Math.min(1,(age-7)/14)
+ const slip=T.MathUtils.smoothstep(age,7+j*2,21+j*2)
  const pos=move(wreck,j>1?j*137: wreck.course+(j?90:-90),j>1?16+j*2+.05*age:10* wreck.span+9*slip+.054*age)
  if(land(pos.x,pos.z))continue
- at(pos,sample(pos.x,pos.z)+(j<2?5*(1-slip):0),j*7,.08*Math.sin(t+j))
+ const lift=j<2?(wreck.type===2?13:8)*wreck.span*(1-slip):0
+ at(pos,sample(pos.x,pos.z)+lift,j<2?wreck.course*rad+slip*.24*Math.sin(j*37+t*.17):j*7,.08*Math.sin(t+j))
+ if(lift>.1)for(const side of [-1,1])shape(2,0,(1+9*slip)*.5+.8,side*2.6,.052,1+9*slip,.052,0x42362b)
  if(j>1)shape(1,0,.08,0,.45,.26,1+j%4,0x795331)
  else{
  shape(0,0,.06,0,1.39,.83,4.11,0x914622)

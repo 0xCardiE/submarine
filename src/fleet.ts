@@ -570,3 +570,22 @@ export function inspectFleet(host:HTMLElement,initial:number,titles:string[]){
  show(initial)
  return show
 }
+
+// Retain the painted hull and superstructure at long range. Omit small fittings.
+const distant=new Map<number,T.BufferGeometry>()
+export function distantHull(kind){
+ if(!distant.has(kind)){
+ const src=shipModel(kind).geometry,xyz=src.attributes.position
+ const indices=[]
+ for(let i=0;i<xyz.count;i+=3){
+ const a=new T.Vector3().fromBufferAttribute(xyz,i)
+ const b=new T.Vector3().fromBufferAttribute(xyz,i+1).sub(a)
+ const c=new T.Vector3().fromBufferAttribute(xyz,i+2).sub(a)
+ if(b.cross(c).lengthSq()>.15)indices.push(i,i+1,i+2)
+ }
+ const geo=new T.BufferGeometry()
+ for(const name in src.attributes)geo.setAttribute(name,src.attributes[name])
+ geo.setIndex(indices);distant.set(kind,geo)
+ }
+ return distant.get(kind)
+}

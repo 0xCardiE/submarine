@@ -1,3 +1,4 @@
+import {batch} from './life'
 import {castaways} from './rescue'
 import * as T from 'three'
 import {swell} from './fleet'
@@ -112,6 +113,8 @@ export function shipEffects(map){
  const slick=Array.from({length:12},(_,i)=>flame(i+9))
  group.add(...flames,...slick)
  const swimmers=castaways(group)
+ const cargo=batch(group,72)
+ const steam=Array.from({length:16},()=>sprite(map,0xdbebeb))
  const glow=new T.PointLight(0xff8423,0,76,2)
  group.add(glow)
  const smoke=Array.from({length:27},billow)
@@ -137,6 +140,37 @@ export function shipEffects(map){
  if(!group.visible)return
  swimmers(s,p,t,sample)
  const wind=breeze(t,storm)
+ // Vent steam when the boiler deck comes awash. Keep the plume vertical
+ // while the hull lists, and let it drift downwind.
+ const vent=g.userData.half?.visible?g.userData.half:g
+ anchor.set(s.type===1?44:6,s.type===2?15:10,1).applyMatrix4(vent.matrixWorld)
+ const over=anchor.y-sample(p.x+anchor.x,p.z-anchor.z)
+ const pressure=smooth(f,.08,.28)*(1-smooth(f,.46,.74))*smooth(over,-5,1)
+ steam.forEach((v,j)=>{
+ v.visible=pressure>.001
+ if(!v.visible)return
+ const k=(j/16+t*.31)%1
+ v.position.copy(anchor)
+ v.position.y+=k*26
+ v.position.x+=wind.x*k*k*14+Math.sin(j*39)*k*6
+ v.position.z+=wind.z*k*k*14+Math.cos(j*11)*k*6
+ v.scale.setScalar(3+17*k)
+ v.material.opacity=pressure*(1-k)*.46
+ })
+ cargo.clear()
+ if(f>0&&[0,4,5].includes(s.type)){
+ for(let j=0;j<12;j++){
+ const u=smooth(f,.055+j*.014,.22+j*.017)
+ const side=j%2?1:-1
+ anchor.set((j%3===0?37:-33)+5*Math.sin(j*2.7)-7*u,9.7-16*u**4,side*(4+2*Math.cos(j)+11*u)).applyMatrix4(g.matrixWorld)
+ const level=sample(p.x+anchor.x,p.z-anchor.z)
+ if(anchor.y<level-.7)continue
+ const turn=g.rotation.y+u*j,tilt=g.rotation.z+u*2
+ cargo.put(1,anchor.x,anchor.y,anchor.z,2*span,1.42*span,1.73*span,j%2?0xa67042:0x735034,tilt,turn,u*3)
+ cargo.put(1,anchor.x,anchor.y,anchor.z,.28*span,1.45*span,1.76*span,0x413526,tilt,turn,u*3)
+ }
+ }
+ cargo.finish()
  for(let j=0;j<slick.length;j++){
  const v=slick[j],age=p.time-s.sunk
  v.visible=!!s.oil&&f>0&&age>4&&f<.96

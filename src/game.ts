@@ -1,3 +1,4 @@
+import {configure,measure} from './graphics'
 import {bookYard,readiness,turnAround,seal} from './maintenance'
 import {drawBrief,shoreOffice} from './presentation'
 import {voyages,prepare,serviceTick,serviceHint,collect,archive,nextVoyage} from './voyages'
@@ -516,6 +517,7 @@ function menu(){
  $('photo').onclick=()=>watchFilm()
  const label=()=>$('cinema').textContent='Torpedo camera · '+(cinema?'On':'Off')
  label();$('cinema').onclick=()=>{cinema=!cinema;label();try{localStorage.setItem('aw-film',String(+cinema))}catch{}}
+ configure(article,water=>{if(enhanced!==water)$('oceanMode').click()})
  $('oceanMode').onclick=()=>{
  enhanced=!enhanced;$('oceanMode').textContent=oceanLabel()
  try{localStorage.setItem('aw-ocean',enhanced?'spectral':'light')}catch{}
@@ -1064,7 +1066,7 @@ function resolve(shot,{x,z,ship:s,reason}){
  reply('Assignment complete.')
  }
  if(s.hp<=0){
- lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
+ lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({type:s.type,split:s.split,x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
  }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
 }
 function effects(muzzle){
@@ -1670,6 +1672,7 @@ function filmFrame(dt){
 }
 
 function frame(now){
+ measure(now,active&&!dlg.open&&!sailingShot&&!film&&optical(),$('sea'))
  if(!active||dlg.open&&dlg.classList.contains('yardView'))dockFrame(now)
  if(sailingShot){shotFrame(now);requestAnimationFrame(frame);return}
  let dt=Math.min(.35,(now-last)/1000);last=now

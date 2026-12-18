@@ -382,3 +382,8 @@ dialog.yardView::backdrop{background:transparent;backdrop-filter:none}
 #departure{touch-action:none}
 #photoSave{margin-left:auto}
 #task #deepView{pointer-events:auto;font:14px B;color:#e0c58f;margin:6px 0;padding:5px 8px}
+#graphics{border-block:1px solid #876c43;padding:12px 0;margin-top:12px}
+#graphics .row{flex-wrap:wrap;gap:4px;margin-top:6px}
+#graphics button{flex:1;padding:8px;font-size:15px}
+#graphics p{margin:6px 0;font-size:11px;color:#c0cec7}
+#frameStats{position:fixed;top:10%;left:50%;transform:translateX(-50%);z-index:8;pointer-events:none;background:#071219da;padding:6px;color:#bceacc;font:11px M;white-space:nowrap}

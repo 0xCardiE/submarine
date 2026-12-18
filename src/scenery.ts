@@ -1,3 +1,5 @@
+import {shoals} from './marine'
+import {shipModel} from './fleet'
 import * as T from 'three'
 import {foliage} from './masonry'
 import {batch} from './life'
@@ -58,7 +60,7 @@ export function seabed(scene){
  float across=dot(rel,vec2(-hullShade.w,hullShade.z));
  float shade=exp(-pow(abs(along)*.031,4.)-across*across*.023);
  diffuseColor.rgb*=1.-.6*shade*exp(-abs((site.y+anchorDepth))*.02);
- diffuseColor.rgb*=.54+.12*ripple+.22*grit+.21*sin(q.x*.27+cos(q.y*.6))*cos(q.y*.17)+beam*.43;
+ diffuseColor.rgb*=.54+.12*ripple+.22*grit+.21*sin(q.x*.27+cos(q.y*.6))*cos(q.y*.17)+beam*(.17+.84*exp(site.y*.028));
  `)
  }
  const floor=new T.Mesh(geo,sand);g.add(floor)
@@ -72,7 +74,30 @@ export function seabed(scene){
  `)
  }
  const meadow=batch(g,18000,[grass],[weed])
- const rust=batch(g,560)
+ const life=shoals(g),rust=batch(g,560)
+ const wreckPool=new Map<string,T.Mesh>()
+ function wreckHull(type,half,index){
+ const key=[type,half,index].join('/')
+ if(!wreckPool.has(key)){
+ const hull=shipModel(type)
+ const paint=hull.material=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})
+ paint.customProgramCacheKey=()=> 'sunken-'+half
+ paint.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 plate;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ plate=position;
+ float fold=max(0.,position.y-14.);
+ transformed.y-=fold*.76;
+ transformed.z+=fold*.94;`)
+ shader.fragmentShader='varying vec3 plate;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ if((plate.x+sin(plate.y*1.7)+.4*sin(plate.z*3.))*${half}.0<0.)discard;
+ float patina=.5+.3*sin(plate.x*2.7+sin(plate.y*.6))+.2*cos(plate.x*.31+plate.z*1.5);
+ diffuseColor.rgb=mix(diffuseColor.rgb*.61,vec3(.183,.082,.038),patina*.66);
+ diffuseColor.rgb*=.5+.5*smoothstep(-1.,8.,plate.y);`)
+ }
+ wreckPool.set(key,hull);g.add(hull)
+ }
+ return wreckPool.get(key)
+ }
  let ox=Infinity,oz=Infinity
  function rebuild(){
  rocks.clear();meadow.clear()
@@ -82,6 +107,13 @@ export function seabed(scene){
  const y=-Math.max(3,d)-.6-r()*.43
  pos.setY(i,y)
  if(d<6||Math.hypot(x,z)>188)continue
+ if(a%96===0&&c%96===0&&d>15&&d<80&&r()<.65){
+ // Paired stacks of limestone meet over a narrow grotto.
+ for(let j=0;j<=16;j++){
+ const theta=j*Math.PI/16
+ rocks.put(0,x+10*Math.cos(theta),y+9*Math.sin(theta),z+1.6*r(),2.9+r(),3+r(),5+2*r(),j%2?0x635f51:0x746e58,theta,r()*.3)
+ }
+ }
  if(r()<.18)for(let j=0;j<4;j++){
  const h=.29+1.83*r()
  rocks.put(0,x+5*r()-2.5,y-.23,z+5*r()-2.5,h*1.46,h,h*1.21,j%2?0x615e4c:0x757360,r()*.51,r()*4)
@@ -103,12 +135,27 @@ export function seabed(scene){
  const yaw=p.heading*Math.PI/180
  shadow.value.set(p.x-ox,oz-p.z,Math.sin(yaw),-Math.cos(yaw));depthUniform.value=p.depth
  clock.value=t;g.position.set(ox-p.x,p.depth,p.z-oz)
+ life(p,t,ox,oz)
+ for(const hull of wreckPool.values())hull.visible=false
+ const used=new Map()
  rust.clear()
  for(const q of p.wrecks||[]){
  if(Math.hypot(q.x-p.x,q.z-p.z)>205||p.time-q.time<(q.duration||70))continue
  const root=new T.Object3D()
  const depth=bottom(q.x,q.z)
  if(depth<6)continue
+ if(Number.isInteger(q.type)&&q.type>=0&&q.type<6){
+ const n=used.get(q.type)||0;used.set(q.type,n+1)
+ const yaw=-Math.PI/2-(q.course||0)*Math.PI/180
+ for(const part of q.split?[-1,1]:[0]){
+ const hull=wreckHull(q.type,part,n)
+ hull.visible=true
+ hull.position.set(q.x-ox+part*13*Math.cos(yaw),-depth+1,oz-q.z-part*13*Math.sin(yaw))
+ hull.rotation.set(.46+part*.32,yaw+part*.14,.024,'YXZ')
+ hull.scale.setScalar(q.span||.77);hull.scale.y*=Math.min(1,(depth-3)/26)
+ }
+ continue
+ }
  root.position.set(q.x-ox,-depth-1.6,oz-q.z)
  root.rotation.set(.26,Math.PI/2-(q.course||0)*Math.PI/180,.025,'YXZ')
  root.scale.setScalar(q.span||.77)
