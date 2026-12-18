@@ -1,0 +1,138 @@
+import {voyages} from './voyages'
+import {scenes} from './scenes'
+
+// One row per distinct behaviour. The first field is also the persistent review key.
+const manual=`
+#Helm and navigation
+Set heading|Turn through north. The order marker leads the needle, then they meet.
+Align to glass|Look off the bow and align. The hull turns and the offset closes.
+Accelerate|Increase engine order. Speed and distance build progressively.
+Stop engines|Reduce order to zero. Travel coasts to a stop.
+Reverse|Cross zero and verify negative speed and backward chart travel.
+Dive|Order a deeper level. Check the target mark, trim and level-off.
+Return to eight metres|Use the depth shortcut and verify the needle meets the scope mark.
+Surface|Check the ascent, water crossing, bridge and deck access.
+Plot passage|Select open water beyond a headland. Check all legs for land clearance.
+Queue legs|Append waypoints and check each active leg advances.
+Cancel passage|Issue a manual helm order. Check that steering passes back to you.
+Port approach|Check automatic slowdown and stop at the berth.
+Chart scale|Zoom around the boat and check route, traffic and labels stay registered.
+Chart contacts|Select a vessel and verify the glass turns to its bearing.
+Time compression|Cycle rates on chart. Return to optics and check normal speed.
+Shallow water|Watch keel clearance and the warning before bottom contact.
+Route blocked|Check the boat stops when safe clearance is lost.
+Grounding|Touch bottom. Check speed zero, damage and the recovery prompt.
+Refloat|Back off and verify the hull returns to clear water.
+Lost on shoal|Check the loss report following fatal grounding.
+#Watch and traffic
+Bridge lookout|Pan, then look ahead. Check the horizon moves with the heading.
+Binoculars|Toggle the mask and compare bow and bearing marks.
+Periscope sweep|Rotate continuously across north and verify the compass wraps.
+Magnification|Compare moving water at 1×, 2× and 4×.
+Focus|Change lens range then return to automatic focus.
+Lens wash|Watch high crests cross the glass and clear.
+Submerged glass|Dive past viewing depth and verify contacts disappear.
+Recognition|Hold a ship in view. Check class, speed, tonnage and estimated distance.
+Log contact|Mark the sighting and check the log or objective.
+Hydrophones|Sweep across a bearing, listen and verify plotted reports.
+Silent running|Toggle and check speed order and listening conditions.
+Convoy formation|Watch the fastest ship keep pace with the slowest.
+Merchant evasion|Disturb a group and check separation and turns.
+Damage slowdown|Compare the same contact before and after a hit.
+Port traffic|Follow an arrival, layover and departure in the register.
+Radio traffic|Check weather, harbour notices and distress updates against the clock.
+Detection|Compare exposure on the surface and below it.
+Escort pursuit|Check the escort breaks away and closes on the last report.
+Escort withdrawal|Wait for contact to lapse and check the warning clears.
+Air patrol|Check approach warning, detection, bomb splash and departure.
+#Weapons and defence
+Tube release|Fire on open water. Check alarm, stores, bow bearing and track.
+Multiple runs|Fire successive tubes and verify independent tracks.
+Reload|Watch a spent tube count down and return to ready if reserves remain.
+Flooded stores|Check firing and reloading stop until the compartment drains.
+Empty stores|Check firing is blocked without ammunition.
+Torpedo camera|Enable tracking and follow a run through impact and return.
+Water miss|Verify wake decay and the miss message.
+Land impact|Check the run ends at the coast.
+Dud on legacy save|With unreliability enabled in an old save, check small splash and no damage.
+Deck interlock|Check that diving closes gun access.
+Traverse|Drag across the deck and check the mounting follows.
+Elevation|Move the arc control and compare aim and displayed range.
+Gun discharge|Check flash, recoil, sound, smoke and projectile travel together.
+Near hull interception|Place a close ship in the path of a longer shot. Check for an early hit and no distant splash.
+Gun reload|Check ammunition debit and delay between shots.
+Spotting|Compare short, long and lateral misses against the selected vessel.
+Incoming hit|Compare the direction cue, flash, damage and log.
+Incoming miss|Check splash and absence of hull loss.
+Ramming|Watch an escort close, make contact or miss, and turn away.
+Decoy|Release during a pursuit. Check the count, redirected wake and withdrawal.
+Tanker slick|Look for oil spreading and fading at the wreck position.
+Watch sinking|Select a loss, change camera and return to the boat.
+Rescue|Approach survivors on the surface at low speed. Check recovery and score once.
+#Machinery and damage
+Diesel burn|Check fuel use follows engine load on the surface.
+Recharge|Check battery recovery while surfaced with fuel.
+Electric drive|Compare submerged endurance at two speeds.
+Battery exhausted|Verify automatic ascent and normal time.
+Air supply|Check depletion below, forced ascent and recovery above.
+Power lost|Exhaust fuel and battery and verify the loss report.
+Damage drill|Start a drill and inspect fire, water and blackout indicators.
+Bulkheads|Close a gate and check water stops moving across it.
+Leak repair|Assign the affected compartment and check leak rate falls.
+Pumping|Watch water drain and trim change.
+Fire control|Check smoke, air loss, extinguishing and ventilation.
+Power restoration|Check limited propulsion, blackout and restoration call.
+Temporary patch|Assign a plate to a dry compartment and verify repair and inventory.
+Test depth|Check reduced depth limit and hull loss below it.
+Hull failure|Check the watch ends and the report preserves the last events.
+#Environment and cameras
+Moving front|Advance the clock and check gradual rain, fog and sea changes.
+Rain on glass|Check drops and streaks against the horizon at different zooms.
+Lightning|Check illumination, delay and thunder in a storm.
+Day cycle|Follow changing light through dawn, noon, dusk and night.
+Coastal shallows|Compare shoal colour and foam with the chart.
+Harbour activity|Look for moving skiffs, crane movement and quay figures.
+Wildlife|Observe birds above the harbour and underwater life near the boat.
+Ballast bubbles|Watch vents during a depth change.
+Sediment|Pass just above the bottom and check agitation behind the boat.
+Exterior orbit|Orbit the hull, select stern and return to the previous station.
+Photo mode|Move the camera and return without advancing the watch.
+Replay|Scrub recent history and return to the live position.
+#Career and records
+New career|Verify boat, area, time and difficulty carry into the opening orders.
+First contact|Start the first watch with a reachable crossing and no escort.
+Escorted crossing|Check the second watch starts ahead of traffic.
+Survey|Reach the survey marker and check return orders.
+Dispatch|Surface at the delivery point and check completion.
+Convoy inspection|Log a contact near the rendezvous.
+Island supply|Surface at the island marker and check handover.
+Standalone mission|Check scenario orders, spawn and quota without overwriting career.
+Last escort|Leave one convoy ship afloat. Check that the mission stays open.
+Continue playing|Stay on station after victory, then finish later. Check supplies and score change only once.
+Practice|Check target behaviour and training restrictions.
+Return to base|Surface at the base and verify debrief.
+Replenishment|Verify torpedoes, ammunition, fuel, air and repairs after servicing.
+Refit|Compare battery, tank or pump performance after selection.
+Yard repairs|Compare repair time, leave, temporary plates and switching boats.
+Patrol history|Check chart trail, score, tonnage, rank and medals after a patrol.
+Campaign transition|Check date, next orders, shipping disruption and retained wrecks.
+End of service|Check the final record and Hall of Fame.
+#Interface and audio
+Save and resume|Compare position, depth, time, damage and pending runs after loading.
+Export and import|Round-trip a slot and check invalid file handling.
+Ship gallery|Rotate, zoom and reset all six hulls.
+Recognition school|Complete six identifications and check feedback.
+Manual|Navigate chapters and return to the current station.
+Graphics|Compare four presets, water mode, extra sampling and frame statistics.
+Adaptive resolution|Watch resolution react to sustained load.
+Audio|Check mute, music, spoken reports, propulsion and weather independently.
+Contact sounds|Compare nearby and distant gunfire, impacts, metal strain and rescue calls.
+Touch controls|Repeat steering, aiming, zoom and station changes on a narrow screen.
+`
+export const checks=[...scenes]
+let group=''
+for(const line of manual.trim().split('\n')){
+ if(line.startsWith('#'))group=line.slice(1)
+ else {const [title,note]=line.split('|');checks.push([group,title,note,0])}
+}
+for(const [title,,type,note] of voyages)checks.push(['Special assignments',title,type+' · '+note,0])

@@ -8,9 +8,13 @@ A single-player submarine game set in the Adriatic. Choose one of three boats, e
 
 ## Play
 
+Choose **Simulation review** to inspect 37 silent clips or work through the [full checklist](output/Review.md). Search by action, slow down or scrub a clip, and record notes without starting a patrol.
+
 Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
 
 Choose **Take the scope** to start stopped at 8 m with ships already crossing your bow. One hit unlocks **Finish patrol**. The second watch adds a destroyer and two decoys. Port departures begin on patrol three.
+
+Standalone convoy missions count every ship, including the escort. Choose **Continue playing** after victory to stay at sea. Choose **Finish** on the chart to file the report later.
 
 Choose **Watch sinking** near a sinking ship and drag to orbit. To rescue survivors, surface within 180 m and slow to 3 kt or less.
 

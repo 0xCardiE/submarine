@@ -1,0 +1,116 @@
+import {loadWorld,height} from './world'
+import {createView} from './view'
+import {checks} from './checks'
+import {clip} from './scenes'
+
+document.body.innerHTML=`<section id="bench">
+ <aside><div class="row"><h2>Simulation <em>review</em></h2><button id="leave">Menu</button></div>
+ <small id="scorecard"></small><input type="search" placeholder="Find an action…" id="findCheck" aria-label="Find an action">
+ <div class="row" id="filters"><button>All</button><button>Clips</button><button>Open</button><button>Fix</button></div>
+ <div id="catalog"></div></aside>
+ <section id="inspectArea">
+ <div class="row"><button id="previous">‹ Prev</button><small id="category"></small><button id="next">Next ›</button></div>
+ <div id="stage"><canvas id="preview"></canvas><div id="message">Loading sea…</div></div>
+ <div class="row" id="transport"><button id="playback">Hold</button><button id="resetClip">↺</button><input id="seek" aria-label="Clip time" type="range" min="0" step=".01"><span id="seconds"></span><button id="speed">1×</button><button id="closer">Zoom 1×</button></div>
+ <div><h2 id="subject"></h2><p id="criterion"></p></div>
+ <div class="row" id="verdicts"><button>Open</button><button>Pass</button><button>Fix</button><input id="notes" placeholder="Review notes…" aria-label="Notes"><button id="exportList">Export</button></div>
+ <small id="storage">Saved in this browser · Silent clips use the game renderer · Patrol saves untouched</small>
+ </section></section>`
+const el=(id):any=>document.getElementById(id)
+const key='adriatic.review.1'
+let data={}
+try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+let index=checks.findIndex((_,i)=>location.hash==='#review/'+(i+1))
+if(index<0)index=0
+let filter=0,visible=[],player,render,time=0,speed=1,zoom=1,playing=true,dirty=true,last=0,failed=false
+const entry=i=>data[checks[i][1]]||{status:'Open',notes:''}
+function persist(change){
+ data[checks[index][1]]={...entry(index),...change}
+ try{localStorage.setItem(key,JSON.stringify(data))}catch{el('storage').textContent='Storage unavailable · Export before leaving'}
+}
+function list(){
+ const count=status=>checks.filter((_,i)=>entry(i).status===status).length
+ el('scorecard').textContent=checks.length+' checks · '+count('Pass')+' pass · '+count('Fix')+' fix · '+count('Open')+' open'
+ const host=el('catalog')
+ host.replaceChildren()
+ visible=[]
+ let previous=''
+ checks.forEach(([group,name,note,length],i)=>{
+ const status=entry(i).status
+ if(filter===1&&!length||filter===2&&status!=='Open'||filter===3&&status!=='Fix'||!(group+' '+name+' '+note).toLowerCase().includes(el('findCheck').value.toLowerCase().trim()))return
+ visible.push(i)
+ if(previous!==group){
+ const h=document.createElement('small');h.textContent=group;host.append(h);previous=group
+ }
+ const b=document.createElement('button')
+ b.textContent=(status==='Pass'?'✓ ':status==='Fix'?'! ':length?'▷ ':'· ')+name
+ b.className=status+(index===i?' current':'')
+ b.onclick=()=>select(i)
+ host.append(b)
+ })
+ if(!visible.length)host.textContent='No matching checks'
+ for(const [j,b] of [...el('filters').children].entries())b.classList.toggle('selected',filter===j)
+ for(const b of el('verdicts').querySelectorAll('button'))b.classList.toggle('selected',b.textContent===entry(index).status)
+}
+function select(i){
+ index=i;time=0;zoom=1;speed=1;dirty=true;playing=true;last=0
+ history.replaceState(null,'','#review/'+(i+1))
+ const [group,title,note,length]=checks[i]
+ el('category').textContent=(i+1)+' / '+checks.length+' · '+group
+ el('subject').textContent=title
+ el('criterion').textContent=note
+ el('notes').value=entry(i).notes
+ el('seek').max=length
+ el('transport').hidden=!length
+ el('preview').hidden=!length||failed
+ el('message').hidden=!!length&&!!render&&!failed
+ el('message').textContent=!length?'Hands-on check · Test in a patrol or from the main menu.':failed?'WebGL 2 unavailable · Checklist still usable.':'Loading sea…'
+ player=length&&render?clip(i,render):null
+ list()
+ el('catalog').querySelector('.current')?.scrollIntoView({block:'nearest'})
+ labels()
+}
+function labels(){
+ el('playback').textContent=playing?'Hold':'Play'
+ el('speed').textContent=speed+'×'
+ el('closer').textContent='Zoom '+zoom+'×'
+ el('seconds').textContent=time.toFixed(1)+' s'
+ el('seek').value=time
+}
+el('leave').onclick=()=>{location.hash='';location.reload()}
+el('findCheck').oninput=list
+Array.from(el('filters').children).forEach((b:any,i)=>b.onclick=()=>{filter=i;list()})
+for(const b of el('verdicts').querySelectorAll('button:not(#exportList)'))b.onclick=()=>{persist({status:b.textContent});list()}
+el('notes').oninput=e=>persist({notes:e.target.value})
+el('exportList').onclick=()=>{
+ const content=checks.map(([group,name,note,length],i)=>[i+1,group,name,length?'Clip':'Hands-on',note,entry(i).status,entry(i).notes])
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({columns:['No','Group','Action','Review','Criteria','Status','Notes'],checks:content},null,2)],{type:'application/json'}))
+ link.download='Adriatic-review.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+for(const [id,d] of [['previous',-1],['next',1]] as const)el(id).onclick=()=>{
+ const order=d>0?visible:[...visible].reverse()
+ if(order.length)select(order.find(i=>(i-index)*d>0)??order[0])
+}
+el('playback').onclick=()=>{playing=!playing;labels()}
+el('seek').oninput=e=>{time=+e.target.value;playing=false;dirty=true;labels()}
+el('resetClip').onclick=()=>{time=0;playing=dirty=true;labels()}
+el('speed').onclick=()=>{speed=speed===1?.25:speed===.25?2:1;labels()}
+el('closer').onclick=()=>{zoom=zoom===1?1.5:zoom===1.5?2:1;dirty=true;labels()}
+new ResizeObserver(()=>dirty=true).observe(el('stage'))
+function frame(now){
+ const dt=last?Math.min(.2,(now-last)/1000):0;last=now
+ if(player&&(playing||dirty)){
+ const length=checks[index][3]
+ if(playing)time=(time+dt*speed)%length
+ const stage=el('stage')
+ player(time,stage.clientWidth,stage.clientHeight,zoom)
+ dirty=false;labels()
+ }
+ requestAnimationFrame(frame)
+}
+select(index)
+loadWorld().then(()=>{
+ render=createView(el('preview'),height)
+ select(index);requestAnimationFrame(frame)
+}).catch(e=>{console.error(e);failed=true;select(index)})

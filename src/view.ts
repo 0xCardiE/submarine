@@ -1,3 +1,4 @@
+import {shellPoint} from './shell'
 import {casualty,flooding} from './damage'
 import {profile,level,resolution,supersample} from './graphics'
 import {crossings} from './adriatic'
@@ -717,7 +718,7 @@ export function createView(canvas,height){
  shader.uniforms.spectral=u.spectral
  shader.uniforms.seaEye=u.worldEye;shader.uniforms.waveClock=u.t;shader.uniforms.severity=u.storm
  shader.vertexShader='uniform float buckle,diveLevel; varying float freeboard;\n uniform vec2 seaEye; uniform float waveClock,severity,spectral;\n'+shader.vertexShader.replace('#include <project_vertex>',`
- float mast=max(0.,transformed.y-(abs(transformed.x)>24.?15.:19.));
+ float mast=max(0.,transformed.y-(abs(transformed.z)>5.5?26.:(abs(transformed.x)>24.?15.:19.)));
  transformed.y+=mast*(cos(buckle)-1.);
  transformed.z+=mast*sin(buckle);
  vec3 atSea=(modelMatrix*vec4(transformed,1.)).xyz;
@@ -760,7 +761,8 @@ export function createView(canvas,height){
  }
  return pool.get(key)
  }
- return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true,launch=null)=>{
+ return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true,launch=null,poses=null)=>{
+ poses?.clear()
  const follow=station==='view'&&p.follow!=null?targets.find(s=>s.i===p.follow&&s.visible&&s.sunk!==null):null
  const deep=!!(p.deepWatch&&follow)
  if(deep)p={...p,x:follow.x,z:follow.z,depth:Math.max(4,Math.min(bottom(follow.x,follow.z)-3,12+40*T.MathUtils.smoothstep((p.time-follow.sunk)/duration(follow),.41,.92)))}
@@ -847,7 +849,6 @@ export function createView(canvas,height){
  const {phase,day,sunHeight,storm,flash}=weather
  u.mist.value=weather.fog
  shelters(p,t,east,north,below,day)
- floor(p,t,below)
  let bob=heave(t,storm)-(p.tilt||0)+p.pitch*.002,light=(.15+.85*day)*(1-.42*storm)+flash*.4
  scene.fog.color.setHex(storm>.3?0x85969f:day<.5?0x22334b:0xb9a68c).multiplyScalar(light)
  scene.fog.density=.000071+.00042*storm*storm+.00036*weather.fog
@@ -909,6 +910,7 @@ export function createView(canvas,height){
  }
 
  Object.entries({ar:h/w,angle:a,t,spread,sun:day<.5?phase+1.66:phase-.069,elevation:sunHeight,eye,light,offset:bob,sub:p.depth>12||below?1:0,storm,day,swell:flash}).forEach(([k,v])=>u[k].value=v)
+ floor(p,t,below,east,north,eye)
  cam.fov=2*Math.atan(spread*h/w/2)/rad;cam.aspect=w/h;cam.updateProjectionMatrix()
  cam.projectionMatrix.elements[9]=.106-2*bob
  cam.position.set(east,eye,-north);cam.rotation.y=-a
@@ -1011,6 +1013,7 @@ export function createView(canvas,height){
  g.children[0].material.userData.under.value=deep?p.depth:0
  g.position.set(s.x-p.x,bob-pose.drop*span+(deep?p.depth:0),p.z-s.z)
  g.rotation.set(motion.roll+g.userData.bank+pose.roll,-Math.PI/2-s.course*rad,motion.pitch+pose.pitch,'YXZ')
+ poses?.set(s.i,{rise:g.position.y,pitch:g.rotation.z,roll:g.rotation.x})
  let hit=p.time-s.flash;update(s,t,day,hit,p.time)
  core.visible=p.depth<=12&&s.visible&&hit<(s.hp>0?.62:1.6)
  if(core.visible){core.position.copy(g.position);core.position.y+=10+hit*12;core.scale.setScalar((s.hp>0?6:14)+Math.sqrt(hit)*(s.blast?96:s.hp>0?19:45));core.material.opacity=Math.max(0,1-hit/(s.blast?1.15:.57));core.rotation.x=t}
@@ -1092,9 +1095,13 @@ export function createView(canvas,height){
  if(scope)return {wash:lensWet}
  if(deck){
  const pos=mount.tip.getWorldPosition(new T.Vector3()).project(cam)
- const end=p.runs.find(r=>r.gun)?.to
- const impact=end&&new T.Vector3(end.x-p.x,activeOcean?ocean.height(end.x,end.z):0,p.z-end.z).project(cam)
- return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age,impact:impact&&{x:(1+impact.x)*w/2,y:(1-impact.y)*h/2}}
+ const shot=p.runs.find(r=>r.gun)
+ const tracer=u=>{
+ const q=shellPoint(shot,u)
+ const v=new T.Vector3(q.x-p.x,q.y,p.z-q.z).project(cam)
+ return v.z>1||v.z< -1?null:[(1+v.x)*w/2,(1-v.y)*h/2]
+ }
+ return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age,tracer}
  }
  }
 }

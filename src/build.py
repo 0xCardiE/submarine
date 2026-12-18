@@ -4,7 +4,7 @@ a=json.load(open('map.json'))
 land=[l['outer'] for l in a['lands']]
 enc=lambda b:base64.b64encode(b).decode()
 P('data.json').write_text(json.dumps(dict(land=land,ports=a['ports'],tiles={f.name.split('.')[0]:enc(f.read_bytes()) for f in sorted(P('tiles').glob('*.gz'))},relief=enc(P('relief.gz').read_bytes()),depth=enc(P('depth.gz').read_bytes()))))
-subprocess.run(['node_modules/.bin/esbuild','game.ts','--bundle','--minify','--outfile=bundle.js'],check=True)
+subprocess.run(['node_modules/.bin/esbuild','boot.ts','--bundle','--minify','--outfile=bundle.js'],check=True)
 s=P('index.html').read_text().replace('STYLEHERE',P('style.css').read_text()).replace('COVERART',enc(P('cover.png').read_bytes()))
 for f,w in [('barlow-condensed',700),('ibm-plex-mono',500)]:
  d=P('node_modules/@fontsource')/f

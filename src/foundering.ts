@@ -145,7 +145,7 @@ export function shipEffects(map){
  function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm),angle=0){
  group.visible=!!(s.burning||hit<3||f>0)
  if(!group.visible)return
- swimmers(s,p,t,sample)
+ swimmers(s,p,t,sample,g)
  const wind=breeze(t,storm)
  // Vent steam when the boiler deck comes awash. Keep the plume vertical
  // while the hull lists, and let it drift downwind.

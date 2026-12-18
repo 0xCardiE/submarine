@@ -89,7 +89,7 @@ Use Sound to record a report. A ring shows where each vessel was at the time of 
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
 |
-<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range displays the current distance. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
+<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range is where a shell lands in open water. The first ship surface along the arc intercepts the shell, so nearby hulls can block a longer shot. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
 |
 Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have concrete pens. These are fictional bases inspired by Adriatic shelters. The cast-off scene leaves the patrol clock and your plotted course intact.
 |
@@ -117,7 +117,7 @@ A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The b
 The battery refit extends electrical endurance, the fuel tank extends cruising range, and the pumps accelerate water removal. A mission return after meeting your quota ends the patrol and applies the same replenishment.`],
 ['Assignments','The service record',`New career begins a series of assignments. Missions offers eleven standalone scenarios, a random choice and a practice run.
 |
-A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Each scenario opens with a contact card.
+A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Each scenario opens with a contact card. In convoy missions all ships count, including the escort. Choose Continue playing to stay at sea after the last sinking. Use Finish on the chart to file the report later.
 |
 Your report lists score and tonnage separately. A high hull rating earns a medal, and 600 points earns promotion. The local Hall of Fame lists the top ten recorded results. Recognition school is available on the same page.
 |

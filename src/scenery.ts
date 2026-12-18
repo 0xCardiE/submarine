@@ -125,7 +125,7 @@ export function seabed(scene){
  pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
  rocks.finish();meadow.finish()
  }
- return (p,t,below)=>{
+ return (p,t,below,east,north,eye)=>{
  g.visible=below
  if(!below)return
  if(Math.hypot(p.x-ox,p.z-oz)>54){
@@ -135,7 +135,7 @@ export function seabed(scene){
  const yaw=p.heading*Math.PI/180
  shadow.value.set(p.x-ox,oz-p.z,Math.sin(yaw),-Math.cos(yaw));depthUniform.value=p.depth
  clock.value=t;g.position.set(ox-p.x,p.depth,p.z-oz)
- life(p,t,ox,oz)
+ life(p,t,ox,oz,east,north,eye)
  for(const hull of wreckPool.values())hull.visible=false
  const used=new Map()
  rust.clear()

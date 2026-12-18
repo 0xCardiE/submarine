@@ -142,3 +142,9 @@ Acceptance checks for this release
 * `node loss-view.cjs` checks fire visibility in twelve frames. The lower crop must have no bright orange fire pixels. `evidence.py` requires the blue spray coverage threshold in at least 16 of 18 frames, an improvement over the baseline.
 * With the build served at localhost on port 3000, run `node command.cjs` for roster migration, optics, replay, signals and listening. `node voyages.cjs` covers the nine special assignments and a finish change between patrols.
 * The base pose check excludes waves, weapon-specific split geometry and seabed collision. The coverage test is for one fixed view. These checks do not prove photographic realism or fluid accuracy.
+
+## Simulation review
+
+Select **Simulation review** on the title screen or open the HTML file with the fragment `#review/1`. The review entry point is separate from the patrol loop. Staged, silent clips use the game renderer. Hands-on entries describe behaviours that require controls, audio or mission state. Filter the list, hold a frame, drag the timeline, change playback speed or zoom, and mark items Open, Pass or Fix. Notes and verdicts use browser storage. Export downloads the whole review as JSON.
+
+Run `node review-list.cjs` after building to regenerate the checklist. Run `node review-test.cjs` for one rendered frame per clip, or pass zero-based scene numbers. With the game served at localhost port 3000, run `node review-ui.cjs` for checklist persistence and `node completion.cjs` for gun hits and mission continuation. Run `node shell-test.cjs` for model intersections and misses. These checks do not replace reviewing the animations.

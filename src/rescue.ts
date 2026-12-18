@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {duration} from './encounter'
+import {classes} from './ships'
 import {sizeOf} from './fleet'
 
 // Lifebelts, raised arms and individual jump arcs, all in metres.
@@ -29,7 +30,7 @@ function person(){
 export function castaways(group){
  const crew=Array.from({length:8},person)
  crew.forEach(({man})=>group.add(man))
- return (s,p,t,sample)=>{
+ return (s,p,t,sample,g)=>{
  const age=p.time-s.sunk,angle=s.course*Math.PI/180,span=sizeOf[s.type]
  crew.forEach(({man,arms,belt},i)=>{
  const elapsed=age-1.6-i*1.12,side=i%2?1:-1
@@ -42,8 +43,15 @@ export function castaways(group){
  const x=s.x+along*Math.sin(angle)+lateral*Math.cos(angle)
  const z=s.z+along*Math.cos(angle)-lateral*Math.sin(angle)
  const y=sample(x,z)+.12+.09*Math.sin(t*3+phase)
- const deck=(s.type===1?7:s.type===2?14:9)*span
- man.position.set(x-p.x,(1-u)*(deck+1)+u*y+4*u*(1-u),p.z-z)
+ // Start at the transforming deck edge, not at a fixed height over the sea.
+ const station=(3.5-i)*9
+ const frame=station>0&&g.userData.half?.visible?g.userData.half:g.children[0]
+ const half=classes[s.type].beam*Math.pow(1-Math.pow(Math.abs(station)/75,station<0?2.75:3.85),station<0?1.06:.58)
+ man.position.set(station,(s.type===1?7:9)+1/span,-side*(half-.18)).applyMatrix4(frame.matrixWorld)
+ const arc=u*u
+ man.position.x+=(x-p.x-man.position.x)*u
+ man.position.z+=(p.z-z-man.position.z)*u
+ man.position.y=Math.max(y,man.position.y*(1-arc)+arc*y+2.7*u*(1-u))
  man.rotation.set(.16*Math.sin(phase+t*1.5),angle+phase,.18*Math.cos(phase+t*2))
  belt.visible=u===1
  arms.forEach((v,j)=>v.rotation.z=(j?1:-1)*(.78+.69*Math.cos(phase+t*4+j*2)))

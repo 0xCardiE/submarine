@@ -48,6 +48,11 @@ export function shipModel(kind:number){
  if(!panels.has(col))panels.set(col,[])
  panels.get(col).push(...a,...b,...c,...a,...c,...d)
  }
+ // Close the stem and transom. Even the narrow seam at the centreline
+ // matters when a shell travels straight down the length of the vessel.
+ for(const x of [-75,75])for(let k=0;k<6;k++){
+ panel(at(x,k,-1),at(x,k,1),at(x,k+1,1),at(x,k+1,-1),k<3?0x6a3228:base)
+ }
  for(let x=-75;x<75;x+=2.5){
  const X=x+2.5
  for(const sign of sides){
@@ -128,16 +133,39 @@ export function shipModel(kind:number){
  wire(x,h-7,sign*5,x,h-3,sign*5)
  }
  }
+ // Stowed boats stay mechanically secured to the deck, including on a
+ // separated tanker stern. The game evacuates swimmers, not launch crews.
  function boats(x,y,z){
  for(const sign of sides){
- const a=sign*z
- add(new T.SphereGeometry(1,12,6).scale(4.65,1.28,1.53),x,y,a,0xae6039)
- add(new T.SphereGeometry(1,12,5).scale(4.87,.56,1.65),x,y+.64,a,canvas)
- for(const end of [-3.1,3.1]){
- wire(x+end,y-2,a-sign*1.7,x+end,y+2.6,a-sign*1.7,.24,house)
- wire(x+end,y+2.6,a-sign*1.7,x+end,y+3.1,a,.23,house)
- wire(x+end,y+3.1,a,x+end,y+.8,a)
+ const a=sign*z,foot=height(x),inside=sign*(z-1.6)
+ const cradle=y-1.05
+ for(const end of [-2.86,2.86]){
+ const X=x+end
+ box(X,(foot+cradle)/2,inside,.39,cradle-foot,.45,iron)
+ wire(X,cradle,inside,X,cradle,a+sign*1.35,.35,iron)
+ wire(X,cradle-2.1,inside,X,cradle,a+sign*1.19,.25,iron)
+ for(const j of [-1,1])wire(X,cradle,a+j*.52,X,y-.26,a+j*1.22,.28,wood)
+ // Gooseneck davit with paired lifting falls and pulley block.
+ const post=inside-sign*.27
+ wire(X,cradle,post,X,y+2.42,post,.31,house)
+ wire(X,y+2.42,post,X,y+3.12,a-.55*sign,.29,house)
+ wire(X,y+3.12,a-.55*sign,X,y+3.12,a,.25,house)
+ wire(X,y+1.6,post,X,y+3.08,a-.36*sign,.115,iron)
+ round(X,y+2.91,a,.18,.4,iron)
+ for(const j of [-1,1])wire(X,y+2.8,a,X,y+.49,a+j*1.16,.086,charcoal)
  }
+ // Flared clinker planking, sheer, contrasting rubbing strake and thwarts.
+ const at=(u,side,k)=>{
+ const w=1.38*Math.pow(Math.max(.001,1-u*u),.68)
+ return [x+(3.8+.14*k)*u,y+.56*u*u+[-1.06,-.8,-.4,.03,.35,.52][k],a+side*w*[.07,.59,.87,.96,1,1.02][k]]
+ }
+ for(let j=0;j<20;j++){
+ const u=j/10-1,v=(j+1)/10-1
+ for(const side of sides)for(let k=0;k<5;k++)
+ panel(at(u,side,k),at(v,side,k),at(v,side,k+1),at(u,side,k+1),[0x462e23,0x844125,0xaa572e,0xc57844,canvas][k])
+ panel(at(u,-1,2),at(v,-1,2),at(v,1,2),at(u,1,2),0x493326)
+ }
+ for(let j=-3;j<=3;j++)box(x+j,.18+y,a,.34,.12,2.56*Math.pow(1-(j/4.5)**2,.68),wood)
  }
  }
  if(liner){
@@ -157,13 +185,13 @@ export function shipModel(kind:number){
  for(let j=-4;j<=8;j++)box(j,24.42,0,.76,.19,4.59,glass)
  gallery(-29,23,13,14)
  for(const x of [-14,14])stack(x,38,3.65,0xac652b)
- for(const x of [-32,-20,-8,6,18,30])boats(x,22,8)
+ for(const x of [-32,-20,-8,6,18,30])boats(x,22,8.85)
  for(const x of [-53,50])mast(x,36)
  wire(-53,36,0,50,36,0)
  }else if(tanker){
  gallery(46,7,24,15);gallery(47,10.5,22,14);gallery(48,14,18,12);stack(51,30,3.3,0x924335)
  gallery(-14,7,13,14);gallery(-14,10.5,11,13);gallery(-15,14,10,16)
- boats(42,17,8);mast(-14,32,17);mast(39,31,16);mast(-53,23,8)
+ boats(42,17,8.64);mast(-14,32,17);mast(39,31,16);mast(-53,23,8)
  for(let x=-50;x<34;x+=7){
  for(const z of [-5,5]){round(x,7.44,z,1.48,.9,iron);round(x,8.05,z,1.27,.35,deck)}
  box(x,8.54,0,.42,3.1,3.15,iron)
@@ -196,7 +224,7 @@ export function shipModel(kind:number){
  stack(10,27,3.45,0x626e72);mast(-9,43,16)
  for(const z of [-4,4])wire(-9,36,0,1,13,z,.59,rail)
  wire(-9,41,0,46,19,0);mast(46,20)
- boats(19,15,7)
+ boats(19,15,8.3)
  for(const z of [-5,5]){
  for(let x of [-38,-33,34,48])round(x,10.2,z,.86,2.4,rail)
  wire(-9,38,0,-49,10,z,.12)
@@ -252,7 +280,7 @@ export function shipModel(kind:number){
  }else{
  gallery(4,9,22,15);gallery(3,12.5,20,14);gallery(1,16,16,12)
  gallery(-3,19.5,9,15)
- boats(10,17,7.8);stack(8,30,2.38,0x626f70)
+ boats(10,17,8.82);stack(8,30,2.38,0x626f70)
  for(const x of [-43,-8,36]){
  const top=x===-8?40:35
  round(x,10.8,0,1.5,3.6,iron)
@@ -281,7 +309,7 @@ export function shipModel(kind:number){
  }
  }else{
  gallery(2,9,30,15);gallery(2,12.5,23,14);gallery(-3,16,14,13);gallery(-5,19.5,11,12)
- stack(10,31,2.76,0xb18751);boats(9,17,7.67)
+ stack(10,31,2.76,0xb18751);boats(9,17,8.82)
  // Projecting bridge wings, engine casing and paired cowl ventilators.
  box(-6,19.56,0,10,.45,20,iron)
  box(12,15.82,0,10,2.7,9,house)

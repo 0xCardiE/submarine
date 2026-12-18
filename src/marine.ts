@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {bottom} from './world'
 import {profile} from './graphics'
-import {batch} from './life'
+import {school} from './sardine'
 
 // Distance to dry land in metres. The field only moves when the terrain tile does.
 export function littoral(){
@@ -26,7 +26,7 @@ export function littoral(){
 }
 
 export function shoals(parent){
- const fish=batch(parent,850),root=new T.Object3D()
+ const fish=school(parent),root=new T.Object3D()
  const geo=new T.BufferGeometry(),seeds=new Float32Array(1800*3)
  for(let i=0;i<seeds.length;i++)seeds[i]=((i+7)*.61803399+Math.sin(i*42)*21)%1
  geo.setAttribute('position',new T.BufferAttribute(seeds.map(v=>v-Math.floor(v)),3))
@@ -58,7 +58,7 @@ export function shoals(parent){
  gl_FragColor=vec4(mix(vec3(.69,.94,1.),vec3(.55,.53,.39),sand),strength*mix(bubble,1.-smoothstep(.0,1.,d),sand));
  }`}))
  cloud.frustumCulled=false;parent.add(cloud)
- return (p,t,ox,oz)=>{
+ return (p,t,ox,oz,east,north,eye)=>{
  const h=p.heading*Math.PI/180
  cloud.position.set(p.x-ox,-p.depth,oz-p.z)
  uniforms.seconds.value=t;uniforms.limit.value=p.depth
@@ -71,7 +71,7 @@ export function shoals(parent){
  if(wreck)vent.set(wreck.x-p.x,p.depth-Math.min(bottom(wreck.x,wreck.z)-4,Math.max(3,(p.time-wreck.time)*.42)),p.z-wreck.z)
  cloud.visible=vent.y>-100||uniforms.floorY.value>-16&&Math.abs(p.speed)>1
  geo.setDrawRange(0,profile.fish*12)
- fish.clear()
+ fish.clear(t)
  // World-anchored shoals scatter sideways around the moving pressure hull.
  for(let i=0;i<profile.fish;i++){
  const k=i%4,phase=k*1.57,cell=88
@@ -82,18 +82,16 @@ export function shoals(parent){
  const panic=(1-T.MathUtils.smoothstep(Math.abs(lateral),4,18))*(1-T.MathUtils.smoothstep(Math.hypot(x,z),30,48))
  const shift=(lateral<0?-1:1)*panic*8
  x+=shift*Math.cos(h);z+=shift*Math.sin(h)
- const y=Math.min(-3,-p.depth+3+4*Math.sin(i*8)+k*1.55)
+ let y=Math.min(-3,-p.depth+3+4*Math.sin(i*8)+k*1.55)
+ if(p.inspectFish&&i===0){
+ x=east+.12*Math.sin(t*.92);z=-north-1.22;y=eye-p.depth+.035*Math.cos(t*2)
+ }
  if(y<2-bottom(p.x+x,p.z-z))continue
  root.position.set(p.x-ox+x,y,oz-p.z+z)
- root.rotation.y=-phase+.12*Math.sin(t*5+i)+panic*.5
- root.scale.setScalar(.68+.36*Math.sin(i*34)+.18*panic);root.updateMatrix()
- const put=(x,y,z,w,v,d,c,rz=0,ry=0)=>fish.put(0,x,y,z,w,v,d,c,rz,ry,0,root.matrix)
- put(0,0,0,.49,.136,.083,0x93bdc1)
- put(-.02,.054,0,.42,.099,.074,0x33515a)
- for(const side of [-1,1]){
- put(-.49,side*.075,.065*Math.sin(t*9+i),.156,.042,.024,0x617c73,-side*.61)
- put(.31,.035,side*.059,.027,.027,.021,0x0b161a)
- }
+ root.rotation.set(.04*Math.sin(i+t*2),-phase+.063*Math.sin(t*5+i)+panic*.5,.056*Math.cos(i+t*1.6))
+ const size=.39+.145*Math.sin(i*34)
+ root.scale.setScalar(size);root.updateMatrix()
+ fish.put(root.matrix,Math.hypot(x-east,z+north,y+p.depth-eye)<size*52,i)
  }
  fish.finish()
  }

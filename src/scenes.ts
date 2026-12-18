@@ -1,0 +1,102 @@
+import {classes,knot} from './ships'
+import {conditions} from './conditions'
+import {bottom,move,ports,az} from './world'
+import {berth,departure} from './pens'
+import {waterfront} from './harbour'
+import {play} from './encounter'
+
+export const scenes=[
+ ['Below water','Sardine • close pass','Check the gill, eye, scales and flexible fork. Scrub slowly through a tail beat.',8],
+ ['Below water','School alongside','Look for independent swimming and clearance from the pressure hull.',18],
+ ['Below water','Stern and screws','Check both blade circles against the casing and planes.',15],
+ ['Below water','Seabed and wreck','Follow the outline of the wreck into the rock and grass.',20],
+ ...classes.map(c=>['Fleet',c.name,c.hint+' Check deck fittings, lights, waterline and wake.',18]),
+ ['Abandon ship','Secured lifeboats','Follow both ends of a boat to the davits, support brackets and deck. Boats remain stowed.',18],
+ ['Abandon ship','Jump and swim','Watch the rail, arc into the water and transition to floating.',24],
+ ['Abandon ship','Bow first','Follow the bow down, stern lift, steam, rollers and final wash.',105],
+ ['Abandon ship','Stern first','Check that the damaged end settles first and flames die at the water.',105],
+ ['Abandon ship','Capsize','Watch the list increase and check the waterline against the bridge.',105],
+ ['Abandon ship','Tanker rupture','Check the flash, separation, drifting smoke and two sinking halves.',105],
+ ['Abandon ship','Under the surface','Check the descending silhouette from below the waterline.',62],
+ ['Abandon ship','Survivors','Watch lifebelts and hands track the moving surface after the ship disappears.',18],
+ ['Effects','Fire and smoke','Look for flame roots on deck, glowing steel and smoke drifting downwind.',20],
+ ['Effects','Hull strike','Check flash, fragments and the persistent impact scar.',8],
+ ['Effects','Shell splash','Check spray height, falling droplets and the fading foam ring.',4],
+ ['Effects','Torpedo splash','Compare the wider spray with the shell splash.',4],
+ ['Effects','Outgoing wake','Watch the track grow from the bow along a single heading.',10],
+ ['Effects','Incoming wake','Follow the track from the escort towards the camera.',8],
+ ['Effects','Depth charge','Follow the rotating casing through the water.',9],
+ ['Effects','Gun mount recoil','Check the barrel sliding back and returning to battery. HUD effects are tested separately.',4],
+ ['Boat','Surface passage','Watch bow foam and wake persistence at cruising speed.',18],
+ ['Boat','Running astern','Compare screw direction with the forward stern view.',16],
+ ['Boat','Periscope depth','Check the exposed mast at eight metres as crests pass.',18],
+ ['Boat','Exterior damage','Inspect the casing and pressure hull at low hull integrity.',15],
+ ['Weather','Dawn','Check the sky gradient and long reflected highlights.',18],
+ ['Weather','Night','Check ship lighting and the horizon against the sky.',18],
+ ['Weather','Heavy sea','Watch the ship respond to long waves without snapping.',20],
+ ['Weather','Fog bank','Check distance haze across the superstructure and shoreline.',18],
+ ['Coast','Komiža waterfront','Inspect harbour traffic, buildings and shoreline reflections.',24],
+ ['Coast','Rock pen departure','Check the transition from shelter lamps to daylight.',14],
+ ['Coast','Concrete pen departure','Check roof clearance, bollards and the exit camera.',14]
+] as [string,string,string,number][]
+
+// Scripted states feed the same renderer as a patrol. Times are local to each clip.
+export function clip(i,render){
+ const p:any={x:-83130,z:11970,mode:'career',heading:0,bearing:0,pitch:0,depth:0,hull:100,start:43200,front:0,time:350,speed:0,runs:[],gunReady:0}
+ const s:any={i:0,type:i>=4&&i<10?i-4:i===15?1:i===14||i===23?3:0,hp:10,maxHp:10,flash:-20,visible:true,sunk:null,seed:8,course:90,pace:4,bearing:0}
+ s.maxHp=s.hp=classes[s.type].hp
+ s.pace=classes[s.type].min*knot
+ const pen=i>=35?departure(berth(i===35?'Komiža':'Pula'),p):null
+ if(i===34){
+ const q=waterfront(ports.find(v=>v.id==='komiza'))
+ Object.assign(p,move(q,180-q.angle*180/Math.PI,330));p.bearing=az(p,q)
+ }
+ return (u,w,h,zoom)=>{
+ let station='scope',angle=0,rise=.16,rear=false,spread=.55,targets=[]
+ const t=19+u
+ p.time=350+u
+ if(pen){
+ const q=pen(u,w/h)
+ return render(w,h,q.boat,[],q.spread/zoom,u,{...conditions(q.boat),flash:0,storm:.1},'view',q.orbit,q.rise,false,1,true,true,q)
+ }
+ const storm=i===32?.97:.12
+ if(i===30)p.start=20400
+ if(i===31)p.start=82800
+ if(i<4||i===24||i>=26&&i<=29){
+ station='view';spread=1.48;angle=-1.24
+ p.depth=i===26?0:i===28?8:16
+ p.speed=i===27?-4:i===26?14:6
+ p.propPhase=u*p.speed*.78
+ if(i!==0&&i!==3&&i!==24)p.z=11970+u*p.speed*knot
+ else if(i!==0)p.speed=p.propPhase=0
+ if(i===0){angle=0;rise=.02;p.inspectFish=true;spread=.86;p.speed=p.propPhase=0}
+ if(i===2||i===27){rear=true;angle=0;rise=.02;spread=.92}
+ if(i===3){p.depth=Math.max(14,bottom(p.x,p.z)-10);p.wrecks=[{type:0,x:p.x+9,z:p.z+32,time:0,course:75,span:.92}];angle=0;rise=.43}
+ if(i===24){angle=0;rise=.05;p.incoming={kind:'Depth charge',start:350,end:359,level:24,to:move(p,180,51)}}
+ if(i===29)p.hull=28
+ }else if(i===34)spread=.69
+ else if(i===25){station='deck';spread=1.15;p.arc=32;p.gunReady=354.5}
+ else if(i===20||i===21){p.splash={...move(p,0,180),time:350,gun:i===20};spread=.49}
+ else if(i===22){p.runs=[play({...p,time:350,foam:true},false,1)];station='bridge';spread=.83}
+ else{
+ const span=classes[s.type].span
+ s.z=p.z+(i===10?95:i===11?108:i===33?880:240)
+ s.x=p.x+(i<10||i>=30?(u-9)*s.pace:i===10?9*span:0)
+ if(i===18||i===19)s.x+=u*.28
+ if(i===23)s.docked=true
+ targets=[s];spread=i===10?.335:i===11?.82:i===33?.28:.89*span
+ if(i===10)p.tilt=.54
+ if(i===11)p.tilt=.036
+ if(i>=10&&i<=19){
+ const age=u+(i===16?38:i===17?110:0)
+ const hit=i===13?39:i===14?0:-27
+ Object.assign(s,{burning:true,hp:i>=18?4:0,ignition:344,scars:[{x:hit,y:4,side:1,r:5,time:344}]})
+ if(i<18)Object.assign(s,{sunk:p.time-age,duration:105,people:8,oil:i===15,split:i===15,blast:i===15&&age>=5,blastAt:5,flash:i===15&&age>=5?355:-20})
+ if(i===19){s.flash=350;spread=.51}
+ if(i>=12&&i<=17){station='view';p.follow=0;p.deepWatch=i===16;spread=1.06;rise=.23}
+ }
+ if(i===23)p.incoming={...s,kind:'Torpedo',start:350,end:358,to:{x:p.x,z:p.z}}
+ }
+ render(w,h,p,targets,spread/zoom,t,{...conditions(p),flash:0,storm,fog:i===33?.95:0},station,angle,rise,rear,1,true,true)
+ }
+}
