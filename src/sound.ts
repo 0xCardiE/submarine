@@ -29,7 +29,9 @@ export function startSound(){
  bus=ac.createGain();bus.gain.value=audible?.55:0;const limiter=ac.createDynamicsCompressor()
  limiter.threshold.value=-14;limiter.knee.value=12;limiter.ratio.value=5
  bus.connect(limiter);limiter.connect(ac.destination)
- ambience=ac.createGain();ambience.connect(bus)
+ ambience=ac.createGain();filter=ac.createBiquadFilter();filter.frequency.value=12000
+ ambience.connect(filter);filter.connect(bus)
+ scoreBus=ac.createGain();scoreBus.gain.value=0;scoreBus.connect(bus)
  motor=ac.createBufferSource()
  const engine=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),arr=engine.getChannelData(0)
  let bass=0,rough=0
@@ -46,7 +48,7 @@ export function startSound(){
  const d=ir.getChannelData(channel)
  for(let j=1300;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.exp(-7*j/d.length)
  }
- room.buffer=ir;const wet=ac.createGain();wet.gain.value=.18;room.connect(wet);wet.connect(bus)
+ room.buffer=ir;const wet=ac.createGain();bedWet=wet;wet.gain.value=.18;room.connect(wet);wet.connect(bus)
  let buf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=buf.getChannelData(0)
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
  rumble=buf
@@ -54,12 +56,13 @@ export function startSound(){
  water.connect(ambience);rainBus.connect(ambience)
 }
 export function mute(){startSound();audible=!audible;if(!audible)stopVoice();bus.gain.setTargetAtTime(audible?.55:0,ac.currentTime,.04)}
-export function mix(p,playing){
+export function mix(p,playing,station='view'){
  if(!ac)return
  let now=ac.currentTime,under=p.depth>.1,throttle=Math.abs(p.speed)/15
  motor.playbackRate.setTargetAtTime((under?.68:.87)+throttle*.75+.014*Math.sin(now*3),now,.07)
  gain.gain.setTargetAtTime(playing?(.13+throttle*.53)*(under?.58:1):0,now,.08)
  const {rain,storm}=conditions(p)
+ soundscape(p,station,now,playing,storm)
  water.gain.setTargetAtTime(playing?(under?p.depth>12?.11:.35:1)*(.73+.52*storm):0,now,.08)
  rainBus.gain.setTargetAtTime(playing&&p.depth<=12?rain*(under?.13:.62):0,now,.15)
  if(!playing)return
@@ -225,18 +228,18 @@ function mechanical(p,now){
  if(now<nextField)return
  nextField=now+.34
  const under=p.depth>12?.31:1
- let roar=0,fire=0,side=0
+ let roar=0,fire=0,side=0,pan=0
  for(const s of p.ships){
  const d=Math.hypot(s.x-p.x,s.z-p.z)
  if(d>3200)continue
  const gain=1/(1+(d/785)**2)
  if(s.sunk!=null)strain(s,(p.time-s.sunk)/duration(s),Math.sqrt(gain)*under,Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180))
- if(!s.docked&&s.hp>0)roar+=gain
+ if(!s.docked&&s.hp>0){roar+=gain;pan+=gain*Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)}
  if(s.burning&&(s.hp||p.time-s.sunk<.58*duration(s))&&gain>fire){
  fire=gain;side=Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)
  }
  }
- if(roar>.02){layer(81,2,Math.min(1,roar)*.82,.31,1.65,.01,-.28);layer(176,4,Math.min(1,roar)*.45,.24,1.37)}
+ if(roar>.02){pan/=roar;layer(81,2,Math.min(1,roar)*.82,.31,1.65,.01,pan);layer(176,4,Math.min(1,roar)*.45,.24,1.37,0,pan)}
  if(fire>.01){
  layer(330,.76,fire*under*1.14,.18,1.8,0,side)
  for(let j=0;j<8;j++)layer(740+Math.random()*3100,.7,fire*under*(.13+Math.random()*.49),.002,.04+Math.random()*.19,Math.random()*.36,side)
@@ -284,6 +287,7 @@ export function signal(event:'dive'|'launch'|'alert'){
 // Original four-bar motif. Bowed voices drift a few cents apart over a bass pedal.
 let beat=0,barTime=0,musicBus,harbourAt=0
 export function overture(on){
+ on=on&&music
  if(!ac)return
  if(!musicBus){musicBus=ac.createGain();musicBus.connect(bus)}
  const now=ac.currentTime
@@ -315,4 +319,61 @@ function quayside(p,now){
  layer(105,12,1.24,.38,2.4,6,-pan)
  layer(212,21,.78,.26,2,6,-pan)
  for(let j=0;j<3;j++)layer(1430,43,.23,.09,.55,3.8+j*.47,pan,.51)
+}
+
+// Long bowed tones share the menu's key. Schedule by audio time so chart
+// acceleration never speeds up the performance or queues overlapping bars.
+let nextChord=0,lastMood='',nextWork=0,nextPressure=0,filter,scoreBus,bedWet
+export function scoreEnabled(value?:boolean){
+ if(value!==undefined){
+ try{localStorage.setItem('aw-score',value?'1':'0')}catch{}
+ music=value
+ if(!value)overture(false)
+ }
+ return music
+}
+let music=true
+try{music=localStorage.getItem('aw-score')!=='0'}catch{}
+function soundscape(p,station,now,playing,storm){
+ const inside=['boat','engine','crewroom','sound','chart','scope'].includes(station)
+ const submerged=p.depth>1
+ const low=station==='sound'?720:submerged?1450:inside?3100:14700
+ filter.frequency.setTargetAtTime(low,now,.19)
+ bedWet.gain.setTargetAtTime(inside?.26:.08,now,.24)
+ const mood=p.fire>=0||p.blackout>0||p.escort?'alarm':p.assignment?.done?'home':storm>.76?'weather':'open'
+ scoreBus.gain.setTargetAtTime(playing&&music?(mood==='open'?.26:.51):0,now,.42)
+ if(!playing)return
+ if(music&&(now>=nextChord||mood!==lastMood)){
+ const sequence=mood==='alarm'?[33,40,46,53]:mood==='home'?[38,45,54,64]:mood==='weather'?[31,38,46,57]:[38,45,53,60]
+ const length=mood==='alarm'?4:9
+ nextChord=now+length+(mood==='open'?18+Math.random()*22:2)
+ lastMood=mood
+ sequence.forEach((note,i)=>{
+ const start=now+.34*i,f=440*2**((note-69)/12)
+ for(const detune of [-4,4]){
+ const src=ac.createOscillator(),env=ac.createGain(),tone=ac.createBiquadFilter()
+ src.type='sawtooth';src.frequency.value=f;src.detune.value=detune
+ tone.frequency.setValueAtTime(f*1.6,start);tone.frequency.linearRampToValueAtTime(f*4,start+length*.44)
+ env.gain.setValueAtTime(0,start);env.gain.linearRampToValueAtTime(.032,start+length*.34)
+ env.gain.exponentialRampToValueAtTime(.0001,start+length)
+ src.connect(tone);tone.connect(env);env.connect(scoreBus);src.start(start);src.stop(start+length+.1)
+ }
+ })
+ }
+ if(now>=nextWork&&(p.patch||p.leaks?.some(q=>q>.05)||p.fire>=0)){
+ const side=p.party<2?-.58:.58
+ if(p.patch)for(const d of [0,.38,.84]){
+ layer(185,8,.64,.005,.35,d,side)
+ layer(1270,23,.38,.004,.61,d,side)
+ }
+ if(p.leaks?.some(q=>q>.05))wash(water,now,2.4,2900,.16,-side)
+ if(p.fire>=0)layer(510,.84,.35,.19,1.97,0,side)
+ nextWork=now+1.6+Math.random()*.6
+ }
+ if(p.depth>20&&now>=nextPressure){
+ const side=Math.sin(now*.63)
+ layer(98,12,.73,.11,2.8,0,side,.67)
+ layer(423,37,.36,.15,1.8,.22,-side,.82)
+ nextPressure=now+Math.max(3,14-p.depth*.12)+Math.random()*6
+ }
 }

@@ -98,7 +98,9 @@ A supply stop restores all stores. Tap the gold diamond on the chart to return t
 |
 The four door controls change which compartments exchange water. Select a room to send the damage party there. After the assigned task the party moves to other damage. Stand down releases them. A fire consumes air and damages the hull while it burns.
 |
-Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
+Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. The crew can clear water and fires. Below 95% hull, select a room and choose <strong>Fit plate</strong>. Two kits are available per patrol. Work takes about 35 seconds in a dry room without fire. Reassigning the party pauses the job. A successful patch restores up to six points, capped at 95%, and reduces machinery wear.
+|
+A badly damaged boat may show cracked glass and dents. Full repair requires port facilities. In career mode, ordinary repair stops advance the calendar. At patrol end the yard works during shore leave. Check the estimated hull condition under Next command. Depart early on temporary plates, wait for a full overhaul or take another boat while the yard works.
 |
 An escort can break formation to pursue you. A banner identifies each threat and counts down to impact. Look for a foaming track on the sea and check the chart for the projected path. A destroyer can attempt a collision or drop depth charges. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit. You have two per patrol. Practice run has no pursuit.`],
 ['After an attack','Splashes and survivors',`The deck gun lookout compares a miss with the ship that was under the sight when you fired. Short means the splash fell in front of the ship. Beyond means it went farther. The distance is approximate and left or right describes the splash.
@@ -162,6 +164,8 @@ Read the press archive or play Film for a chronological record of completed patr
 ['Cameras','Watching a patrol',`In the watch menu, switch <strong>Torpedo camera</strong> on before a launch. The view travels with the shot until it ends, then slows for five seconds. Return or Escape takes you straight back. Your boat is still at sea and the watch continues.
 |
 When watching a sinking, select <strong>Below water</strong> for a submerged view and <strong>Waterline</strong> to return. These controls move the camera only.
+|
+The watch menu has a separate <strong>Music</strong> switch. It controls the title theme and patrol music while leaving voices and ambient sounds on.
 |
 Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Drag to orbit, scroll to change distance and use W A S D to move. Save PNG captures the view without the controls. Return resumes the watch.
 |

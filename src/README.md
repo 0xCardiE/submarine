@@ -117,3 +117,11 @@ Run `node pens-view.cjs` to check the seven launch paths and render the shelters
 - `adriatic.ts` renders ambient traffic, wildlife, rescue markers and debris. The air and ferry traffic is scenic. Port-specific architecture in `landmarks.ts` uses approximate local silhouettes on available building plots. The sky and water effects are procedural.
 - The follow camera and photo mode are optional in the watch menu. The career film uses log entries, and patrol replay uses sampled positions. Neither records video.
 - Run `node voyages.cjs` from this folder to exercise all nine routes with accelerated test ticks, then inspect camera transitions and career save/resume. Set CAPTURE to a path prefix for screenshots. Like the other browser checks, this uses Chromium and Playwright.
+
+## Graphics, sea trials and maintenance
+
+The standalone comparison in `output/Comparison.html` pairs staged game renders with those from 1166fe6. Run `node bench.cjs tag-` from src to capture the seeded scenes in /tmp. Each scene uses 960 × 540 and the spectral ocean. The console reports milliseconds per frame, averaging three synchronous renders after warm-up, including one pixel readback per frame. Software WebGL timings are machine-specific. Use a longer run on your GPU to assess playability.
+
+`node ride.cjs` measures RMS heave error against a wave plane fitted across the hull and RMS vertical acceleration from centered second differences. The reference course is due east at 7.2 m/s, sampled at 15 Hz for 36 seconds. The first four seconds are excluded. This measures the game model's response, not agreement with instrumented submarines. The heavy sea reference changed from 0.20165 m to 0.18298 m error and from 0.17945 m/s² to 0.16530 m/s² acceleration. `node hull-motion.cjs` checks frame-rate independence and hull inclinations.
+
+`node maintenance.cjs` covers interrupted work, kit progress, repair time and switching commands. Yard progress is tracked by boat model. Selecting another command or taking leave advances work on idle hulls. Music can be disabled independently from the watch menu. The adaptive score and pressure sounds are synthesized.

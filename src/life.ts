@@ -84,7 +84,7 @@ const launchHull=launch(),hullPaint=new T.MeshStandardMaterial({vertexColors:tru
 // Boom, hoist and crate share the same slewing pivot.
 export function dockLife(g,x,z,len,ground,secondary){
  const group=new T.Group();g.add(group)
- const crew=watchmen(group,12),b=batch(group,260),put=b.put
+ const crew=watchmen(group,12),b=batch(group,480),put=b.put
  const iron=0x394040,ochre=0xb58043,rope=0x272b2c
  const pivot=new T.Object3D()
  const boats=[]
@@ -102,6 +102,41 @@ export function dockLife(g,x,z,len,ground,secondary){
  group.visible=distance<3600
  if(!group.visible)return
  b.clear();crew.clear()
+ // Canvas fish market and hand truck along the inshore end of the pier.
+ if(distance<1300){
+ const day=hour>5&&hour<19
+ for(let j=0;j<3;j++){
+ const u=x-3.54,v=z+10+j*6.4
+ for(const sign of [-1,1]){
+ for(const end of [-1,1])put(2,u+sign*1.18,3.6,v+end*2.23,.058,2.77,.058,0x645039)
+ put(1,u+sign*.94,3.07,v,.11,.44,4.23,ochre)
+ }
+ put(1,u,3.06,v,2,.19,4.3,0x775034)
+ for(let k=-5;k<=5;k++){
+ const paint=k%2?0xd9c699:[0x953c28,0x325861,0x486249][j]
+ put(1,u,5,v+k*.43,3.15,.095,.44,paint,-.17)
+ put(1,u+1.53,4.55,v+k*.43,.08,.42,.44,paint)
+ if(day)put(0,u+Math.sin(k*21)*.51,3.24,v+k*.36,.44,.12,.17,j===1?0xad6e29:0x9ca9a6)
+ }
+ }
+ const u=x+3.4,v=z+len*(.27+.11*(day?Math.sin(t*.16):0))
+ // Interwar flatbed with slatted cargo sides and a separate bonnet.
+ put(1,u,3.04,v,2.12,.28,5.74,iron)
+ put(1,u,3.81,v+1.18,2.14,1.46,1.56,0x556147)
+ put(1,u,4.32,v+1.18,2.16,.68,1.61,0x25383d)
+ put(1,u,4.74,v+1.18,2.28,.19,1.78,0x4b533d)
+ put(1,u,3.49,v+2.35,1.65,.85,1.23,0x556147)
+ put(1,u,3.5,v+2.98,1.05,.72,.08,rope)
+ for(const side of [-1,1]){
+ for(const offset of [-1.77,2.03]){
+ put(2,u+side*1.04,2.78,v+offset,.54,.31,.54,rope,1.57)
+ put(2,u+side*1.22,2.78,v+offset,.24,.05,.24,iron,1.57)
+ }
+ for(let k=0;k<4;k++)put(1,u+side,3.32+k*.21,v-1.22,.11,.16,3.21,0x805733)
+ put(0,u+side*.78,3.39,v+2.93,.19,.19,.09,0xffdb94)
+ }
+ for(let k=0;k<5;k++)put(2,u+(k%2?-.46:.46),3.7,v-2.23+Math.floor(k/2)*.91,.4,1.05,.4,k%2?0x75392b:0x405258)
+ }
  const phase=t*.24
  pivot.position.set(cx,12,cz);pivot.rotation.y=.72*Math.sin(phase);pivot.updateMatrix()
  const boom=(u,v,w,a,h,d,c,r=0)=>put(1,u,v,w,a,h,d,c,r,0,0,pivot.matrix)

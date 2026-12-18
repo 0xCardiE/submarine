@@ -98,7 +98,7 @@ export function makeOcean(uniforms,fragmentShader){
  const geometry=new T.PlaneGeometry(2,1,224,184)
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,fragmentShader,side:T.DoubleSide,
  vertexShader:oceanglsl+`
- uniform float angle;
+ uniform float angle,immersion,t; uniform vec4 boat;
  varying vec2 localSea;
  varying float crestHeight;
  void main(){
@@ -122,6 +122,16 @@ export function makeOcean(uniforms,fragmentShader){
  float lift=(1.-smoothstep(0.,6.,arc))*smoothstep(-2.,10.,st.x)*(1.-smoothstep(18.,96.,st.x));
  float trough=(1.-smoothstep(2.,16.,off))*(1.-smoothstep(0.,37.,abs(st.x-145.)));
  y+=drives[i].y*drives[i].x*(lift*.83-.28*trough)*(1.-smoothstep(260.,790.,r));
+ }
+ // Player wake in boat space. The keel displaces less water as it submerges.
+ if(boat.w>0.&&immersion<4.&&r<320.){
+ vec2 axis=vec2(sin(boat.z),cos(boat.z)),d=q+boat.xy;
+ float aft=35.-dot(d,axis),side=abs(dot(d,vec2(axis.y,-axis.x)));
+ float run=max(aft-69.,0.);
+ float shoulder=abs(side-min(4.,sqrt(max(0.,aft))*.98)-.13*max(0.,aft-14.));
+ float wedge=(1.-smoothstep(.0,3.8,shoulder))*smoothstep(-2.,6.,aft)*(1.-smoothstep(8.,65.,aft));
+ float channel=(1.-smoothstep(1.,5.+.14*run,side))*smoothstep(61.,74.,aft)*(1.-smoothstep(12.,89.,run));
+ y+=boat.w*boat.w*(1.-smoothstep(.1,4.,immersion))*(.54*wedge+channel*(.13*sin(run*.66-t*3.)-.18));
  }
  localSea=q;crestHeight=y;
  gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition.x+q.x,y,cameraPosition.z-q.y,1.);

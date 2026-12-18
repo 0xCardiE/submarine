@@ -16,6 +16,12 @@ Choose **Watch sinking** near a sinking ship and drag to orbit. To rescue surviv
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
+## Sea trials and repairs
+
+[Download the before-and-after comparison](output/Comparison.html?raw=true) and open it locally to compare eight scenes. Drag across the image to switch between the two renders.
+
+In **Stations → Damage**, use **Fit plate** for temporary repairs below 95% hull. At debrief, compare boats and shore leave periods to see their effects on departure condition. The watch menu lets you turn music off separately from other sounds.
+
 ## Special assignments and shore leave
 
 ![Morning at the submarine pens in the animated main menu](docs/naval-station.jpg)

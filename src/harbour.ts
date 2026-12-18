@@ -95,6 +95,7 @@ function town(port,paint,solid,shapes,leaves){
  face(tile,[b,y,r],[b,y,l],right)
  add(x,y-.16,z,w,.36,d,0x684330)
  }
+ const lamps=[]
  const large=['trieste','bari','venice','split','rijeka','ancona','brindisi','pula'].includes(port.id)
  const village=port.radius<800
  const reach=large?685:village?420:515
@@ -141,6 +142,30 @@ function town(port,paint,solid,shapes,leaves){
  const h=floors*(3.45+rng()*.58)
  walls(x,base,z,w,h,d,(floors-2)*4+Math.floor(rng()*4))
  roof(x,base+h,z,w+1,d+.96,2.4+d*.073,rng()>.57?12:13)
+ // Deep window reveals, stone cornices and canvas along the sea-facing streets.
+ if(base<25&&Math.abs(x)<380){
+ const front=z+d*.5,key=Math.floor(Math.abs(x*13+z))
+ add(x,base+h-.18,front,w+.3,.31,.71,0xe5d6b8)
+ if(key%3!==1){
+ const rail=base+h/floors+.2
+ add(x,rail,front+.7,w*.52,.24,1.56,0xccbfa9)
+ add(x,rail+1.06,front+1.43,w*.52,.082,.09,0x303636)
+ for(let j=-5;j<=5;j++)add(x+j*w*.051,rail+.51,front+1.43,.068,1.08,.07,0x303636)
+ for(const side of [-1,1]){
+ add(x+side*w*.256,rail+1.06,front+.72,.08,.08,1.52,0x303636)
+ add(x+side*2,rail+.33,front+1.16,.68,.44,.53,0x8d422d)
+ add(x+side*2,rail+.65,front+1.16,.51,.28,.35,0x4a602f,1)
+ }
+ }
+ if(base<10&&key%3===0){
+ for(let j=-6;j<=6;j++){
+ const u=x+j*w*.057,colour=j%2?0xe5d8bd:[0x84392e,0x244d56,0x717338][key%5%3]
+ add(u,base+3.03,front+1.16,w*.058,.14,2.42,colour)
+ add(u,base+2.81,front+2.35,w*.058,.44,.12,colour)
+ }
+ for(const side of [-1,1])add(x+side*w*.35,base+1.48,front+2.25,.1,3,.1,0x453e33)
+ }
+ }
  if(rng()<.72){
  add(x+w*.28,base+h+2.6,z-1,1.04,3.8,1.14,0xbda387)
  add(x+w*.28,base+h+4.6,z-1,1.21,.34,1.33,0x805645)
@@ -175,6 +200,16 @@ function town(port,paint,solid,shapes,leaves){
  face(14,[a,2.4,l],[b,2.4,r],[b,2.4,r-13],[a,2.4,l-13])
  add((a+b)/2,2.45,(l+r)/2,Math.hypot(10,l-r)+.4,.28,.9,0xc0ad8e,0,Math.atan2(l-r,10))
  add(x,2.8,z+3,.54,.66,.54,0x353330)
+ add(x,3.15,z+3,.86,.16,.66,0x39362e)
+ if(Math.abs(x)<350&&Math.abs(l-r)<5){
+ const u=x-5,v=(l+r)/2
+ for(const sign of [-1,1])add(u+sign*.51,1.6,v+.24,.094,2.84,.12,0x4e4133)
+ for(let j=0;j<7;j++)add(u,.38+j*.41,v+.28,1.1,.09,.13,0x574638)
+ if(x%30===0)for(let j=0;j<5;j++){
+ add(u-2+j%3*1.52,3.21+Math.floor(j/3)*1.44,v-2.54,1.45,1.42,1.54,0x885738)
+ add(u-2+j%3*1.52,3.25+Math.floor(j/3)*1.44,v-2.54,1.46,.11,1.56,0x423e32)
+ }
+ }
  }
  last={x,z}
  if(Math.abs(x)<290&&ground(x,z+45)<0&&ground(x,z+106)<0)piers.push({x,z})
@@ -191,6 +226,7 @@ function town(port,paint,solid,shapes,leaves){
  for(let j=13;j<len-12;j+=22){
  add(x,4.7,z+j,.23,5.4,.23,0x3c3934)
  add(x,7.44,z+j,.89,.53,.89,0xe9ce8a)
+ lamps.push([x,7.44,z+j])
  }
  }
  if(piers.length){
@@ -228,6 +264,16 @@ function town(port,paint,solid,shapes,leaves){
  const lamp=new T.Mesh(shapes[1],new T.MeshBasicMaterial({color:0xffe6aa}))
  lamp.position.set(x,21,b);g.userData.beam=lantern(g,x,21,b,370);g.userData.lamp=lamp;g.add(lamp)
  }
+ if(lamps.length){
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(lamps.flat(),3))
+ const lights=new T.Points(geo,new T.ShaderMaterial({
+ uniforms:{level:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(3400.*projectionMatrix[1][1]/max(1.,-p.z),2.,74.);}`,
+ fragmentShader:`uniform float level;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.61,.26,level*(exp(-r*12.)+.83*(1.-smoothstep(.0,.08,r))));}`
+ }))
+ g.add(lights);g.userData.lights=lights
+ }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -255,7 +301,7 @@ export function portsView(scene,shadeUniforms){
  if(group&&distance>15500){
  scene.remove(group);group.userData.geo.dispose();group.userData.shade.dispose();if(shadeUniforms.tex.value===group.userData.shade)shadeUniforms.tex.value=null
  group.children.forEach(o=>{if(o.isInstancedMesh)o.dispose()})
- group.userData.beam?.dispose();group.userData.life?.dispose();group.userData.lamp?.material.dispose();built.delete(port)
+ group.userData.lights?.material.dispose();group.userData.lights?.geometry.dispose();group.userData.beam?.dispose();group.userData.life?.dispose();group.userData.lamp?.material.dispose();built.delete(port)
  continue
  }
  if(below||p.depth>12||distance>12000){if(group)group.visible=false;continue}
@@ -275,6 +321,8 @@ export function portsView(scene,shadeUniforms){
  shadeUniforms.strength.value=1-T.MathUtils.smoothstep(distance,2000,4000)
  shadeUniforms.transform.value.set(origin.x,-origin.z,Math.cos(origin.angle),Math.sin(origin.angle))
  }
+ const lights=group.userData.lights
+ if(lights){lights.visible=day<.6;lights.material.uniforms.level.value=1-T.MathUtils.smoothstep(day,0,.6)}
  if(lamp){
  group.userData.beam.update(t*.45+port.x,day);lamp.visible=day<.88
  lamp.scale.setScalar(2.46+(1-day)*1.35*Math.pow(Math.max(Math.cos(t*1.6+port.x),0),16))

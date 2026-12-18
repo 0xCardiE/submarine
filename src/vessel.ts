@@ -206,22 +206,41 @@ export function vessel(){
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a*=1.-smoothstep(.2,.5,length(gl_PointCoord-.5));\n#include <opaque_fragment>')
  }
  foam.frustumCulled=false;screws.add(foam)
+ // Ballistic bow spray thrown clear of the casing. Tie bursts to actual
+ // crest clearance at the bow, and carry the droplets aft in hull space.
+ const sprayGeo=new T.BufferGeometry(),drops=new T.BufferAttribute(new Float32Array(430*3),3)
+ sprayGeo.setAttribute('position',drops)
+ const spray=new T.Points(sprayGeo,foam.material.clone())
+ spray.material.onBeforeCompile=foam.material.onBeforeCompile
+ spray.material.size=.095;spray.material.color.setHex(0xe5f7f9)
+ spray.layers.set(1);spray.frustumCulled=false;group.add(spray)
  const wear={value:0}
  const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.65})
  mat.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 localPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPos=position;')
  shader.uniforms.wear=wear
+ shader.vertexShader='uniform float wear;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ float dent=0.;
+ for(int i=0;i<4;i++){
+ vec2 centre=i==0?vec2(-13.,.84):i==1?vec2(16.,-.54):i==2?vec2(1.,3.55):vec2(-23.,-2.);
+ vec2 d=(localPos.zy-centre)*vec2(.34,.82);
+ dent+=exp(-dot(d,d)*1.62)*clamp((wear-float(i)*.21)*5.,0.,1.);
+ }
+ transformed.x*=1.-.21*dent;
+ #include <project_vertex>`)
  shader.fragmentShader='uniform float wear;varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float wash=.91+.06*sin(localPos.x*118.+sin(localPos.z*2.3))+.05*sin(211.*localPos.x+localPos.z);
  float grain=fract(sin(dot(floor(localPos*52.),vec3(3.27,5.21,7.77)))*378.52);
- diffuseColor.rgb*=wash+.12*(grain-.5);
+ float nearDetail=1.-smoothstep(.02,.16,length(fwidth(localPos)));
+ diffuseColor.rgb*=mix(.91,wash+.12*(grain-.5),nearDetail);
  float skinDetail=1.-smoothstep(.06,.52,fwidth(localPos.z));
  vec2 joint=fract(localPos.zy/vec2(2.75,.78)+vec2(.5*floor(localPos.y/.78),0.));
  float seam=1.-smoothstep(.0,.032,min(joint.x,joint.y));
  float streak=pow(max(0.,cos(6.283*localPos.z)),12.)*smoothstep(.05,1.,localPos.y)*(1.-smoothstep(1.,1.16,localPos.y));
  diffuseColor.rgb*=1.-.21*seam*skinDetail*(1.-smoothstep(1.7,1.78,localPos.y));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.052,.016),streak*.6*skinDetail);
- if(localPos.y<.47)diffuseColor.rgb*=.5;
+ float saltLine=smoothstep(.32,.61,localPos.y+.08*grain);
+ diffuseColor.rgb*=mix(.46,1.,saltLine);
  if(localPos.y<-.42)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.043,.026),.68);
  if(wear>0.){
    vec2 panel=localPos.zy;
@@ -238,7 +257,8 @@ export function vessel(){
      if(d<.59*s)diffuseColor.rgb=vec3(.006,.009,.009)+grain*.01;
    }
  }
- `)
+ `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ roughnessFactor=mix(.25,.65,smoothstep(.4,2.,localPos.y));`)
  }
  const body=new T.Mesh(mergeGeometries(parts),mat)
  const aerials=new T.Mesh(mergeGeometries(aerialParts),mat)
@@ -253,18 +273,38 @@ export function vessel(){
  }
  group.add(coaming)
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,show:(bridge,below,storm,phase,speed,depth,hull,spectral=false)=>{
+ return {group,show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0)=>{
+ const strength=Math.min(1,Math.max(0,(speed-3)/12+storm*.33))*Math.max(0,Math.min(1,1-depth/2))
+ spray.visible=!below&&strength>.05
+ if(spray.visible){
+ const pulse=Math.min(1,.17+Math.max(0,clearance)*1.5)
+ const count=Math.floor(430*strength*pulse)
+ sprayGeo.setDrawRange(0,count);spray.material.opacity=.29+.38*pulse
+ for(let j=0;j<count;j++){
+ const u=(t*1.22+j*.61803399)%1
+ const arc=u*(1-u),side=j%2?1:-1
+ const x=1.1+u*(2.9+1.9*Math.sin(j*23))+.3*Math.cos(j*11)
+ const y=.32+depth+clearance+arc*(2.1+9*strength*pulse+2*Math.cos(j*7))-u*u
+ drops.setXYZ(j,side*x,y,-34.9+u*(5+speed*.33)+1.4*Math.sin(j*4.32))
+ }
+ drops.needsUpdate=true
+ }
  wear.value=1-hull/100
  aerials.visible=depth<1.6
  aerials.position.y=-Math.min(1,depth/1.6)*5.7
  screws.visible=below
  wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
- foam.visible=Math.abs(speed)>.1
+ foam.visible=Math.abs(speed)>.1||vertical>.08
  if(foam.visible&&below){
- foam.material.opacity=Math.min(.57,Math.abs(speed)*.08)
+ foam.material.opacity=Math.min(.57,Math.abs(speed)*.08+Math.abs(vertical)*.28)
  for(let i=0;i<positions.count;i++){
  let k=(i*.61803398875+Math.sign(speed)*phase*.10+100)%1
  let a=i*11.3+phase*.32,r=.4+.53*Math.cos(i*3.1)+k*1.45
+ if(vertical>.08&&i<132){
+ const f=(t*.36+i*.75488)%1
+ positions.setXYZ(i,(i%2?1:-1)*(3.02+f+Math.sin(i)*.35),-1+f*10,Math.sin(i*37)*26+f*speed*.6)
+ continue
+ }
  positions.setXYZ(i,(i%2?3.22:-3.22)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,35.1+Math.sign(speed)*k*12)
  }
  positions.needsUpdate=true

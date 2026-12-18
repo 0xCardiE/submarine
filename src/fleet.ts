@@ -474,20 +474,28 @@ export function floatShip(s,t,storm,span,sample=swell){
 }
 
 type Motion={rise:number,pitch:number,roll:number}
-type Ride={time:number,pose:Motion,velocity:Motion}
+type Ride={mean?:number,time:number,pose:Motion,velocity:Motion}
 // Exact critically damped response for a constant target over one frame.
 // Each vessel carries its own momentum. Reset on a new patrol or a long gap.
 export function settleHull(last:Ride|undefined,target:Motion,time:number,span:number):Ride{
  const dt=last?time-last.time:0
- if(!last||dt<0||dt>1.5)return {time,pose:{...target},velocity:{rise:0,pitch:0,roll:0}}
+ if(!last||dt<0||dt>1.5)return {time,mean:target.rise,pose:{...target},velocity:{rise:0,pitch:0,roll:0}}
  const {pose,velocity}=last
  const inertia=Math.sqrt(span/.61)
  for(const axis of ['rise','pitch','roll'] as const){
- const rate=(axis==='rise'?1.65:axis==='pitch'?1.36:1.04)/inertia
- const decay=Math.exp(-rate*dt),error=pose[axis]-target[axis]
- const impulse=velocity[axis]+rate*error
- pose[axis]=target[axis]+(error+impulse*dt)*decay
- velocity[axis]=(velocity[axis]-rate*impulse*dt)*decay
+ // The waterplane responds quickly to passing crests, but part of the
+ // supported displacement follows a slower mean level. Integrate both
+ // exponential terms exactly to keep the result frame-rate independent.
+ const rate=(axis==='rise'?2.18:axis==='pitch'?1.36:1.04)/inertia
+ const slow=.2/inertia
+ const bias=axis==='rise'?.30*((last.mean??target.rise)-target.rise):0
+ const offset=bias*(rate/(rate-slow))**2
+ const meanDecay=Math.exp(-slow*dt)
+ const decay=Math.exp(-rate*dt),error=pose[axis]-target[axis]-offset
+ const impulse=velocity[axis]+slow*offset+rate*error
+ pose[axis]=target[axis]+(error+impulse*dt)*decay+offset*meanDecay
+ velocity[axis]=(velocity[axis]-rate*impulse*dt+slow*offset)*decay-slow*offset*meanDecay
+ if(axis==='rise')last.mean=target.rise+((last.mean??target.rise)-target.rise)*meanDecay
  }
  last.time=time
  return last

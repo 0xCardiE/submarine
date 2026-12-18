@@ -77,7 +77,11 @@ const surfaceEffects=`
  float turbulence=f(vpos*.68+forward*t*(1.+boat.w*5.));
  float bow=(1.-smoothstep(.05,1.3,abs(off-edge-.5)))*smoothstep(20.,34.,station)*(1.-smoothstep(34.,37.,station));
  float froth=(1.-smoothstep(.35,2.7,abs(off-3.2-.027*max(0.,-station-35.))))*smoothstep(-143.,-48.,station)*(1.-smoothstep(-36.,-30.,station));
- float trail=(side*1.52+stern+.93*curl+bow*2.4+froth*1.6);
+ float age=max(0.,-station-33.);
+ float twist=sin(age*.94-t*4.2)*.37;
+ float jet=abs(off-2.22-twist);
+ float screws=(1.-smoothstep(.3,1.4+.081*age,jet))*smoothstep(0.,3.,age)*(1.-smoothstep(6.,62.,age));
+ float trail=(side*1.12+.53*stern+.93*curl+bow*2.4+froth*1.1+screws*1.36);
  float aft=.8-station;
  float feather=(1.-smoothstep(.02,.38+.025*abs(aft),abs(off-.15-.19*aft)))*smoothstep(-.4,.4,aft)*(1.-smoothstep(1.,17.,aft));
  trail=mix(trail,feather*2.6,smoothstep(.15,2.,immersion));
@@ -168,6 +172,10 @@ void main(){
  volume+=smoothstep(.39,.75,n(cell)+.19*n(cell*3.1))*.2;
  }
  clouds=mix(clouds,.27+.58*volume+.24*cirrus,.46);
+ // Compare optical thickness along the sun direction for self-shadowed clouds.
+ vec2 lightStep=vec2(sin(sun),cos(sun))*.24;
+ float edge=clamp(.5+(low-(.64*n(drift+lightStep)+.36*n((drift+lightStep)*2.08)))*1.6,.0,1.);
+ clouds+=.12*(n(drift*4.2+cirrus)-.5);
  float bank=smoothstep(.48,.73,clouds);
  float silver=bank*(1.-smoothstep(.59,.7,clouds))*exp(-d*3.);
  c=mix(c,mix(vec3(.99,.61,.39),vec3(.135,.205,.28),smoothstep(.04,.205,h)),smoothstep(.46,.69,clouds)*.83);
@@ -177,8 +185,10 @@ void main(){
 
  float noon=smoothstep(.15,.72,elevation);
  vec3 blueSky=mix(vec3(.79,.88,.92),vec3(.135,.39,.61),smoothstep(.0,.42,h));
- c=mix(c,blueSky+smoothstep(.52,.79,clouds)*.34,noon*.92);
- vec3 night=mix(vec3(.105,.175,.25),vec3(.012,.036,.088),smoothstep(0.,.43,h));
+ vec3 cloudColour=mix(vec3(.43,.51,.61),vec3(.99,.97,.92),edge);
+ c=mix(c,mix(blueSky,cloudColour,bank),noon*.94);
+ c+=vec3(.97,.44,.17)*bank*edge*.46*(1.-noon);
+ vec3 night=mix(vec3(.16,.233,.31),vec3(.012,.036,.088),smoothstep(0.,.43,h));
  vec2 stars=vec2(a,h)*255.;
  float star=step(.994,n(floor(stars)+.5))*(1.-smoothstep(.01,.17,length(fract(stars)-.5)));
  float moon=length(vec2(sx,h-.155));
@@ -192,7 +202,7 @@ void main(){
  c*=1.-.17*smoothstep(.64,.9,clouds)*day;
  vec3 squall=mix(vec3(.52,.62,.65),vec3(.12,.19,.24),smoothstep(.02,.31,h))+(clouds-.52)*.38;
  float bolt=abs(sin(a-1.66)+.037*(n(vec2(floor(h*146.),3.))-.5)+.07*sin(22.*h));
- c=mix(c,squall*(.21+.79*day),smoothstep(.05,.88,storm));
+ c=mix(c,(squall+vec3(.24,.23,.21)*(edge-.55)*bank)*(.21+.79*day),smoothstep(.05,.88,storm));
  c+=swell*(1.-smoothstep(.0008,.006,bolt))*vec3(3.,3.,5.);
  float curtain=smoothstep(.45,.74,low+.09*n(drift*vec2(14.,1.4)));
  c=mix(c,vec3(.37,.45,.51)*(.21+.79*day),storm*curtain*(1.-smoothstep(.0,.21,h))*.62);
@@ -340,10 +350,14 @@ const waves=shared+oceanglsl+`
  float high=smoothstep(.0,.42,R.y);
  vec3 horizon=mix(vec3(.71,.81,.9),vec3(1.,.61,.39),dusk*(.32+.68*pow(glow,6.)));
  vec3 sky=mix(horizon,vec3(.125,.29,.44),high);
+ sky+=vec3(.34,.18,.11)*dusk*(1.-high);
+ sky+=vec3(.16,.29,.43)*(1.-day);
  sky=mix(sky,vec3(.54,.62,.68)-.25*high,storm);
  sky*=mix(.74,.48,optics)+mix(.26,.52,optics)*smoothstep(-.035,.035,R.y);
+ float transmission=smoothstep(.21,.98,crestHeight/max(.019,scales.x))*max(.0,dot(-I,L));
  float back=clamp(crestHeight/(scales.x*3.)+.39,0.,1.);
  vec3 deep=mix(vec3(.014,.064,.097),vec3(.047,.245,.292),back*(.4+.6*glow));
+ deep+=vec3(.028,.21,.17)*transmission;
  vec3 c=mix(deep,sky,.08+.63*fresnel)*(.18+.82*day)*(1.-storm*.28);
  float spec=max(0.,dot(normalize(L-I),N));
  float glint=pow(glow,145.)*.34+pow(glow,1850.)*1.74+pow(spec,2300.)*.84;
@@ -355,8 +369,8 @@ const waves=shared+oceanglsl+`
  c=mix(c,pow(max(mirrored.rgb,vec3(0.)),vec3(.455)),.58*mirrored.a*(1.-smoothstep(.014,.19,-h))*smoothstep(.0,.06,1.-reflected.y));
  float yy=d.r,yy2=e.r,r=b.r;
  float foam=max(max(a.a,b.a),d.a*.76);
- float lace=smoothstep(.32,.85,yy2*.58+yy*.42+.26*(micro-.5));
- c=mix(c,vec3(.82,.93,.97)*(.22+.78*day),foam*lace*(.25+.63*storm)*distanceFade);
+ float lace=smoothstep(.23,.79,yy2*.58+yy*.42+.26*(micro-.5));
+ c=mix(c,vec3(.82,.93,.97)*(.22+.78*day),foam*lace*(.29+.70*storm)*distanceFade);
  ${surfaceEffects}
  c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.));
  gl_FragColor=vec4(c+vec3(.44,.55,.69)*swell,1.);
@@ -752,9 +766,10 @@ export function createView(canvas,height){
  mount.pose(yaw-(deck?p.bearing:p.mountLook??p.heading)*rad,p.arc??30,age)
  own.group.visible=!deep&&(outside||bridge)&&!launch?.remote
  if(own.group.visible){
- own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed,p.depth,p.hull,activeOcean)
+ const clearance=activeOcean&&p.depth<2?ocean.height(p.x+34*Math.sin(yaw),p.z+34*Math.cos(yaw))-wave+34*trim.pitch*coupling:0
+ own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed,p.depth,p.hull,activeOcean,t,clearance,p.vertical||0)
  own.group.position.set(0,below?0:wave-p.depth,0)
- own.group.rotation.set(-trim.pitch*coupling,-yaw,trim.roll*coupling,'YXZ')
+ own.group.rotation.set(-trim.pitch*coupling,-yaw,trim.roll*coupling+(p.yaw||0)*Math.min(1,Math.abs(p.speed)/10)*.012*coupling,'YXZ')
  }
  if(below){
  if(deep){eye=0;bob=-.02}
@@ -771,8 +786,9 @@ export function createView(canvas,height){
  cam.position.set(east,eye,-north);cam.rotation.y=-a
  sun.position.set(Math.sin(u.sun.value),Math.max(.18,sunHeight),-Math.cos(u.sun.value))
  ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light*(1-.64*storm)
- ambient.color.setHex(below?0x8be4f3:0xe6efff)
- sun.color.setHex(below?0xb5e7ee:storm>.3?0xddedfb:0xffdcac)
+ ambient.color.setHex(below?0x8be4f3:day<.5?0x94b9ed:0xe6efff)
+ if(!below&&day<.5)ambient.intensity+=.29*(1-day)
+ sun.color.setHex(below?0xb5e7ee:day<.5?0xa9d2ff:storm>.3?0xddedfb:sunHeight<.3?0xffbe80:0xffebcc)
  if(launch?.inside){sun.intensity*=.17;ambient.intensity*=.72;ambient.color.setHex(0xffcc88)}
  const wind=breeze(t,storm)
  let waveIndex=0
