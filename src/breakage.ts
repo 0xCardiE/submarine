@@ -1,0 +1,195 @@
+import * as T from 'three'
+import {layouts,shipModel} from './fleet'
+
+// Damage records contain section IDs and onset times only. The shared class
+// geometry is immutable. Replay and save files never carry triangle buffers.
+export function plan(type){
+ if(!layouts.has(type))shipModel(type)
+ return layouts.get(type)
+}
+const tower=new Set(['mast','funnel','derrick'])
+const heavy=new Set(['mount','hatch','house'])
+export function fracture(s,mark,face=-1,blast=false){
+ const {sections,ids}=plan(s.type)
+ const point=new T.Vector3(mark.x,mark.y,mark.z??mark.side*7)
+ const prior=new Set((s.breakage||[]).flatMap(e=>e.ids))
+ const broken=new Set<number>()
+ const direct=ids[face]
+ // Closely spaced strikes progressively undermine the fittings above them.
+ const repeated=(s.scars||[]).filter(m=>m.time<mark.time&&Math.abs(m.x-point.x)<9).length
+ const power=blast?16:mark.r>4?9:4.7+Math.min(3,repeated*1.35)
+ const add=v=>{if(!prior.has(v.id))broken.add(v.id)}
+ for(const v of sections){
+ const {kind,bounds,center,size}=v
+ if(prior.has(v.id))continue
+ if(v.id===direct){add(v);continue}
+ const d=bounds.distanceToPoint(point)
+ if(kind==='plate'||kind==='deck'){
+ if(center.y> -3&&center.distanceTo(point)<mark.r*(blast?1.6:.74))add(v)
+ continue
+ }
+ // Tall assemblies give way at their feet. Do not select a whole derrick
+ // just because a shot passed through the empty space between its stays.
+ const dx=Math.abs(point.x-center.x)
+ if(tower.has(kind)){
+ const foot=kind==='derrick'?Number(v.name.split(' ')[1]):center.x
+ if(Math.abs(foot-point.x)<power*1.45&&point.y>=bounds.min.y-power*1.75&&
+ (d<power*1.1||blast||mark.r>4||Math.abs(point.z)<11&&point.y>=4.5-repeated))add(v)
+ continue
+ }
+ if(kind==='house'){
+ if(d<power*.62||blast&&d<power)add(v)
+ continue
+ }
+ if(kind==='fitting'&&Math.max(size.x,size.y,size.z)>12){
+ if(center.distanceTo(point)<power)add(v)
+ continue
+ }
+ if(d<power||dx<power&&d<power*1.5&&kind==='rail')add(v)
+ }
+ // Support failure. Drop attached loads, both ends of a broken stay and
+ // successive storeys. Iterate to include equipment carried on those decks.
+ for(const id of broken){
+ const v=sections[id],key=v.name.split(' ')[1]
+ if(!['mast','house','davit','funnel'].includes(v.kind))continue
+ for(const q of sections){
+ if(prior.has(q.id)||broken.has(q.id))continue
+ if(v.kind==='davit'&&q.name===v.name.replace('davit','boat'))add(q)
+ if(v.kind==='mast'&&q.name.startsWith('derrick '+key+' '))add(q)
+ if(q.kind==='fitting'&&q.bounds.distanceToPoint(v.center)<=v.size.length()*.54&&
+ q.bounds.intersectsBox(v.bounds)&&q.center.y>v.bounds.min.y+.3)add(q)
+ if(v.kind==='mast'&&q.kind==='fitting'&&q.size.x>12&&q.bounds.max.y>v.bounds.max.y-2&&
+ (Math.abs(q.bounds.min.x-v.center.x)<3||Math.abs(q.bounds.max.x-v.center.x)<3))add(q)
+ if(v.kind==='house'&&q.center.y>v.bounds.max.y-1.6&&
+ Math.abs(q.center.x-v.center.x)<v.size.x/2+1&&q.kind!=='plate'&&q.kind!=='deck')add(q)
+ }
+ }
+ if(!broken.size)return []
+ const kinds=[...new Set([...broken].map(id=>sections[id].kind))]
+ if(kinds.includes('funnel'))s.engineDamage=true
+ if(kinds.includes('house'))s.bridgeDamage=true
+ const event={ids:[...broken],time:mark.time,side:mark.side||1}
+ s.breakage=[...(s.breakage||[]),event]
+ return kinds
+}
+export function lost(s,kind,x=null){
+ const layout=layouts.get(s.type)
+ return !!layout&&s.breakage?.some(e=>e.ids.some(id=>{
+ const v=layout.sections[id]
+ return v?.kind===kind&&(x==null||Math.abs(v.center.x-x)<5)
+ }))
+}
+
+const instances=new WeakMap()
+const vertex=new T.Vector3(),normal=new T.Vector3(),pivot=new T.Vector3(),axis=new T.Vector3()
+const spin=new T.Quaternion(),offset=new T.Vector3()
+const smooth=T.MathUtils.smoothstep
+
+// Identical deformations for the camera, gun collision mesh and seabed wreck.
+// Only moving sections need new positions between impacts.
+export function damagedMesh(owner,s,time){
+ const {geometry,sections}=plan(s.type)
+ if(!s.breakage?.length)return geometry
+ let state=instances.get(owner)
+ if(!state||state.source!==geometry){
+ const geo=geometry.clone()
+ geo.boundingSphere=new T.Sphere(new T.Vector3(),125)
+ geo.boundingBox=null
+ state={geo,source:geometry}
+ instances.set(owner,state)
+ }
+ const {geo}=state,src=geometry.attributes,dst=geo.attributes
+ const reset=state.events!==s.breakage||time<state.time
+ if(!reset&&state.done)return geo
+ if(reset){
+ for(const k of ['position','normal','color'])dst[k].array.set(src[k].array)
+ }
+ let active=false
+ for(const e of s.breakage){
+ const age=time-e.time
+ if(age<0){active=true;continue}
+ if(!reset&&state.time-e.time>=4)continue
+ if(age<4)active=true
+ for(const id of e.ids){
+ const v=sections[id]
+ if(!v)continue
+ const {kind,center,size,bounds}=v
+ const seed=Math.sin(id*39.13),side=Math.sign(center.z)||e.side
+ const u=Math.max(0,age-.16*(1+seed))
+ const fall=smooth(u,0,1.3+.38*seed)
+ const tall=tower.has(kind),fixed=heavy.has(kind)
+ const plate=kind==='plate'||kind==='deck'
+ const fly=!fixed&&!tall
+ const stay=kind==='fitting'&&size.length()>12
+ const gone=fly&&(u>2.6||plate&&u>.46||stay&&u>.29)
+ pivot.copy(center);offset.set(0,0,0)
+ let squash=1,angle=0
+ axis.set(1,0,.24*seed).normalize()
+ if(tall){
+ pivot.y=bounds.min.y
+ if(kind==='derrick')pivot.x=Number(v.name.split(' ')[1])
+ angle=side*(1.46+.16*seed)*fall
+ offset.y=-.63*fall
+ if(kind==='funnel'&&s.bridgeDamage)offset.y-=Math.max(0,bounds.min.y-(s.type===1?10:12))*fall
+ }else if(fixed){
+ pivot.y=bounds.min.y
+ squash=1-(kind==='house'?.68:.53)*fall
+ angle=side*fall*(kind==='house'?.074:.48)
+ if(kind==='house')offset.y=-Math.max(0,bounds.min.y-(s.type===1?7:9))*.66*fall
+ }else{
+ axis.set(.7,seed,.45).normalize()
+ angle=u*(stay?.32:2.5+seed*3)
+ offset.set(seed*3*u,(plate?1.2:3.4)*u-4.9*u*u,side*(3+seed)*u)
+ }
+ spin.setFromAxisAngle(axis,angle)
+ for(const [a,b] of v.runs)for(let j=a;j<b;j++){
+ if(gone){dst.position.setXYZ(j,0,0,0);continue}
+ vertex.fromBufferAttribute(src.position,j).sub(pivot)
+ if(fixed){
+ vertex.y*=squash
+ vertex.y+=fall*.27*Math.sin(vertex.x*1.87+vertex.z*.44)
+ }
+ vertex.applyQuaternion(spin).add(pivot).add(offset)
+ dst.position.setXYZ(j,vertex.x,vertex.y,vertex.z)
+ normal.fromBufferAttribute(src.normal,j).applyQuaternion(spin)
+ dst.normal.setXYZ(j,normal.x,normal.y,normal.z)
+ const shade=1-(fixed?.76:.53)*smooth(u,0,.58)
+ dst.color.setXYZ(j,src.color.getX(j)*shade,src.color.getY(j)*shade,src.color.getZ(j)*shade)
+ }
+ }
+ }
+ for(const k of ['position','normal','color'])dst[k].needsUpdate=true
+ state.time=time;state.events=s.breakage;state.done=!active
+ return geo
+}
+
+// A hit on a moving assembly stays attached to its original triangle. Plate
+// breaches keep their anchors on the rim even after the centre is torn away.
+export function attached(geometry,mark){
+ if(!mark.anchor)return mark
+ const [face,a,b,c]=mark.anchor,p=geometry.attributes.position,i=face*3
+ if(i<0||i+2>=p.count)return mark
+ const x=a*p.getX(i)+b*p.getX(i+1)+c*p.getX(i+2)
+ const y=a*p.getY(i)+b*p.getY(i+1)+c*p.getY(i+2)
+ const z=a*p.getZ(i)+b*p.getZ(i+1)+c*p.getZ(i+2)
+ if(x===0&&y===0&&z===0)return null
+ return {...mark,x,y,z}
+}
+
+// Sustained heat can undermine the adjacent deck once per fire. The delay
+// depends on the site and is reproducible after restoring a save.
+export function weaken(s,time){
+ if(!s.fires?.length||s.sunk!=null&&time-s.sunk>12)return false
+ let failed=false
+ for(let i=0;i<s.fires.length;i++){
+ const site=s.fires[i]
+ if((s.heated||0)&(1<<i))continue
+ if(time-site.time<16+6*Math.sin(site.x*3.1+site.time))continue
+ s.heated=(s.heated||0)|(1<<i)
+ const deck=s.type===1?7:9
+ if(site.y>deck+8||site.y<1)continue
+ const affected=fracture(s,{...site,y:deck+.8,z:(site.z??site.side*6)*.72,r:4.15,time})
+ if(affected.length)failed=true
+ }
+ return failed
+}

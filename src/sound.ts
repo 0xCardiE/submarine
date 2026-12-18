@@ -163,6 +163,12 @@ export function boom(){soundEvent('hit')}
 export function soundEvent(kind,d=0,pan=0){
  const a=1/(1+d/1600),lag=Math.min(3.2,d/510)
  const place=offset=>Math.max(-1,Math.min(1,pan+offset*(1-Math.abs(pan))))
+ if(kind==='collapse'){
+ layer(275,5,1.8*a,.04,1.1,lag+.16,pan,.41)
+ layer(1020,15,.8*a,.03,.87,lag+.24,pan,.52)
+ for(let j=0;j<5;j++)layer(190+173*j,3,a*.83,.004,.58,lag+.74+.13*j,pan)
+ return
+ }
  if(kind==='hit'||kind==='deck'){
  const b=kind==='deck'
  layer(b?1700:640,.54,a*2.35,.002,.37,lag,pan)

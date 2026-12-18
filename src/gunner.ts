@@ -1,3 +1,8 @@
+// Shared game-space pivot, launch tangent and optical instrument.
+export const elevation=arc=>.006+.28*Math.pow((arc??30)/100,1.36)
+export const barrelReach=arc=>3.65*Math.cos(elevation(arc))
+export const muzzleHeight=arc=>2.93+3.65*Math.sin(elevation(arc))
+
 // The lookout produces observations only. Never feed an estimate back to the mount.
 export function estimateRange(d,level,seed,time,poor){
  const unit=[5,10,20,25][level]
@@ -6,7 +11,7 @@ export function estimateRange(d,level,seed,time,poor){
  return Math.max(unit,Math.round(d*(1+bias*error)/unit)*unit)
 }
 
-export function reticle(c,w,h,glass,night,aimY){
+export function reticle(c,w,h,glass,night,aimY,arc){
  const x=w/2,y=glass?h*.5:aimY,r=Math.min(w,h)*.47
  c.save()
  c.translate(x,y)
@@ -37,6 +42,18 @@ export function reticle(c,w,h,glass,night,aimY){
  }
  c.stroke()
  c.fillText('3×',0,r*.75+8)
+ // The sight is range compensated. Its drum shows barrel movement while
+ // keeping the point of aim clear of the gun at high elevation.
+ const range=180+16.2*arc
+ c.save();c.translate(-r*.76,r*.31)
+ c.fillStyle='#101514bc';c.fillRect(-18,-31,47,62)
+ for(let i=200;i<=1800;i+=25){
+ const y=(range-i)*.3
+ if(Math.abs(y)>27)continue
+ c.fillStyle='#c9c3aa';c.fillRect(-15,y,i%100?5:10,1)
+ if(i%100===0){c.textAlign='left';c.fillText(String(i),-3,y)}
+ }
+ c.fillStyle='#ffcb73';c.fillRect(-19,-1,8,2);c.restore()
  }else{
  c.strokeStyle='#ffe2a5';c.lineWidth=1.6;c.shadowColor='#080a09';c.shadowBlur=3
  c.beginPath()

@@ -1,4 +1,5 @@
-import {estimateRange,reticle} from './gunner'
+import {fracture,weaken} from './breakage'
+import {estimateRange,reticle,barrelReach} from './gunner'
 import {storage as localStorage,trial} from './sandbox'
 import {recorder} from './reel'
 import {regional,disruption,airWatch,hydro} from './patrol'
@@ -1007,11 +1008,16 @@ function tick(dt){
  return !result
  })
  for(const s of p.ships){
+ if(weaken(s,p.time)){
+ if(s.sunk!==null)updateWreck(s)
+ if(dist(s,p)<1600)soundEvent('collapse',dist(p,s),Math.sin((az(p,s)-p.bearing)*rad))
+ }
  if(s.sunk===null||!s.people)continue
  const age=p.time-s.sunk
  if(s.oil&&!s.blast&&age>=s.blastAt){
  s.blast=true;s.flash=p.time
- ignite(s,{x:0,y:8,z:0,side:1,time:p.time,r:7});boom();soundEvent('deck',dist(p,s));record('Oil cargo ignited · '+identity(s))
+ const burst={x:0,y:8,z:0,side:1,time:p.time,r:7}
+ ignite(s,burst);fracture(s,burst,-1,true);updateWreck(s);boom();soundEvent('deck',dist(p,s));record('Oil cargo ignited · '+identity(s))
  }
  if(!s.rescued&&age>12&&age<sceneTime(s)&&dist(p,s)<1100&&(!s.call||p.time>s.call+19)){
  if(!s.call)record('Survivors calling · '+identity(s)+' · '+deg(az(p,s)))
@@ -1037,7 +1043,7 @@ function lookout(){
  const delay=[.25,.8,1.6,2.6][level]*(1+poor*.4)
  if(p.time-sight.since<delay){sight.range='Ranging…';return}
  if(!sight.next||p.time>=sight.next){
- const muzzle=move(move(p,p.heading,18),p.bearing,3.65)
+ const muzzle=move(move(p,p.heading,18),p.bearing,barrelReach(p.arc))
  sight.metres=estimateRange(dist(muzzle,s),level,s.i+1,p.time,poor)
  sight.range='≈ '+sight.metres+' m'
  sight.next=p.time+[.65,1.2,2,3][level]
@@ -1153,7 +1159,11 @@ function action(gun=false){
  const group=targets.filter(s=>s.sunk===null&&s.d<3600&&s.visible).sort((a,b)=>a.d-b.d)[0]
  if(!p.assignment?.intro)alarm(p,group,record)
 }
-function resolve(shot,{x,z,ship:s,reason,local=null}){
+function updateWreck(s){
+ const wreck=p.wrecks.find(w=>w.time===s.sunk&&w.x===s.x&&w.z===s.z)
+ if(wreck)wreck.breakage=s.breakage
+}
+function resolve(shot,{x,z,ship:s,reason,local=null,face=-1}){
  if(film?.shot===shot){film.impact={x,z};film.age=0;$('departurePort').textContent=reason||'Impact'}
  if(!shot.gun)p.fade={...shot,time:p.time,to:{x,z}}
  p.splash={x,z,time:p.time,miss:!!reason,gun:shot.gun,dud:reason==='Dud'}
@@ -1164,6 +1174,10 @@ function resolve(shot,{x,z,ship:s,reason,local=null}){
  }
  if(reason){soundEvent(reason==='Dud'?'dud':'splash',dist(p,p.splash),pan);record(reason==='Dud'?'Dud · no damage':'Miss · '+reason);return}
  const mark=scar(s,x,z,shot.gun,p.time,local)
+ const parts=fracture(s,mark,face)
+ const failure=parts.find(k=>['mast','funnel','derrick','mount','house','boat','hatch'].includes(k))
+ if(failure)soundEvent('collapse',dist(p,s),pan)
+ if(s.sunk!==null)updateWreck(s)
  s.flash=p.time;soundEvent('hit',dist(p,s),pan)
  if(s.sunk!==null){record(identity(s)+' · Hit while sinking');return}
  s.hp=Math.max(0,s.hp-shot.damage)
@@ -1178,8 +1192,8 @@ function resolve(shot,{x,z,ship:s,reason,local=null}){
  }
  if(s.hp<=0){
  s.lossMark={...mark};s.lossCount=s.scars.length
- disruption(p,s);lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({type:s.type,listSide:s.scars?.at(-1)?.side,split:s.split,x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
- }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
+ disruption(p,s);lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({type:s.type,breakage:s.breakage,listSide:s.scars?.at(-1)?.side,split:s.split,x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
+ }else record(identity(s)+' · '+(failure?failure+' hit':s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
 }
 function effects(muzzle){
  if(p.depth>12&&stationName!=='view')return
@@ -1887,7 +1901,7 @@ function frame(now){
  strikeEffect()
  if(stationName==='scope'||binoculars())paintScope()
  if(stationName==='deck'){
- reticle(c,w,h,zoom===3,weather.day<.5,muzzle?.aimY??h*.45)
+ reticle(c,w,h,zoom===3,weather.day<.5,muzzle?.aimY??h*.45,p.arc)
  }
 
  c.restore()

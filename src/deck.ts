@@ -1,3 +1,4 @@
+import {elevation} from './gunner'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -29,6 +30,7 @@ export function deckModel(){
  }
  batch(base)
  disc(.38,.84,.21,dark);disc(.52,.76,.14,steel)
+ const wheels=[]
  for(const side of [-1,1]){
  const x=side*.43
  block(x,.92,0,.22,.85,1.22,steel)
@@ -37,12 +39,18 @@ export function deckModel(){
  for(const j of [-1,1])for(let k=0;k<4;k++)
  piece(new T.CylinderGeometry(.025,.025,.025,6),x+j*.064,1.39,k*.33-.51,bronze)
  piece(new T.CylinderGeometry(.31,.31,.16,32).rotateZ(Math.PI/2),side*.59,1.1,0,dark)
- piece(new T.TorusGeometry(.24,.027,8,36).rotateY(Math.PI/2),side*.69,1.1,0,bronze)
- for(let j=0;j<3;j++)piece(new T.BoxGeometry(.04,.47,.026).rotateX(j*Math.PI/3),side*.69,1.1,0,bronze)
  block(side*.83,.95,-.55,.55,.69,.085,steel)
  block(side*.83,1.3,-.55,.56,.035,.1,edge)
  }
  batch(turn)
+ for(const side of [-1,1]){
+ const wheel=new T.Group()
+ turn.add(wheel);wheel.position.set(side*.69,1.1,0);wheels.push(wheel)
+ piece(new T.TorusGeometry(.24,.027,8,36).rotateY(Math.PI/2),0,0,0,bronze)
+ for(let j=0;j<3;j++)piece(new T.BoxGeometry(.04,.47,.026).rotateX(j*Math.PI/3),0,0,0,bronze)
+ piece(new T.CylinderGeometry(.036,.036,.16,12).rotateZ(Math.PI/2),side*.085,.206,0,edge)
+ batch(wheel)
+ }
  block(0,0,.03,.59,.51,1.18,dark)
  block(0,0,.64,.53,.44,.055,steel)
  const gate=new T.Group(),shell=new T.Group()
@@ -77,8 +85,10 @@ export function deckModel(){
  flash.position.set(0,.53,-2.61);slide.add(flash)
  return {base,tip,pose:(angle,arc,age)=>{
  turn.rotation.y=angle
+ wheels[0].rotation.x=elevation(arc)*54
+ wheels[1].rotation.x=angle*5
  const kick=Math.exp(-age*5.7)*Math.min(1,age*36)
- tilt.rotation.x=.014+arc*.00117+kick*.05
+ tilt.rotation.x=elevation(arc)+kick*.05
  slide.position.z=.61*kick
  gate.position.y=-.35*(smooth(age,.28,.54)-smooth(age,3.05,3.42))
  shell.visible=age>.5&&age<3.6

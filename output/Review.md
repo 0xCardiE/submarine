@@ -31,14 +31,14 @@
 
 ## Effects
 
-- [ ] 19. **Fire and smoke** (20 s clip) — Watch two independent fires develop. A third strike sheds debris and smoke without relocating either fire.
+- [ ] 19. **Fire and smoke** (20 s clip) — Watch the forward mast and aft derricks fall, followed by a funnel collapse. Check that the fires stay separate.
 - [ ] 20. **Hull strike** (8 s clip) — Look for a brief flash, loose plating, fading smoke and a persistent tear without ignition.
 - [ ] 21. **Shell splash** (4 s clip) — Check spray height, falling droplets and the fading foam ring.
 - [ ] 22. **Torpedo splash** (4 s clip) — Compare the wider spray with the shell splash.
 - [ ] 23. **Outgoing wake** (10 s clip) — Watch the track grow from the bow along a single heading.
 - [ ] 24. **Incoming wake** (8 s clip) — Follow the track from the escort towards the camera.
 - [ ] 25. **Depth charge** (9 s clip) — Follow the rotating casing through the water.
-- [ ] 26. **Gun mount recoil** (4 s clip) — Check the barrel sliding back and returning to battery. HUD effects are tested separately.
+- [ ] 26. **Gun mount recoil** (10 s clip) — Check full barrel travel, recoil, case ejection and return to minimum elevation.
 
 ## Boat
 

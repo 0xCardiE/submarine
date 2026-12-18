@@ -9,17 +9,36 @@ const pi=Math.PI
 const sides=[-1,1]
 export const sizeOf=classes.map(c=>c.span)
 export const funnel=[[10,31],[51,30],[14,38],[10,27],[47,26],[8,30]]
+export const layouts=new Map()
 export function shipModel(kind:number){
  if(cache.has(kind))return cache.get(kind).clone()
  const pieces:T.BufferGeometry[]=[]
+ // Preserve assembly boundaries while batching the intact ship in a single draw.
+ const sections=[],byName=new Map()
+ let cursor=0,tag=''
+ function register(count,name){
+ let section=name&&byName.get(name)
+ if(!section){
+ section={id:sections.length,name:name||'fitting',runs:[],bounds:new T.Box3()}
+ sections.push(section)
+ if(name)byName.set(name,section)
+ }
+ const prev=section.runs.at(-1)
+ if(prev&&prev[1]===cursor)prev[1]+=count
+ else section.runs.push([cursor,cursor+count])
+ cursor+=count
+ }
+
  const escort=kind===3,liner=kind===2,tanker=kind===1
  const iron=0x32383a, charcoal=0x151f25, glass=0x193039, canvas=0xd4c3a3, wood=0x826b50
  const base=[0x273940,0x353c3e,0x26323c,0x81949a,0x44332d,0x57646a][kind]
  const house=[0xd3cbb6,0xd1cbbb,0xe6dcc0,0x9ca9aa,0xe1cfaa,0xa3ada9][kind]
  const deck=escort?0x535f60:tanker?0x754937:wood
  const rail=liner?canvas:0x5c6360
- function add(geo:T.BufferGeometry,x,y,z,tint){
+ function add(geo:T.BufferGeometry,x,y,z,tint,labels=null){
  const a=geo.index?geo.toNonIndexed():geo
+ if(labels)for(const id of labels)register(6,id)
+ else register(a.attributes.position.count,tag)
  a.clearGroups();a.deleteAttribute('uv');a.translate(x,y,z)
  const rgb=new Float32Array(a.attributes.position.count*3),c=new T.Color(tint)
  for(let n=0;n<rgb.length;n+=3)c.toArray(rgb,n)
@@ -43,9 +62,10 @@ export function shipModel(kind:number){
  const [y,beam,rake]=bands[k]
  return [x*rake,k===6?height(x):y,side*width(x)*beam]
  }
- const panels=new Map<number,number[]>()
+ const panels=new Map<number,number[]>(),labels=new Map()
  function panel(a,b,c,d,col){
- if(!panels.has(col))panels.set(col,[])
+ if(!panels.has(col)){panels.set(col,[]);labels.set(col,[])}
+ labels.get(col).push(tag||'plate '+labels.get(col).length+' '+col)
  panels.get(col).push(...a,...b,...c,...a,...c,...d)
  }
  // Close the stem and transom. Even the narrow seam at the centreline
@@ -59,9 +79,22 @@ export function shipModel(kind:number){
  for(let k=0;k<6;k++){
  const color=k<3?0x6a3228:k===3?charcoal:base
  const a=at(x,k,sign),b=at(X,k,sign),c=at(X,k+1,sign),d=at(x,k+1,sign)
- if(sign>0)panel(a,b,c,d,color);else panel(b,a,d,c,color)
+ const lerp=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u)
+ const n=k===4?3:k===5?2:1
+ for(let j=0;j<n;j++){
+ const A=lerp(a,d,j/n),B=lerp(b,c,j/n),C=lerp(b,c,(j+1)/n),D=lerp(a,d,(j+1)/n)
+ if(sign>0)panel(A,B,C,D,color);else panel(B,A,D,C,color)
+ }
  }
  const y=height(x),Y=height(X),z=width(x)*sign,Z=width(X)*sign
+ tag='rail '+x+' '+sign
+ // Leave the internal frames visible through a breached outer plate.
+ if(Math.abs(x)<62&&x%5===0){
+ tag='rib '+x+' '+sign
+ box(x,y*.49,z*.88,.18,y,.25,0x272420)
+ box(x,y*.48,z*.88,.34,.17,.4,0x554539)
+ tag='rail '+x+' '+sign
+ }
  // Steel bulwarks wrap the raised ends.
  if(x<-57||x>=55){
  panel([x,y,z],[X,Y,Z],[X,Y+.99,Z],[x,y+.99,z],base)
@@ -71,6 +104,7 @@ export function shipModel(kind:number){
  wire(x,y-.22,z,X,Y-.22,Z,.17,escort?iron:0xc2a676)
  wire(x,y,z,x,y+1.18,z,.115,rail)
  for(const h of [.12,.66,1.18])wire(x,y+h,z,X,Y+h,Z,h===.12?.24:.088,rail)
+ tag=''
  if(x>-65&&x<65&&(!tanker||Math.abs(x)>36)){
  const geo=new T.CylinderGeometry(.31,.31,.29,9).rotateX(pi/2)
  const pz=z*.997
@@ -78,10 +112,15 @@ export function shipModel(kind:number){
  wire(x-.36,6.99,pz,x+.36,6.99,pz,.106,iron)
  }
  }
- panel(at(x,6,1),at(X,6,1),at(X,6,-1),at(x,6,-1),deck)
+ for(let j=-4;j<4;j++){
+ tag='deck '+x+' '+j
+ panel([x,height(x),width(x)*j/4],[X,height(X),width(X)*j/4],[X,height(X),width(X)*(j+1)/4],[x,height(x),width(x)*(j+1)/4],deck)
+ }
+ tag=''
  panel(at(x,0,-1),at(X,0,-1),at(X,0,1),at(x,0,1),0x652e25)
  }
  function gallery(x,y,w,d,h=3.45){
+ const prior=tag;tag='house '+x+' '+y
  box(x,y+h*.5,0,w,h,d,house)
  box(x,y+h-.29,0,w+.18,.42,d+.17,rail)
  box(x,y+h,0,w+1,.32,d+1,iron)
@@ -101,8 +140,10 @@ export function shipModel(kind:number){
  for(let a=-w/2;a<=w/2;a+=2)box(x+a,y+h+.78,sign*(d/2+.38),.09,1.24,.09,rail)
  for(const u of [.8,1.38])box(x,y+h+u,sign*(d/2+.38),w+.7,.085,.085,rail)
  }
+ tag=prior
  }
  function stack(x,top,r,c){
+ const prior=tag;tag='funnel '+x
  const foot=liner?23:escort?12.5:tanker?17.5:15
  round(x,foot+.55,0,r+1.12,1.3,iron)
  round(x,(top+foot)/2,0,r,top-foot,c,r*.93)
@@ -120,8 +161,10 @@ export function shipModel(kind:number){
  wire(x,top-2,side*r,x+5,foot,side*5,.11)
  round(x+1,top-6,side*(r+.18),.24,13,iron)
  }
+ tag=prior
  }
  function mast(x,h,y=9){
+ const prior=tag;tag='mast '+x
  const c=escort?iron:0x968363
  round(x,(h+y)/2,0,.68,h-y,c,.19)
  for(const k of [h-7,h-3])wire(x,k,-5,x,k,5,.25,c)
@@ -132,11 +175,13 @@ export function shipModel(kind:number){
  wire(x,h-3,sign*5,x,h,0)
  wire(x,h-7,sign*5,x,h-3,sign*5)
  }
+ tag=prior
  }
  // Stowed boats stay mechanically secured to the deck, including on a
  // separated tanker stern. The game evacuates swimmers, not launch crews.
  function boats(x,y,z){
  for(const sign of sides){
+ tag='davit '+x+' '+sign
  const a=sign*z,foot=height(x),inside=sign*(z-1.6)
  const cradle=y-1.05
  for(const end of [-2.86,2.86]){
@@ -154,6 +199,7 @@ export function shipModel(kind:number){
  round(X,y+2.91,a,.18,.4,iron)
  for(const j of [-1,1])wire(X,y+2.8,a,X,y+.49,a+j*1.16,.086,charcoal)
  }
+ tag='boat '+x+' '+sign
  // Flared clinker planking, sheer, contrasting rubbing strake and thwarts.
  const at=(u,side,k)=>{
  const w=1.38*Math.pow(Math.max(.001,1-u*u),.68)
@@ -167,6 +213,7 @@ export function shipModel(kind:number){
  }
  for(let j=-3;j<=3;j++)box(x+j,.18+y,a,.34,.12,2.56*Math.pow(1-(j/4.5)**2,.68),wood)
  }
+ tag=''
  }
  if(liner){
  // Recessed promenade with an open colonnade below the boat deck.
@@ -208,11 +255,13 @@ export function shipModel(kind:number){
  round(x,9.01,side*6,.19,1.35,iron)
  add(new T.TorusGeometry(.61,.095,5,14).rotateX(pi/2),x,9.73,side*6,0xb64a29)
  }
+ tag='derrick 2 '+side
  round(2,14.61,side*4.3,.39,15.2,canvas)
  wire(2,11,side*4.3,17,17.6,side*6,.42,canvas)
  wire(2,22,side*4.3,17,17.6,side*6)
  wire(17,17.6,side*6,17,8,side*6)
  wire(2,22,side*4.3,-14,29,0)
+ tag=''
  }
  for(const z of [-3,-2,2,3])add(new T.CylinderGeometry(.37,.37,89,8).rotateZ(pi/2),-9,8,z,rail)
  box(-9,10.1,0,92,.46,3,rail)
@@ -240,6 +289,7 @@ export function shipModel(kind:number){
  for(let j=0;j<4;j++)wire(-9,31+j*1.5,side*2,-9,32.5+j*1.5,side*4,.09,iron)
  }
  for(const x of [-52,58]){
+ tag='mount '+x
  const sign=Math.sign(x)
  add(new T.CylinderGeometry(2.07,2.94,3.07,8),x,13.54,0,house)
  for(const z of [-.7,.7]){
@@ -247,6 +297,7 @@ export function shipModel(kind:number){
  wire(x,13.81,z,x+sign*4,14.39,z,.67,rail)
  }
  }
+ tag=''
  box(-25,24.7,0,2,2,4,iron)
  for(let x=28;x<52;x+=9){box(x,10.5,0,7,3,10,rail);box(x,12.1,0,7,.28,10,iron)}
  }else if(coaster||liberty){
@@ -254,6 +305,7 @@ export function shipModel(kind:number){
  // has three holds forward and two abaft the machinery island.
  const holds=coaster?[[-34,28],[3,29]]:[[-52,11],[-32,15],[-16,13],[25,14],[46,13]]
  for(const [x,w] of holds){
+ tag='hatch '+x
  const d=coaster?13:10
  box(x,9.83,0,w,1.76,d,iron)
  box(x,10.85,0,w+.36,.34,d+.24,coaster?0x796c4b:0x696b58)
@@ -262,6 +314,7 @@ export function shipModel(kind:number){
  for(const side of sides)box(x-w/2+j,10.21,side*(d/2+.11),.26,1.18,.24,rail)
  }
  }
+ tag=''
  if(coaster){
  gallery(38,9,29,17,4.8);gallery(33,14,16,15,4.4)
  gallery(30,18.6,11,17,4.2)
@@ -269,9 +322,11 @@ export function shipModel(kind:number){
  mast(-15,36);mast(33,30,23)
  wire(-15,36,0,33,30,0)
  for(const side of sides){
+ tag='derrick -15 '+side
  wire(-15,14,0,-15+side*23,22,side*3,.83,wood)
  wire(-15,31,0,-15+side*23,22,side*3,.16)
  wire(-15+side*23,22,side*3,-15+side*23,11,side*3,.12)
+ tag=''
  box(-15,10.52,side*4,5,3,3,iron)
  round(-15,12.41,side*4,1.1,1.16,wood)
  for(const x of [25,31,36])wire(x,14,side*7.5,x,18.45,side*9.3,.28,iron)
@@ -282,11 +337,13 @@ export function shipModel(kind:number){
  gallery(-3,19.5,9,15)
  boats(10,17,8.82);stack(8,30,2.38,0x626f70)
  for(const x of [-43,-8,36]){
+ tag='mast '+x
  const top=x===-8?40:35
  round(x,10.8,0,1.5,3.6,iron)
  round(x,(top+12)/2,0,.78,top-12,house,.4)
  wire(x,top-5,-5,x,top-5,5,.31,house)
  for(const side of sides){
+ tag='derrick '+x+' '+side
  const end=x+(x===-8?-1:side)*(x===-8?19:11)
  const z=side*3.8
  wire(x,13,0,end,21,z,.54,house)
@@ -294,6 +351,7 @@ export function shipModel(kind:number){
  wire(end,21,z,end,11,z,.091)
  wire(x,top-5,side*5,x,top,0)
  wire(x,top-8,0,x+side*6,9,side*6)
+ tag=''
  round(x,10.22,z,1.28,2.44,iron)
  round(x,11.55,z,.91,.44,rail)
  round(end,20.77,z,.41,.88,iron)
@@ -329,12 +387,14 @@ export function shipModel(kind:number){
  for(let a=8;a<14;a+=.56)box(a,17.26,side*1.65,.42,.26,2.3,iron)
  }
  for(const x of [-48,-28,26,47]){
+ tag='hatch '+x
  box(x,9.78,0,13,1.56,11,iron);box(x,10.59,0,12.7,.23,10.8,0x655f46)
  for(let a=-5;a<=5;a+=2.5){
  box(x+a,10.75,0,.21,.17,10.8,0x312f25)
  for(const side of sides)box(x+a,10.18,side*5.55,.29,.85,.28,0xb29b72)
  }
  }
+ tag=''
  for(const x of [-39,36]){
  mast(x,39)
  box(x,10.35,0,4.9,2.7,13,house)
@@ -353,6 +413,7 @@ export function shipModel(kind:number){
  box(drum,12.23,z,.99,.96,2.1,iron)
  add(new T.CylinderGeometry(.51,.51,1.6,10).rotateX(pi/2),drum,12.87,z,wood)
  for(const off of [-.82,.82])add(new T.CylinderGeometry(.68,.68,.15,12).rotateX(pi/2),drum,12.87,z+off,iron)
+ tag='derrick '+x+' '+z+' '+end
  wire(x,13,z,X,24,z*2,.47,0xb38b4e)
  wire(drum,13,z,X,24.55,z*2,.099,iron)
  wire(x,30,0,X,24.55,z*2,.072,iron)
@@ -361,6 +422,7 @@ export function shipModel(kind:number){
  round(X,11.66,z*2,.22,.85,0xb4863f)
  wire(x,34,z*.2,X,24,z*2,.14)
  wire(X,24,z*2,X,11,z*2,.09)
+ tag=''
  }
  }
  mast(-4,33,23);wire(-39,39,0,36,39,0)
@@ -433,6 +495,7 @@ export function shipModel(kind:number){
  wire(x+.15,height(x)-1.04,z+.05*side,x+.34,height(x)-1.08,z+.29*side,.18,rail)
  }
  }
+ tag='flag 68'
  const aft=height(68)
  wire(68,aft,0,70,aft+7,0,.19,iron)
  for(let j=0;j<8;j++){
@@ -440,6 +503,7 @@ export function shipModel(kind:number){
  const Z=.36*Math.sin((j+1)*.72)
  panel([x,y,z],[x+.49,y-.095,Z],[x+.49,y-2.1,Z],[x,y-2,z],j<2?canvas:0x9d372b)
  }
+ tag=''
  box(68,-3,0,3.8,7.2,.46,0x773023)
  add(new T.CylinderGeometry(.39,.48,10,12).rotateZ(pi/2),60,-4,0,iron)
  for(let k=0;k<4;k++){
@@ -462,7 +526,7 @@ export function shipModel(kind:number){
  }
  for(const [color,points] of panels){
  const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.computeVertexNormals();add(g,0,0,0,color)
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.computeVertexNormals();add(g,0,0,0,color,labels.get(color))
  }
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide})
  material.onBeforeCompile=shader=>{
@@ -503,6 +567,17 @@ export function shipModel(kind:number){
  `)
  }
  const ship=new T.Mesh(mergeGeometries(pieces),material)
+ const xyz=ship.geometry.attributes.position,point=new T.Vector3(),ids=new Uint16Array(xyz.count/3)
+ for(const section of sections){
+ for(const [a,b] of section.runs){
+ ids.fill(section.id,a/3,b/3)
+ for(let j=a;j<b;j++)section.bounds.expandByPoint(point.fromBufferAttribute(xyz,j))
+ }
+ section.center=section.bounds.getCenter(new T.Vector3())
+ section.size=section.bounds.getSize(new T.Vector3())
+ section.kind=section.name.split(' ')[0]
+ }
+ layouts.set(kind,{sections,ids,geometry:ship.geometry})
  cache.set(kind,ship)
  return ship.clone()
 }

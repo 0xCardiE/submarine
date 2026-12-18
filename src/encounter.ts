@@ -1,3 +1,4 @@
+import {barrelReach} from './gunner'
 import {shellSweep} from './shell'
 import {classes,cruise,knot} from './ships'
 import {dist,move,az,land,clamp,delta,wrap} from './world'
@@ -7,7 +8,8 @@ export const vitality=s=>s.hp/(s.maxHp||2)
 // Units are metres per second. A half-strength hull can make about 1 kt.
 export function shipSpeed(s,requested){
  const hull=clamp(vitality(s),0,1)
- return hull===1?requested:Math.min(requested,2.4*hull*hull)
+ const speed=hull===1?requested:Math.min(requested,2.4*hull*hull)
+ return s.engineDamage?speed*.42:speed
 }
 export function outfit(s){
  if(!s.maxHp){s.maxHp=hearts[s.type];s.hp=Math.ceil(s.hp*s.maxHp/2)}
@@ -36,7 +38,7 @@ export function splashReport(p,shot,point){
 export const gameReach=(arc=30)=>Math.round(180+16.2*arc)
 export function play(p,gun,count){
  const span=gun?1.8:38
- const from=gun?move(move(p,p.heading,18),p.bearing,3.65):{x:p.x,z:p.z}
+ const from=gun?move(move(p,p.heading,18),p.bearing,barrelReach(p.arc)):{x:p.x,z:p.z}
  return {arc:p.arc??30,damage:gun?1:4*count,when:p.time+span,start:p.time,gun,count,foam:p.foam,from,to:move(from,gun?p.bearing:p.heading,gun?gameReach(p.arc):3950),dud:!gun&&p.unreliable&&Math.random()<.14}
 }
 export const fraction=(q,time)=>clamp((time-q.start)/(q.when-q.start),0,1)
@@ -133,7 +135,7 @@ export function pressure(p,dt){
  if(kind==='Ram'&&range>190||kind==='Depth charge'&&range>220)return 0
  p.pass=turn+1
  const span=kind==='Ram'?14:kind==='Torpedo'?8:9
- p.pulse=p.time+span+9
+ p.pulse=p.time+span+(g.bridgeDamage?19:9)
  p.incoming={kind,x:g.x,z:g.z,to:{x:p.x,z:p.z},level:p.depth,name:g.name||'Escort',start:p.time,end:p.time+span,loss:[0,11,18,24][p.difficulty]+(kind==='Ram'?6:0)}
  return 0
 }

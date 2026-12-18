@@ -1,3 +1,4 @@
+import {attached} from './breakage'
 import {casualty,fireSites} from './damage'
 import {batch} from './life'
 import {castaways} from './rescue'
@@ -201,7 +202,9 @@ export function shipEffects(map){
  // Torn plates remain on the struck section. Loose pieces fall under gravity.
  fragments.clear()
  let cloudIndex=0
- for(const m of [...(s.scars||[])].reverse()){
+ for(const wound of [...(s.scars||[])].reverse()){
+ const m=attached(g.children[0].geometry,wound)
+ if(!m)continue
  const age=p.time-m.time
  if(age<0)continue
  const matrix=anchorAt(g,m),z=m.z??m.side*7
@@ -249,7 +252,13 @@ export function shipEffects(map){
  for(let i=sites.length*3;i<flames.length;i++)flames[i].visible=false
  for(let i=sites.length*9;i<smoke.length;i++)smoke[i].visible=false
  for(let k=0;k<sites.length;k++){
- const site=sites[k],age=p.time-site.time
+ const site=attached(g.children[0].geometry,sites[k])
+ if(!site){
+ for(let j=0;j<3;j++)flames[k*3+j].visible=false
+ for(let j=0;j<9;j++)smoke[k*9+j].visible=false
+ continue
+ }
+ const age=p.time-site.time
  anchor.set(site.x,site.y,site.z??site.side*6).applyMatrix4(anchorAt(g,site))
  const level=sample(p.x+anchor.x,p.z-anchor.z)
  const exposure=smooth(anchor.y-level,.22,2.4*span)

@@ -1,3 +1,4 @@
+import {damagedMesh} from './breakage'
 import {bedVertex,landing} from './resting'
 import {shoals} from './marine'
 import {shipModel,sizeOf} from './fleet'
@@ -159,6 +160,7 @@ export function seabed(scene){
  const rest=landing(q,1,0,0,0,q.split?1:0),span=sizeOf[q.type]
  for(const part of rest.parts){
  const hull=wreckHull(q.type,part.side,n)
+ hull.geometry=damagedMesh(hull,q,p.time)
  hull.visible=true
  hull.rotation.set(rest.roll,rest.yaw,rest.pitch,'YXZ')
  hull.position.set(part.side*16*span,0,0).applyQuaternion(hull.quaternion)

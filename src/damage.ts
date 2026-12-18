@@ -25,7 +25,7 @@ export function scar(s,x,z,gun,time,local=null,rng=Math.random){
  s.lossCount??=s.scars?.length||0
  }
  s.fires??=fireSites(s)
- const mark={x:local?.x??clamp(along,-66,66),y:local?.y??(gun?4.7:1.2),z:local?.z??side*classes[s.type].beam*.9,
+ const mark={anchor:local?.anchor,x:local?.x??clamp(along,-66,66),y:local?.y??(gun?4.7:1.2),z:local?.z??side*classes[s.type].beam*.9,
  r:gun?1.9+rng()*1.25:5.7,side,time}
  s.scars=[...(s.scars||[]).slice(-15),mark]
  const machinery=Math.abs(mark.x-([10,51,14,10,47,8][s.type]))<13

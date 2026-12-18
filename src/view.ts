@@ -1,3 +1,5 @@
+import {damagedMesh,lost,attached} from './breakage'
+import {barrelReach} from './gunner'
 import {swimmer} from './rescue'
 import {tornSteel} from './steel'
 import {hullPose,bedField} from './resting'
@@ -491,7 +493,6 @@ function freighter(i){
 }
 function dress(g,i){
  let group=new T.Group();g.add(group)
- const skin=new T.MeshBasicMaterial({color:0xaf9071}),cloth=new T.MeshLambertMaterial({color:0x263645})
  const cube=new T.BoxGeometry()
  const piece=(parent,x,y,z,w,h,d,m)=>{
  const box=new T.Mesh(cube,m);box.position.set(x,y,z);box.scale.set(w,h,d);parent.add(box);return box
@@ -503,8 +504,6 @@ function dress(g,i){
  const x=[-5,-15,-29,-21,30,-3][i]+2*j
  lamps.push(piece(group,x,[21.6,15.6,25,21.6,21.1,21.6][i],side*[6.18,8.18,7.18,7.68,8.68,7.68][i],1.22,1.08,.1,lit))
  }
- let bits=[]
- for(let j=0;j<12;j++)bits.push(piece(group,0,0,0,1+j%4,.6,1.4,cloth))
  return (s,t,day,age,watchTime)=>{
  people.clear()
  if(s.hp>0&&(s.d??0)<1550)for(let j=0;j<6;j++){
@@ -515,11 +514,8 @@ function dress(g,i){
  people.pose(j,t,x,i===1?7:9,side*(width-.72),moving?Math.cos(phase)>0?0:Math.PI:-side*1.57,1/sizeOf[i],moving?Math.abs(Math.cos(phase)):0,s.burning||j===4)
  }
  people.finish()
- lamps.forEach((v,j)=>v.visible=day<.6&&(s.hp>0||s.sunk!=null&&s.sunk+3+j*.46>watchTime&&Math.sin(t*21+j*.72)>.05))
- bits.forEach((v,j)=>{
- v.visible=age<6&&age>=0
- if(v.visible){v.position.set((j%2?1:-1)*age*(j+5),Math.max(.7,12+(j+3)*age-6*age*age),Math.sin(j*15)*age*13);v.rotation.z=age*j}
- })
+ lamps.forEach((v,j)=>v.visible=!lost(s,'house')&&day<.6&&(s.hp>0||s.sunk!=null&&s.sunk+3+j*.46>watchTime&&Math.sin(t*21+j*.72)>.05))
+
  }
 }
 
@@ -735,6 +731,7 @@ export function createView(canvas,height){
  float scarWidth=length(fwidth(steel.xy));
  for(int j=0;j<16;j++){
  vec4 wound=hits[j];
+ if(wound.z<0.)continue;
  if(wound.z==0.)break;
  if(abs(steel.z-wound.w)>wound.z*1.65)continue;
  vec2 delta=(steel.xy-wound.xy)/wound.z;
@@ -883,7 +880,7 @@ export function createView(canvas,height){
  if(deck){
  const glass=zoom===3
  eye=(glass?3.72:4.18)+wave+.09*recoil
- bob=glass?.053+eye*w/(h*spread*(183.65+setback+16.2*p.arc))+.22*heave(t,storm):bob+.025
+ bob=glass?.053+eye*w/(h*spread*(180+barrelReach(p.arc)+setback+16.2*p.arc))+.22*heave(t,storm):bob+.003+.075*p.arc/100
  bob+=recoil*(.058+.016*Math.cos(age*56))+.004*Math.sin(38*age)*Math.exp(-age*3)
  }
  if(outside){
@@ -891,7 +888,7 @@ export function createView(canvas,height){
  if(!below)eye=follow?Math.max(1.7,crest+1.25,6+lift-4.45*rescueZoom):T.MathUtils.lerp(eye,Math.max(crest+1.6,3.8+rise*10+storm*1.15),waterline)
  bob=follow?T.MathUtils.lerp(rise-.03,(eye-.29)/(radiusBoat*spread*h/w)+.053,rescueZoom):T.MathUtils.lerp(rise-.045,(eye-(10-p.depth))/(radiusBoat*spread*h/w)+.05,waterline)
  }
- mount.base.visible=p.depth<1.6
+ mount.base.visible=p.depth<1.6&&!(deck&&zoom===3)
  mount.pose(yaw-(deck?p.bearing:p.mountLook??p.heading)*rad,p.arc??30,age)
  own.group.visible=!deep&&(outside||bridge)&&!launch?.remote
  if(own.group.visible){
@@ -953,7 +950,9 @@ export function createView(canvas,height){
  const i=s.type,actor=getActor(s),{g,core,update}=actor
  const tiny=ahead*spread>profile.range*.57*sizeOf[i]&&s.sunk===null
  g.userData.fullHull??=g.children[0].geometry
- g.children[0].geometry=tiny?distantHull(i):g.userData.fullHull
+  const damaged=!!s.breakage?.length
+ g.children[0].geometry=damaged?damagedMesh(g,s,p.time):tiny?distantHull(i):g.userData.fullHull
+ if(g.userData.half)g.userData.half.geometry=damaged?g.children[0].geometry:g.userData.fullHull
  const sinking=s.sunk!==null
  let sink=sinking?Math.min(1,(p.time-s.sunk)/duration(s)):0
  if(sinking){
@@ -975,9 +974,9 @@ export function createView(canvas,height){
  g.children[0].material.userData.buckle.value=T.MathUtils.smoothstep(sink,.26+.05*(i%3),.56)*(1.26+.2*Math.sin(s.i))
  const scars=s.scars?.length?s.scars:s.burning?[casualty(s)]:[]
  g.children[0].material.userData.hits.value.forEach((v,j)=>{
- const mark=scars[j]
+ const mark=scars[j]&&attached(g.children[0].geometry,scars[j])
  if(mark)v.set(mark.x,mark.y,mark.r,mark.z??mark.side*classes[i].beam*.85)
- else v.set(0,0,0,0)
+ else v.set(0,0,scars[j]?-1:0,0)
  })
  const span=sizeOf[i],raw=floatShip(s,t,storm,span,activeOcean?ocean.height:undefined)
  g.userData.ride=settleHull(g.userData.ride,raw,t,span)
@@ -1057,7 +1056,8 @@ export function createView(canvas,height){
  g.children.slice(1,45).forEach((b:any,k)=>{
  let r=((k+t*1.6)%20)/20
  if(k<20){b.visible=!s.burning&&sink<.28;const [x0,y0]=funnel[i]
- const x=s.burning?-8:i===2&&k%2?-14:x0
+ const x=i===2&&k%2?-14:x0
+ if(lost(s,"funnel",x)){b.visible=false;return}
  // Keep the first exhaust puffs touching each funnel, even as the others drift.
  if(k===0||i===2&&k===1)r=.006
  else r=r*r
@@ -1116,7 +1116,7 @@ export function createView(canvas,height){
  const v=new T.Vector3(q.x-p.x,q.y,p.z-q.z).project(cam)
  return v.z>1||v.z< -1?null:[(1+v.x)*w/2,(1-v.y)*h/2]
  }
- const aimY=(.553-bob)*h+eye*w/(spread*(183.65+setback+16.2*p.arc))
+ const aimY=(.553-bob)*h+eye*w/(spread*(180+barrelReach(p.arc)+setback+16.2*p.arc))
  return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age,tracer,aimY,drift:Math.cos(a)*wind.x-Math.sin(a)*wind.z}
  }
  }

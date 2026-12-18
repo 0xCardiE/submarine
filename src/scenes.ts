@@ -1,3 +1,4 @@
+import {fracture} from './breakage'
 import {classes,knot} from './ships'
 import {conditions} from './conditions'
 import {bottom,move,ports,az} from './world'
@@ -19,14 +20,14 @@ export const scenes=[
  ['Abandon ship','Tanker rupture','Check the flash, separation, drifting smoke and two sinking halves.',105],
  ['Abandon ship','Under the surface','Watch the low end touch sand first, then the other end settle without passing through.',62],
  ['Abandon ship','Survivors','Watch lifebelts and hands track the moving surface after the ship disappears.',18],
- ['Effects','Fire and smoke','Watch two independent fires develop. A third strike sheds debris and smoke without relocating either fire.',20],
+ ['Effects','Fire and smoke','Watch the forward mast and aft derricks fall, followed by a funnel collapse. Check that the fires stay separate.',20],
  ['Effects','Hull strike','Look for a brief flash, loose plating, fading smoke and a persistent tear without ignition.',8],
  ['Effects','Shell splash','Check spray height, falling droplets and the fading foam ring.',4],
  ['Effects','Torpedo splash','Compare the wider spray with the shell splash.',4],
  ['Effects','Outgoing wake','Watch the track grow from the bow along a single heading.',10],
  ['Effects','Incoming wake','Follow the track from the escort towards the camera.',8],
  ['Effects','Depth charge','Follow the rotating casing through the water.',9],
- ['Effects','Gun mount recoil','Check the barrel sliding back and returning to battery. HUD effects are tested separately.',4],
+ ['Effects','Gun mount recoil','Check full barrel travel, recoil, case ejection and return to minimum elevation.',10],
  ['Boat','Surface passage','Watch bow foam and wake persistence at cruising speed.',18],
  ['Boat','Running astern','Compare screw direction with the forward stern view.',16],
  ['Boat','Periscope depth','Check the exposed mast at eight metres as crests pass.',18],
@@ -75,7 +76,7 @@ export function clip(i,render){
  if(i===24){angle=0;rise=.05;p.incoming={kind:'Depth charge',start:350,end:359,level:24,to:move(p,180,51)}}
  if(i===29){p.hull=28;angle=-1.52;rise=.05}
  }else if(i===34)spread=.69
- else if(i===25){station='deck';spread=1.15;p.arc=32;p.gunReady=354.5}
+ else if(i===25){station='deck';spread=1.15;p.arc=100*Math.max(0,Math.min(1,(u-1)/2,(9-u)/2));p.gunReady=u<4?0:357.6}
  else if(i===20||i===21){p.splash={...move(p,0,180),time:350,gun:i===20};spread=.49}
  else if(i===22){p.runs=[play({...p,time:350,foam:true},false,1)];station='bridge';spread=.83}
  else{
@@ -93,14 +94,21 @@ export function clip(i,render){
  Object.assign(s,{burning:true,hp:i>=18?4:0,ignition:344,scars:[{x:hit,y:4,side:i===19?-1:1,r:5,time:344}]})
  if(i<18)Object.assign(s,{sunk:p.time-age,duration:105,people:8,oil:i===15,split:i===15,blast:i===15&&age>=5,blastAt:5,flash:i===15&&age>=5?355:-20})
  if(i===18){
- s.scars=[{x:-26,y:6,z:-9,side:-1,r:3,time:344}]
- if(u>=4)s.scars.push({x:31,y:6,z:-9,side:-1,r:3,time:354})
+ s.scars=[]
+ if(u>=1)s.scars.push({x:-39,y:6,z:-8,side:-1,r:3,time:351})
+ if(u>=6)s.scars.push({x:36,y:6,z:-9,side:-1,r:3,time:356})
  s.fires=s.scars.slice()
- if(u>=10)s.scars.push({x:4,y:5,z:-9.55,side:-1,r:2.6,time:360})
- s.flash=s.scars.at(-1).time
+ s.burning=!!s.fires.length
+ if(u>=11)s.scars.push({x:10,y:12,z:-7,side:-1,r:3.2,time:361})
+ if(u>=15)s.scars.push({x:-5,y:10,z:-7.5,side:-1,r:3,time:365})
+ s.flash=s.scars.at(-1)?.time??-20
  spread=.64
  }
  if(i===19){s.burning=false;s.scars[0].time=350;s.scars[0].z=-8.9;s.flash=350;spread=.18;s.x=p.x-27*span+u*.28}
+ if(i===18||i===19){
+ s.breakage=[]
+ for(const m of s.scars)fracture(s,m)
+ }
  if(i>=12&&i<=17){station='view';p.follow=0;p.deepWatch=i===16;if(i===16)p.wrecks=[{...s,time:s.sunk,span}];spread=i===16?1.64:i===17?.67:1.06;rise=i===17?.075:.23}
  }
  if(i===23)p.incoming={...s,kind:'Torpedo',start:350,end:358,to:{x:p.x,z:p.z}}

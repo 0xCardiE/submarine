@@ -1,3 +1,5 @@
+import {damagedMesh,plan} from './breakage'
+import {elevation,muzzleHeight} from './gunner'
 import {hullPose} from './resting'
 import * as T from 'three'
 import {shipModel,sizeOf} from './fleet'
@@ -6,9 +8,10 @@ import {dist,land,clamp} from './world'
 // A deliberately stylised game arc. One curve drives both the tracer and the
 // segment tests. The selected range is the splash point in unobstructed water.
 export function shellPoint(q,u){
- const a=clamp((q.arc??30)*.01,0,1)
+ const arc=q.arc??30,h=muzzleHeight(arc)
+ const lift=h+Math.tan(elevation(arc))*dist(q.from,q.to)
  return {x:q.from.x+(q.to.x-q.from.x)*u,z:q.from.z+(q.to.z-q.from.z)*u,
- y:(1-u)*(2.98+.43*a+u*(4+310*a*a))}
+ y:(1-u)*(h+u*lift)}
 }
 const bodies=new Map<number,T.Mesh>()
 const ray=new T.Raycaster()
@@ -24,7 +27,9 @@ export function shellSweep(q,p,dt,previous,poses){
  if(sinking&&(age<0||age>=duration+(s.people&&!s.rescued?155:0)))continue
  const cached=poses?.get(s.i)
  const pose=cached&&(!sinking||cached.parts)?cached:hullPose(s,p.time,sinking?Math.min(1,age/duration):0)
- nearby.push({s,pose})
+ if(!bodies.has(s.type))bodies.set(s.type,shipModel(s.type))
+ const body=bodies.get(s.type)
+ nearby.push({s,pose,geometry:damagedMesh(s,s,p.time)})
  }
  const steps=Math.max(1,Math.ceil(dist(a,b)/7))
  let start=a
@@ -32,7 +37,7 @@ export function shellSweep(q,p,dt,previous,poses){
  const u=begin+(finish-begin)*j/steps
  const next=shellPoint(q,u)
  let first=null,best=Infinity
- for(const {s,pose} of nearby){
+ for(const {s,pose,geometry} of nearby){
  const old=previous?.get(s)??s
  const at=v=>dt>0?clamp((q.start+v*span-p.time+dt)/dt,0,1):1
  const t0=at(begin+(finish-begin)*(j-1)/steps),t1=at(u)
@@ -42,8 +47,8 @@ export function shellSweep(q,p,dt,previous,poses){
  end.set(next.x-T.MathUtils.lerp(old.x,s.x,t1),next.y,T.MathUtils.lerp(old.z,s.z,t1)-next.z)
  const distance=end.sub(origin).length()
  if(!distance)continue
- if(!bodies.has(s.type))bodies.set(s.type,shipModel(s.type))
  const body=bodies.get(s.type)
+ body.geometry=geometry
  ray.set(origin,end.normalize());ray.far=distance
  for(const part of pose.parts||[{y:pose.rise,side:0,rotation:0}]){
  body.position.set(0,part.y,0)
@@ -57,9 +62,11 @@ export function shellSweep(q,p,dt,previous,poses){
  const local=body.worldToLocal(hit.point.clone())
  // Match the torn edge discarded in the hull shader.
  if(part.side*(local.x+Math.sin(local.y*1.7)+.4*Math.sin(local.z*3))<0)continue
+ const layout=plan(s.type),kind=layout.sections[layout.ids[hit.faceIndex]].kind
+ if(kind!=='plate'&&kind!=='deck')local.anchor=[hit.faceIndex,...hit.barycoord.toArray()]
  best=hit.distance
  const f=best/distance
- first={ship:s,x:T.MathUtils.lerp(start.x,next.x,f),z:T.MathUtils.lerp(start.z,next.z,f),local,reason:''}
+ first={ship:s,face:hit.faceIndex,x:T.MathUtils.lerp(start.x,next.x,f),z:T.MathUtils.lerp(start.z,next.z,f),local,reason:''}
  break
  }
  }
