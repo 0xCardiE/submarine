@@ -1,4 +1,4 @@
-import {casualty} from './damage'
+import {casualty,fireSites} from './damage'
 import {batch} from './life'
 import {castaways} from './rescue'
 import * as T from 'three'
@@ -112,9 +112,9 @@ export function shipEffects(map){
  const v=new T.Sprite(new T.SpriteMaterial({map:texture,color,transparent:true,depthWrite:false,clippingPlanes:[waterline]}))
  v.layers.set(1);group.add(v);return v
  }
- const flames=Array.from({length:9},(_,j)=>flame(j))
+ const flames=[]
  const slick=Array.from({length:12},(_,i)=>flame(i+9))
- group.add(...flames,...slick)
+ group.add(...slick)
  const swimmers=castaways(group)
  const cargo=batch(group,72)
  const steam=Array.from({length:16},()=>sprite(map,0xdbebeb))
@@ -124,8 +124,16 @@ export function shipEffects(map){
  embers.layers.set(1);embers.frustumCulled=false;group.add(embers)
  const glow=new T.PointLight(0xff8423,0,76,2)
  group.add(glow)
- const smoke=Array.from({length:27},billow)
- group.add(...smoke)
+ const smoke=[]
+ const fragments=batch(group,320)
+ const dust=Array.from({length:36},()=>sprite(map,0x928e84))
+ const chip=new T.Vector3()
+ function anchorAt(g,m){
+ const z=m.z??m.side*6
+ const aft=g.userData.half
+ const right=m.x+Math.sin(m.y*1.7)+.4*Math.sin(z*3)>0
+ return right&&aft?.visible?aft.matrixWorld:g.children[0].matrixWorld
+ }
  const cloud=Array.from({length:64},()=>sprite(map,0xe6f4f4))
  const anchor=new T.Vector3()
  const geometry=new T.BufferGeometry(),dots=new T.BufferAttribute(new Float32Array(1900*3),3)
@@ -143,7 +151,7 @@ export function shipEffects(map){
  })
  wave.dispose()
  function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm),angle=0){
- group.visible=!!(s.burning||hit<3||f>0)
+ group.visible=!!(s.burning||s.scars?.length||hit<14||f>0)
  if(!group.visible)return
  swimmers(s,p,t,sample,g)
  const wind=breeze(t,storm)
@@ -190,27 +198,65 @@ export function shipEffects(map){
  const u=v.material.uniforms
  u.phase.value=j*5+t*2;u.wind.value=wind.x*Math.cos(angle)+wind.z*Math.sin(angle);u.heat.value=.81
  }
- const blast=s.blast?Math.exp(-hit*.71):0
- const mark=casualty(s)
- const age=Math.max(0,p.time-(s.ignition??s.sunk??s.flash))
+ // Torn plates remain on the struck section. Loose pieces fall under gravity.
+ fragments.clear()
+ let cloudIndex=0
+ for(const m of [...(s.scars||[])].reverse()){
+ const age=p.time-m.time
+ if(age<0)continue
+ const matrix=anchorAt(g,m),z=m.z??m.side*7
+ anchor.set(m.x,m.y,z).applyMatrix4(matrix)
+ const level=sample(p.x+anchor.x,p.z-anchor.z)
+ if(anchor.y<level-.25)continue
+ const seed=m.x*3.1+m.y*5.7
+ for(let j=0;j<7;j++){
+ const a=j*2.4+seed,r=m.r*(.48+.23*Math.cos(j*8+seed))
+ chip.set(m.x+Math.cos(a)*r,m.y+.53*Math.sin(a)*r,z+m.side*.16).applyMatrix4(matrix)
+ if(chip.y>level)fragments.put(1,m.x+Math.cos(a)*r,m.y+.53*Math.sin(a)*r,z+m.side*.16,
+ m.r*(.21+.18*Math.sin(a)**2),.08,m.r*.23,j%3?0x37332e:0x746656,.7*Math.sin(a),m.side*(.4+Math.cos(a)),a,matrix)
+ }
+ if(age<3)for(let j=0;j<19;j++){
+ const a=seed+j*4.77
+ chip.set(m.x+age*5*Math.sin(a),m.y,z+m.side*age*(2+3*Math.sin(5*a)**2)).applyMatrix4(matrix)
+ chip.y+=age*(1.4+6*Math.cos(a)**2)-4.9*age*age
+ if(chip.y<=level)continue
+ fragments.put(1,chip.x,chip.y,chip.z,span*(.21+.72*Math.sin(a)**2),.055*span,span*(.1+.36*Math.cos(a*3)**2),
+ j%4?0x352f26:0x776657,a+age*7,age*11+a,a-age*5)
+ }
+ if(age>=14)continue
+ // Start the expanding puff just clear of the plating.
+ anchor.set(m.x,m.y,z+m.side*.65).applyMatrix4(matrix)
+ for(let j=0;j<9&&cloudIndex<dust.length;j++){
+ const u=age-j*.34
+ if(u<0)continue
+ const v=dust[cloudIndex++],a=seed+j*2.17
+ v.visible=true
+ v.position.set(anchor.x+wind.x*u*1.5+Math.cos(a)*span*u*.5,anchor.y+span*(.5+u*(1.45+.4*Math.sin(a))),anchor.z+wind.z*u*1.5+Math.sin(a)*span*u*.5)
+ v.scale.setScalar(span*(m.r+u*1.72))
+ v.material.rotation=a+.16*u
+ v.material.opacity=(.54+.1*Math.sin(a))*(1-smooth(u,0,10))*(1-smooth(age,10,14))
+ }
+ }
+ fragments.finish()
+ for(;cloudIndex<dust.length;cloudIndex++)dust[cloudIndex].visible=false
+ const blast=s.blast?Math.exp(-Math.max(0,p.time-s.sunk-s.blastAt)*.71):0
+ const mark=casualty(s),sites=fireSites(s)
  glow.intensity=0;radiance.w=0;embers.visible=false
- // Transform just the anchors. Gravity, wind and the sea stay in world space.
- for(let k=0;k<3;k++){
- anchor.set([[-27,3,44],[-15,5,45],[-28,8,35],[-20,8,39],[-34,-4,40],[-36,3,43]][s.type][k],[[10,18,10],[15,8,15],[24,22,18],[21,12,11],[11,11,19],[11,21,11]][s.type][k],k===1?-5:5).applyMatrix4(g.matrixWorld)
- if(k===0){
- const y=s.type===1?7:9
- anchor.set(mark.x,y+.38,mark.side*5.3).applyMatrix4(g.matrixWorld)
+ while(flames.length<sites.length*3){
+ const v=flame(flames.length);flames.push(v);group.add(v)
+ for(let j=0;j<3;j++){const b=billow();smoke.push(b);group.add(b)}
  }
- const half=g.userData.half
- if(half?.visible){
- anchor.applyMatrix4(g.matrixWorld.clone().invert())
- anchor.applyMatrix4(anchor.x>0?half.matrixWorld:g.children[0].matrixWorld)
- }
+ for(let i=sites.length*3;i<flames.length;i++)flames[i].visible=false
+ for(let i=sites.length*9;i<smoke.length;i++)smoke[i].visible=false
+ for(let k=0;k<sites.length;k++){
+ const site=sites[k],age=p.time-site.time
+ anchor.set(site.x,site.y,site.z??site.side*6).applyMatrix4(anchorAt(g,site))
  const level=sample(p.x+anchor.x,p.z-anchor.z)
  const exposure=smooth(anchor.y-level,.22,2.4*span)
- const spread=k===0?1:smooth(age,5+8*k,13+12*k)
- const heat=exposure*(s.burning?Math.max(blast,spread):k===0?1-smooth(hit,1,3):0)
- if(k===0&&heat>0){
+ const spread=smooth(age,0,1.8)
+ const heat=exposure*spread
+ if(!embers.visible&&heat>0){
+ glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)
  radiance.set(anchor.x,-anchor.z,7*span,heat*(.69+.14*Math.sin(t*7)))
  embers.visible=true;embers.material.opacity=heat*.84
  for(let j=0;j<sparks.count;j++){
@@ -219,12 +265,12 @@ export function shipEffects(map){
  }
  sparks.needsUpdate=true
  }
- if(k===0){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)}
+
  for(let i=0;i<3;i++){
  const j=k*3+i,v=flames[j],a=j*2.4+t*3.5
  v.visible=heat>0
  if(!v.visible)continue
- const h=(k===0?1.35:k===1?.7:.91)*(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
+ const h=(.46+.47*smooth(age,0,12)+.13*Math.sin(site.x))*(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
  v.position.set(anchor.x+span*(i-1)*3.2+wind.x*h*.09,anchor.y+.5*h,anchor.z+span*(i-1)*2.1+wind.z*h*.09)
  v.scale.set(h*(.84+.12*Math.sin(a*.67)),h,1)
  const uniforms=v.material.uniforms
@@ -232,7 +278,7 @@ export function shipEffects(map){
  }
  for(let i=0;i<9;i++){
  const v=smoke[9*k+i],u=(i/9+t*.137+k*.37)%1
- const residual=s.burning?spread*smooth(anchor.y-level+u*6,.3,3):0
+ const residual=spread*smooth(anchor.y-level+u*6,.3,3)
  v.visible=residual>0||heat>0
  if(!v.visible)continue
  const drift=span*u*(13+44*u),curl=2.1*span*Math.sin(14*u+k+t*.63)
@@ -242,7 +288,7 @@ export function shipEffects(map){
  uniforms.time.value=t+.71*i+k*8
  uniforms.ember.value=(1-smooth(u,0,.32))*(.91+.13*Math.sin(t*5+k))
  uniforms.light.value=(.42+.58*day)*(s.oil?.56:1)
- uniforms.opacity.value=Math.max(residual,heat)*(s.oil?.93:.79)*(1-smooth(u,.38,1))*smooth(u,0,.12)
+ uniforms.opacity.value=smooth(age,u*7,u*7+1)*Math.max(residual,heat)*(s.oil?.93:.79)*(1-smooth(u,.38,1))*smooth(u,0,.12)
  }
  }
  const wash=smooth(f,.06,.24)*(1-smooth(f,.91,1))

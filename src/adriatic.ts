@@ -4,6 +4,32 @@ import {ferries} from './traffic'
 import {land,dist,ports,move} from './world'
 
 const rad=Math.PI/180
+// A quiet passage creates a chance to see a pod, never a guaranteed crossing.
+export function marineTraffic(random=Math.random){
+ let pod=null,next=0,last=-1,quiet=0
+ return (p,t,weather,coast)=>{
+ if(t<last||last<0){pod=null;quiet=t;next=t+75+random()*140}
+ last=t
+ const noise=p.escort>0||p.incoming||p.runs?.length||p.projectile||p.diversion||
+ (p.gunReady>0&&p.time-p.gunReady<65)||p.time-p.impact?.time<75||
+ p.ships?.some(s=>dist(s,p)<3000&&((s.sunk!=null&&p.time-s.sunk<200)||
+ (s.flash>=0&&p.time-s.flash<90)||s.burning&&s.sunk==null||s.flee>p.time))
+ if(noise||weather.storm>=.63||coast||p.mode==='training'){
+ quiet=t
+ if(pod)pod.leave??=t
+ }
+ if(pod&&(t-pod.leave>3||t-pod.start>42||dist(p,pod)>1900))pod=null
+ if(!pod&&t>=next&&t-quiet>=75){
+ next=t+130+random()*250
+ if(random()<.23){
+ const a=(p.heading||0)+random()*70-35
+ const q=move(p,a,145+random()*260)
+ if(!land(q.x,q.z))pod={...q,start:t,a,large:random()<.08,count:2+Math.floor(random()*4)}
+ }
+ }
+ return pod
+ }
+}
 export function crossings(scene){
  const group=new T.Group();scene.add(group)
  const parts=batch(group,500),root=new T.Object3D()
@@ -16,7 +42,8 @@ export function crossings(scene){
  parts.put(k,x,y,z,w,h,d,c,roll,0,tilt,root.matrix)
  }
  const white=0xe6e1d3,dark=0x323d42
- let pod=null,fly=null
+ const animals=marineTraffic()
+ let fly=null
  return (p,t,weather,below,sample,wakes)=>{
  player=p;parts.clear()
  const time=p.start+p.time
@@ -73,7 +100,7 @@ export function crossings(scene){
  shape(2,0,10,-10,.13,14,.13,dark)
  if(f.moving)wakes.push({...f,dx:Math.sin(a),dz:Math.cos(a),speed:.9})
  }
- const anchor=coast||p.ships?.find(v=>dist(v,p)<1000)
+ const anchor=coast
  if(anchor&&weather.day>.24)for(let j=0;j<20;j++){
  const a=t*(.15+.011*(j%5))+j*6.79
  const q=move(anchor,a/rad,48+j*4)
@@ -103,26 +130,25 @@ export function crossings(scene){
  for(const s of [-1,1])shape(0,s*4,0,-2.8,.78,.85,2.2,dark)
  }
  }
- if(!pod||t<pod.start||t-pod.start>108||dist(p,pod)>1900){
- const q=move(p,p.heading||0,78)
- pod={...q,start:t,a:p.heading||0,large:Math.floor(time/108)%7===4}
- }
- if(weather.storm<.63&&t-pod.start<42){
+ const pod=animals(p,t,weather,coast)
+ if(pod){
+ const departure=pod.leave==null?0:T.MathUtils.smoothstep(t-pod.leave,0,3)
+ const submerge=departure+1-T.MathUtils.smoothstep(t-pod.start,0,4)+T.MathUtils.smoothstep(t-pod.start,38,42)
  const large=pod.large
- for(let j=0;j<(large?1:6);j++){
+ for(let j=0;j<(large?1:pod.count);j++){
  const q=move(pod,pod.a+90,(t-pod.start-20)*5.8-j*4.3)
  const pos=move(q,pod.a,j%3*5)
  if(land(pos.x,pos.z))continue
  const phase=(t*.57+j*.3)%3.8
  const dive=large?.32*Math.cos(t*.56)-.69:phase<1?1.9*Math.sin(phase*Math.PI)-.34:-.34-2.7*Math.sin((phase-1)*Math.PI/2.8)
  const m=large?4.8:1,coat=large?0x344653:0x566d79
- at(pos,sample(pos.x,pos.z)+dive+(below?p.depth:0),(pod.a+90)*rad,large?.04*Math.sin(t):phase<1?.55*Math.cos(phase*Math.PI):0)
+ at(pos,sample(pos.x,pos.z)+dive-submerge*10+(below?p.depth:0),(pod.a+90)*rad,large?.04*Math.sin(t):phase<1?.55*Math.cos(phase*Math.PI):0)
  shape(0,0,0,0,.32*m,.32*m,1.34*m,coat)
  shape(0,0,-.12*m,-.18*m,.3*m,.23*m,1.01*m,0xb2b9ae)
  shape(0,0,.29*m,.18*m,.042*m,.34*m,.15*m,coat,0,.44)
  shape(0,0,-.082*m,-1.28*m,.12*m,.095*m,.32*m,coat)
  shape(0,0,.11*m*Math.sin(t*7),1.38*m,.48*m,.055*m,.25*m,coat)
- if(!below&&large&&Math.sin(t*.56)>.74)for(let k=0;k<32;k++){
+ if(!below&&submerge===0&&large&&Math.sin(t*.56)>.74)for(let k=0;k<32;k++){
  const u=(k/32+t*.67)%1
  shape(0,Math.sin(k*27)*u,1+u*5,-3+u*Math.cos(k*11),.06,.12,.08,white)
  }

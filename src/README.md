@@ -148,3 +148,10 @@ Acceptance checks for this release
 Select **Simulation review** on the title screen or open the HTML file with the fragment `#review/1`. The review entry point is separate from the patrol loop. Staged, silent clips use the game renderer. The 127 interactive exercises open a temporary game in the review pane. Click inside for keyboard and audio input. Expand for a larger view or restart to reset. Switching exercises discards the temporary game. Filter the list, hold a frame, drag the timeline, change playback speed or zoom, and mark items Open, Pass or Fix. Notes and verdicts use browser storage. Export downloads the whole review as JSON.
 
 Run `node seabed-test.cjs` to check hull contact, `node exercise-test.cjs` for exercise initialization and `node live-test.cjs` against localhost port 3000 for boarding and restart. Run `node review-list.cjs` after building to regenerate the checklist. Run `node review-test.cjs` for one rendered frame per clip, or pass zero-based scene numbers. With the game served at localhost port 3000, run `node review-ui.cjs` for checklist persistence and `node completion.cjs` for gun hits and mission continuation. Run `node shell-test.cjs` for model intersections and misses. These checks do not replace reviewing the animations.
+
+
+### Ship impacts and wildlife
+
+Gun rounds use the rendered hull's roll, pitch and independently settling tanker sections. Outside the view, the same sinking model runs without wave motion. A hit on a sinking ship records damage while preserving the original breach, score, loss time and survivor state. The 16 most recent marks and up to eight separate fire sites are stored in ship coordinates. Nearby ignitions merge. Probability varies with the ship and the part struck. Plating and falling fragments are visual effects on the shared ship mesh.
+
+Review 19 shows multiple fires, 20 shows a non-igniting impact, and 91 starts with a ship one hit from sinking for repeat fire. Run `node shell-test.cjs` for collision, damage and wildlife checks. Run `node exercise-test.cjs` for the two-shot exercise and scoring assertions.

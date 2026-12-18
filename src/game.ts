@@ -2,7 +2,7 @@ import {estimateRange,reticle} from './gunner'
 import {storage as localStorage,trial} from './sandbox'
 import {recorder} from './reel'
 import {regional,disruption,airWatch,hydro} from './patrol'
-import {scar} from './damage'
+import {scar,ignite} from './damage'
 import {configure,measure} from './graphics'
 import {bookYard,readiness,turnAround,seal} from './maintenance'
 import {drawBrief,shoreOffice} from './presentation'
@@ -1010,7 +1010,8 @@ function tick(dt){
  if(s.sunk===null||!s.people)continue
  const age=p.time-s.sunk
  if(s.oil&&!s.blast&&age>=s.blastAt){
- s.blast=true;s.flash=p.time;boom();soundEvent('deck',dist(p,s));record('Oil cargo ignited · '+identity(s))
+ s.blast=true;s.flash=p.time
+ ignite(s,{x:0,y:8,z:0,side:1,time:p.time,r:7});boom();soundEvent('deck',dist(p,s));record('Oil cargo ignited · '+identity(s))
  }
  if(!s.rescued&&age>12&&age<sceneTime(s)&&dist(p,s)<1100&&(!s.call||p.time>s.call+19)){
  if(!s.call)record('Survivors calling · '+identity(s)+' · '+deg(az(p,s)))
@@ -1056,7 +1057,7 @@ function contacts(dt){
  }
  return {...s,d,bearing,gap,visible}
  })
- nearest=targets.filter(s=>s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog&&s.sunk===null&&s.gap<Math.min(9/zoom,3+2600/s.d)&&p.depth<=12).sort((a,b)=>a.gap-b.gap)[0]
+ nearest=targets.filter(s=>s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog&&(s.sunk===null||stationName==='deck'&&p.time-s.sunk<duration(s))&&s.gap<Math.min(9/zoom,3+2600/s.d)&&p.depth<=12).sort((a,b)=>a.gap-b.gap)[0]
 }
 const kinds=shipTypes,tons=tonnages
 function systems(q){
@@ -1162,10 +1163,10 @@ function resolve(shot,{x,z,ship:s,reason,local=null}){
  if(spot&&p.difficulty!==3){soundEvent('splash',dist(p,p.splash),pan);record(p.difficulty>=2?spot.along:spot.message);reply(spot.along+'.');return}
  }
  if(reason){soundEvent(reason==='Dud'?'dud':'splash',dist(p,p.splash),pan);record(reason==='Dud'?'Dud · no damage':'Miss · '+reason);return}
- scar(s,x,z,shot.gun,p.time)
- if(local)Object.assign(s.scars.at(-1),{x:local.x,y:local.y,side:Math.sign(local.z)||1})
- s.hp=Math.max(0,s.hp-shot.damage);s.flash=p.time;s.burning=vitality(s)<=.55;soundEvent('hit',dist(p,s),pan)
- if(s.burning)s.ignition??=p.time
+ const mark=scar(s,x,z,shot.gun,p.time,local)
+ s.flash=p.time;soundEvent('hit',dist(p,s),pan)
+ if(s.sunk!==null){record(identity(s)+' · Hit while sinking');return}
+ s.hp=Math.max(0,s.hp-shot.damage)
  if(p.mode==='career'&&s.destination&&s.hp>0&&!s.distress){
  s.distress=true
  p.signals=[clock().slice(0,5)+'   Distress · '+identity(s)+' · bound for '+s.destination,...(p.signals||[])].slice(0,12)
@@ -1176,6 +1177,7 @@ function resolve(shot,{x,z,ship:s,reason,local=null}){
  reply('Assignment complete.')
  }
  if(s.hp<=0){
+ s.lossMark={...mark};s.lossCount=s.scars.length
  disruption(p,s);lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({type:s.type,listSide:s.scars?.at(-1)?.side,split:s.split,x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
  }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
 }
@@ -1684,7 +1686,8 @@ function ui(){
  if(next>0)$('detail').textContent='Next crossing · '+next+' s'
  }
  }
- if(nearest&&!overview&&nearest.hp<nearest.maxHp&&!home())$('type').textContent=(nearest.burning?'Fire':'Damage')+' · '+Math.ceil(vitality(nearest)*100)+'% hull'
+ if(nearest&&deck&&nearest.sunk!==null)$('type').textContent='Sinking'
+ else if(nearest&&!overview&&nearest.hp<nearest.maxHp&&!home())$('type').textContent=(nearest.burning?'Fire':'Damage')+' · '+Math.ceil(vitality(nearest)*100)+'% hull'
  if(stationName==='boat'){
  $('type').textContent='Damage party'
  $('contact').textContent=p.party<0?'Standing by':rooms[p.party]
@@ -2058,6 +2061,7 @@ function startExercise(index){
  if(is('Deck interlock','Traverse','Elevation','Gun discharge','Near hull interception','Gun reload','Spotting')){
  atDepth(0);face(0);station('deck')
  Object.assign(target,move(p,0,name==='Near hull interception'?100:598),{course:90})
+ if(name==='Near hull interception'){drive(0);target.hp=1;p.arc=0}
  if(name==='Deck interlock')dive(8)
  if(name==='Gun reload')action(true)
  }

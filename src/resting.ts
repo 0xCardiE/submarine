@@ -1,3 +1,4 @@
+import {flooding,casualty} from './damage'
 import * as T from 'three'
 import {bottom} from './world'
 import {shipModel,sizeOf} from './fleet'
@@ -52,7 +53,7 @@ export function landing(s,f,drop,pitch,roll,split=0){
  const bed=bedField(s.x,s.z),depth=-bed(s.x,s.z)
  // The first end touches down, then the opposite end settles around it.
  const finish=smooth(f,.27+.32*smooth(depth,20,110),.94)
- const list=(s.listSide??s.scars?.at(-1)?.side??-1)*.42
+ const list=(s.listSide??s.lossMark?.side??s.scars?.at(-1)?.side??-1)*.42
  roll=T.MathUtils.lerp(roll,list,finish)
  pitch*=1-finish
  const transform=new T.Matrix4().makeRotationFromEuler(new T.Euler(roll,yaw,pitch,'YXZ'))
@@ -74,4 +75,25 @@ export function landing(s,f,drop,pitch,roll,split=0){
  parts.push({side,rotation,y,support})
  }
  return {pitch,roll,yaw,parts}
+}
+
+// A gun round can still meet an exposed section while the boat is off camera.
+// Use the same roll, trim, split and bottom contact for drawing and collision.
+export function hullPose(s,time,sink,bob=0,waveRoll=0,wavePitch=0){
+ const span=sizeOf[s.type],pose=flooding(s,sink)
+ const n=s.lossCount??s.scars?.length??0
+ if(sink<.35&&n){
+ const wound=casualty(s),flood=smooth(time-wound.time,0,24)*Math.min(1,n*.29)
+ const stay=1-smooth(sink,0,.35)
+ pose.roll+=wound.side*.135*flood*stay;pose.drop+=1.55*flood*stay;pose.pitch-=wound.x*.00062*flood*stay
+ }
+ const split=s.split&&s.blast?smooth(time-s.sunk-s.blastAt,0,18):0
+ if(split){
+ pose.pitch*=1-split
+ pose.drop=T.MathUtils.lerp(pose.drop,6+43*smooth(sink,.23,.94),split)
+ }
+ const drop=pose.drop*span-bob,roll=pose.roll+waveRoll,pitch=pose.pitch+wavePitch
+ if(s.sunk===null)return {roll,pitch,rise:-drop,split,parts:null}
+ const rest=landing(s,sink,drop,pitch,roll,split)
+ return {roll:rest.roll,pitch:rest.pitch,rise:rest.parts[0].y,split,parts:rest.parts}
 }

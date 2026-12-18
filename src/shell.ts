@@ -1,3 +1,4 @@
+import {hullPose} from './resting'
 import * as T from 'three'
 import {shipModel,sizeOf} from './fleet'
 import {dist,land,clamp} from './world'
@@ -16,14 +17,22 @@ export function shellSweep(q,p,dt,previous,poses){
  const span=q.when-q.start
  const begin=clamp((p.time-dt-q.start)/span,0,1),finish=clamp((p.time-q.start)/span,0,1)
  const a=shellPoint(q,begin),b=shellPoint(q,finish)
- const nearby=p.ships.filter(s=>s.sunk===null&&dist(b,s)<dist(a,b)+110)
+ const nearby=[]
+ for(const s of p.ships){
+ if(dist(b,s)>dist(a,b)+140)continue
+ const sinking=s.sunk!==null,age=p.time-s.sunk,duration=s.duration||70
+ if(sinking&&(age<0||age>=duration+(s.people&&!s.rescued?155:0)))continue
+ const cached=poses?.get(s.i)
+ const pose=cached&&(!sinking||cached.parts)?cached:hullPose(s,p.time,sinking?Math.min(1,age/duration):0)
+ nearby.push({s,pose})
+ }
  const steps=Math.max(1,Math.ceil(dist(a,b)/7))
  let start=a
  for(let j=1;j<=steps;j++){
  const u=begin+(finish-begin)*j/steps
  const next=shellPoint(q,u)
  let first=null,best=Infinity
- for(const s of nearby){
+ for(const {s,pose} of nearby){
  const old=previous?.get(s)??s
  const at=v=>dt>0?clamp((q.start+v*span-p.time+dt)/dt,0,1):1
  const t0=at(begin+(finish-begin)*(j-1)/steps),t1=at(u)
@@ -34,17 +43,26 @@ export function shellSweep(q,p,dt,previous,poses){
  const distance=end.sub(origin).length()
  if(!distance)continue
  if(!bodies.has(s.type))bodies.set(s.type,shipModel(s.type))
- const body=bodies.get(s.type),pose=poses?.get(s.i)
- body.position.y=pose?.rise??0
- body.rotation.set(pose?.roll??0,-Math.PI/2-s.course*Math.PI/180,pose?.pitch??0,'YXZ')
- body.scale.setScalar(sizeOf[s.type]);body.updateMatrixWorld()
+ const body=bodies.get(s.type)
  ray.set(origin,end.normalize());ray.far=distance
- const hit=ray.intersectObject(body,false)[0]
- if(!hit||hit.distance>=best)continue
+ for(const part of pose.parts||[{y:pose.rise,side:0,rotation:0}]){
+ body.position.set(0,part.y,0)
+ body.rotation.set(pose.roll,-Math.PI/2-s.course*Math.PI/180,pose.pitch,'YXZ')
+ body.scale.setScalar(sizeOf[s.type])
+ if(part.side)body.translateX(part.side*16*pose.split*sizeOf[s.type])
+ body.rotation.z+=part.rotation
+ body.updateMatrixWorld()
+ for(const hit of ray.intersectObject(body,false)){
+ if(hit.distance>=best)break
+ const local=body.worldToLocal(hit.point.clone())
+ // Match the torn edge discarded in the hull shader.
+ if(part.side*(local.x+Math.sin(local.y*1.7)+.4*Math.sin(local.z*3))<0)continue
  best=hit.distance
  const f=best/distance
- first={ship:s,x:T.MathUtils.lerp(start.x,next.x,f),z:T.MathUtils.lerp(start.z,next.z,f),
- local:body.worldToLocal(hit.point.clone()),reason:''}
+ first={ship:s,x:T.MathUtils.lerp(start.x,next.x,f),z:T.MathUtils.lerp(start.z,next.z,f),local,reason:''}
+ break
+ }
+ }
  }
  if(first)return first
  if(land(next.x,next.z))return {x:start.x,z:start.z,reason:'Shore'}

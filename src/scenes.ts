@@ -19,8 +19,8 @@ export const scenes=[
  ['Abandon ship','Tanker rupture','Check the flash, separation, drifting smoke and two sinking halves.',105],
  ['Abandon ship','Under the surface','Watch the low end touch sand first, then the other end settle without passing through.',62],
  ['Abandon ship','Survivors','Watch lifebelts and hands track the moving surface after the ship disappears.',18],
- ['Effects','Fire and smoke','Look for flame roots on deck, glowing steel and smoke drifting downwind.',20],
- ['Effects','Hull strike','Check flash, fragments and the persistent impact scar.',8],
+ ['Effects','Fire and smoke','Watch two independent fires develop. A third strike sheds debris and smoke without relocating either fire.',20],
+ ['Effects','Hull strike','Look for a brief flash, loose plating, fading smoke and a persistent tear without ignition.',8],
  ['Effects','Shell splash','Check spray height, falling droplets and the fading foam ring.',4],
  ['Effects','Torpedo splash','Compare the wider spray with the shell splash.',4],
  ['Effects','Outgoing wake','Watch the track grow from the bow along a single heading.',10],
@@ -92,7 +92,15 @@ export function clip(i,render){
  const hit=i===13?39:i===14?0:-27
  Object.assign(s,{burning:true,hp:i>=18?4:0,ignition:344,scars:[{x:hit,y:4,side:i===19?-1:1,r:5,time:344}]})
  if(i<18)Object.assign(s,{sunk:p.time-age,duration:105,people:8,oil:i===15,split:i===15,blast:i===15&&age>=5,blastAt:5,flash:i===15&&age>=5?355:-20})
- if(i===19){s.flash=350;spread=.18;s.x=p.x-27*span+u*.28}
+ if(i===18){
+ s.scars=[{x:-26,y:6,z:-9,side:-1,r:3,time:344}]
+ if(u>=4)s.scars.push({x:31,y:6,z:-9,side:-1,r:3,time:354})
+ s.fires=s.scars.slice()
+ if(u>=10)s.scars.push({x:4,y:5,z:-9.55,side:-1,r:2.6,time:360})
+ s.flash=s.scars.at(-1).time
+ spread=.64
+ }
+ if(i===19){s.burning=false;s.scars[0].time=350;s.scars[0].z=-8.9;s.flash=350;spread=.18;s.x=p.x-27*span+u*.28}
  if(i>=12&&i<=17){station='view';p.follow=0;p.deepWatch=i===16;if(i===16)p.wrecks=[{...s,time:s.sunk,span}];spread=i===16?1.64:i===17?.67:1.06;rise=i===17?.075:.23}
  }
  if(i===23)p.incoming={...s,kind:'Torpedo',start:350,end:358,to:{x:p.x,z:p.z}}

@@ -1,8 +1,8 @@
 import {swimmer} from './rescue'
 import {tornSteel} from './steel'
-import {landing,bedField} from './resting'
+import {hullPose,bedField} from './resting'
 import {shellPoint} from './shell'
-import {casualty,flooding} from './damage'
+import {casualty} from './damage'
 import {profile,level,resolution,supersample} from './graphics'
 import {crossings} from './adriatic'
 import {penView} from './pens'
@@ -712,7 +712,7 @@ export function createView(canvas,height){
  body.castShadow=body.receiveShadow=true
  const wet=body.material=paint.clone()
  wet.customProgramCacheKey=()=> 'fleet-waterline-v1'
- wet.userData.hits={value:Array.from({length:4},()=>new T.Vector4())}
+ wet.userData.hits={value:Array.from({length:16},()=>new T.Vector4())}
  wet.userData.part={value:0};wet.userData.buckle={value:0};wet.userData.under={value:0}
  wet.onBeforeCompile=function(shader){
  shader.uniforms.hits=wet.userData.hits
@@ -731,12 +731,12 @@ export function createView(canvas,height){
  freeboard=diveLevel>0.?diveLevel-atSea.y:spectral>.5?max(0.,atSea.y):atSea.y-waterLevel;
  #include <project_vertex>
  `)
- shader.fragmentShader=tornSteel+'uniform vec4 hits[4]; uniform float part;varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.||part*(steel.x+sin(steel.y*1.7)+.4*sin(steel.z*3.))<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>',`
+ shader.fragmentShader=tornSteel+'uniform vec4 hits[16]; uniform float part;varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.||part*(steel.x+sin(steel.y*1.7)+.4*sin(steel.z*3.))<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>',`
  float scarWidth=length(fwidth(steel.xy));
- for(int j=0;j<4;j++){
+ for(int j=0;j<16;j++){
  vec4 wound=hits[j];
  if(wound.z==0.)break;
- if(steel.z*wound.w<0.)continue;
+ if(abs(steel.z-wound.w)>wound.z*1.65)continue;
  vec2 delta=(steel.xy-wound.xy)/wound.z;
  diffuseColor.rgb=rupture(diffuseColor.rgb,delta,wound.x*.47+wound.y,1.,scarWidth/wound.z);
  }
@@ -803,7 +803,7 @@ export function createView(canvas,height){
  const slick=p.wrecks?.find(v=>v.oil&&p.time-v.time<540&&Math.hypot(v.x-p.x,v.z-p.z)<1800)
  if(slick)u.oil.value.set(slick.x-p.x-east,slick.z-p.z-north,Math.min(95,14+Math.sqrt(Math.max(0,p.time-slick.time))*5),Math.min(1,(540-p.time+slick.time)/160))
  else u.oil.value.w=0
- const fx=p.splash
+ const fx=p.splash?.gun&&p.splash.miss===false?null:p.splash
  u.boat.value.set(east,north,yaw+(p.speed<0?Math.PI:0),(outside||bridge||scope)&&!below?Math.min(1,Math.abs(p.speed)*.088):0)
  u.wakes.value.forEach(v=>v.set(0,0,0,0));u.splash.value.set(0,0,0)
  p.runs.filter(q=>!q.gun).concat(p.fade?[p.fade]:[]).slice(0,4).forEach((q,i)=>{
@@ -973,29 +973,12 @@ export function createView(canvas,height){
  }
  }
  g.children[0].material.userData.buckle.value=T.MathUtils.smoothstep(sink,.26+.05*(i%3),.56)*(1.26+.2*Math.sin(s.i))
- const pose=flooding(s,sink)
  const scars=s.scars?.length?s.scars:s.burning?[casualty(s)]:[]
  g.children[0].material.userData.hits.value.forEach((v,j)=>{
  const mark=scars[j]
- if(mark)v.set(mark.x,mark.y,mark.r,mark.side)
+ if(mark)v.set(mark.x,mark.y,mark.r,mark.z??mark.side*classes[i].beam*.85)
  else v.set(0,0,0,0)
  })
- if(sink<.35&&scars.length){
- const wound=casualty(s),flood=T.MathUtils.smoothstep(p.time-wound.time,0,24)*Math.min(1,scars.length*.29)
- const stay=1-T.MathUtils.smoothstep(sink,0,.35)
- pose.roll+=wound.side*.135*flood*stay;pose.drop+=1.55*flood*stay;pose.pitch-=wound.x*.00062*flood*stay
- }
- let split=0
- if(g.userData.half){
- const aft=g.userData.half,bow=g.children[0]
- split=s.split&&s.blast?T.MathUtils.smoothstep(p.time-s.sunk-s.blastAt,0,18):0
- aft.visible=split>0
- bow.material.userData.part.value=split>0?-1:0
- bow.position.x=-16*split;aft.position.x=16*split
- bow.rotation.z=-.42*split;aft.rotation.z=.31*split
- pose.pitch*=1-split
- pose.drop=T.MathUtils.lerp(pose.drop,6+43*T.MathUtils.smoothstep(sink,.23,.94),split)
- }
  const span=sizeOf[i],raw=floatShip(s,t,storm,span,activeOcean?ocean.height:undefined)
  g.userData.ride=settleHull(g.userData.ride,raw,t,span)
  const motion=g.userData.ride.pose
@@ -1019,27 +1002,39 @@ export function createView(canvas,height){
  }
  const bob=motion.rise*(s.docked?.25:1)-.13*strength*strength*span
  g.children[0].material.userData.under.value=deep?p.depth:0
- g.position.set(s.x-p.x,bob-pose.drop*span+(deep?p.depth:0),p.z-s.z)
- g.rotation.set(motion.roll+g.userData.bank+pose.roll,-Math.PI/2-s.course*rad,motion.pitch+pose.pitch,'YXZ')
- if(sinking){
- const rest=landing(s,sink,pose.drop*span-bob,g.rotation.z,g.rotation.x,split)
- g.rotation.set(rest.roll,rest.yaw,rest.pitch,'YXZ')
- g.position.y=rest.parts[0].y+(deep?p.depth:0)
- for(const part of rest.parts){
- const mesh=part.side===1?g.userData.half:g.children[0]
- mesh.rotation.z=part.rotation
- // Convert relative vertical displacement to the listed hull's frame.
- mesh.position.set(0,(part.y-rest.parts[0].y)/span,0).applyQuaternion(g.quaternion.clone().invert())
- mesh.position.x+=part.side*16*split
+ const pose=hullPose(s,p.time,sink,bob,motion.roll+g.userData.bank,motion.pitch)
+ g.position.set(s.x-p.x,pose.rise+(deep?p.depth:0),p.z-s.z)
+ g.rotation.set(pose.roll,-Math.PI/2-s.course*rad,pose.pitch,'YXZ')
+ g.scale.setScalar(span)
+ if(g.userData.half){
+ g.userData.half.visible=pose.split>0
+ g.children[0].material.userData.part.value=pose.split>0?-1:0
  }
- }else g.children[0].position.y=g.children[0].position.z=0
- poses?.set(s.i,{rise:g.position.y,pitch:g.rotation.z,roll:g.rotation.x})
+ const bow=g.children[0]
+ bow.position.set(0,0,0);bow.rotation.z=0
+ for(const part of pose.parts||[]){
+ const mesh=part.side===1?g.userData.half:bow
+ mesh.rotation.z=part.rotation
+ mesh.position.set(0,(part.y-pose.rise)/span,0).applyQuaternion(g.quaternion.clone().invert())
+ mesh.position.x+=part.side*16*pose.split
+ }
+ poses?.set(s.i,pose)
  let hit=p.time-s.flash;update(s,t,day,hit,p.time)
- core.visible=p.depth<=12&&s.visible&&hit<(s.hp>0?.62:1.6)
- if(core.visible){core.position.copy(g.position);core.position.y+=10+hit*12;core.scale.setScalar((s.hp>0?6:14)+Math.sqrt(hit)*(s.blast?96:s.hp>0?19:45));core.material.opacity=Math.max(0,1-hit/(s.blast?1.15:.57));core.rotation.x=t}
- g.visible=deep||p.depth<=12&&s.visible;g.scale.setScalar(span)
+ const explosion=s.blast&&Math.abs(s.flash-s.sunk-s.blastAt)<.5
+ const latest=s.scars?.at(-1)
+ g.visible=deep||p.depth<=12&&s.visible
+ core.visible=g.visible&&hit>=0&&hit<(explosion?1.15:.32)
+ if(core.visible){
+ const mark=explosion?{x:0,y:8,z:0}:latest
+ g.updateMatrixWorld(true)
+ if(mark)core.position.set(mark.x,mark.y,mark.z??mark.side*8).applyMatrix4(mark.x>0&&g.userData.half?.visible?g.userData.half.matrixWorld:bow.matrixWorld)
+ else core.position.copy(g.position)
+ core.position.y+=hit*7
+ core.scale.setScalar(explosion?14+Math.sqrt(hit)*96:(mark?.r??3)*(1.2+Math.sqrt(hit)*4))
+ core.material.opacity=Math.max(0,1-hit/(explosion?1.15:.32));core.rotation.x=t
+ }
  if(deep){if(actor.fx)actor.fx.group.visible=false;core.visible=false;g.userData.wake.visible=false;g.children.slice(1,45).forEach(b=>b.visible=false);return}
- if(sinking||s.burning||hit<3){
+ if(sinking||s.burning||scars.length||hit<14){
  if(!actor.fx){actor.fx=shipEffects(core.material.map);scene.add(actor.fx.group)}
  g.updateMatrixWorld(true)
  actor.fx.update(g,s,p,t,storm,span,sink,hit,day,activeOcean?ocean.height:undefined,a)
