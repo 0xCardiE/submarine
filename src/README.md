@@ -100,3 +100,11 @@ Run `node onboarding.cjs` to check the opening crossings for both patrols, all s
 - `foundering.ts` uses short density samples inside billboard plumes. Wind also drives the flames and funnel exhaust.
 
 Run `node scenery.cjs` to sample harbour motion and check crew poses, wind and wreck timing. Run `node loss-view.cjs` to verify fire visibility during a sinking in WebGL.
+
+### Submarine shelters
+
+The first two career watches offer **Watch departure** when the assigned port has a pen. **Take the scope** still starts immediately. Later career departures and resupply stops at these bases play a skippable 14-second sequence. The camera follows a temporary copy of the boat while the simulation clock stays fixed.
+
+Komiža, Vis and Kotor have hillside shelters. Pula, Trieste, Brindisi and Bari have industrial pens. These are fictional scenery placed near the chart shoreline. Navigation, docking triggers and soundings still use the original port approaches.
+
+Run `node pens-view.cjs` to check the seven launch paths and render the shelters. With the game on localhost:3000, run `node departure.cjs` to check the opening watch, skipping and the next chart route.

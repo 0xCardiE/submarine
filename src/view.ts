@@ -1,3 +1,4 @@
+import {penView} from './pens'
 import {watchmen} from './life'
 import {headlands,seabed} from './scenery'
 import {relief} from './coast'
@@ -14,6 +15,14 @@ import * as T from 'three'
 import {shipModel,sizeOf,funnel,floatShip,settleHull} from './fleet'
 export const rad=Math.PI/180
 const surfaceEffects=`
+ if(dot(pen.zw,pen.zw)>.5){
+ vec2 v=direction*z-pen.xy;
+ float along=dot(v,pen.zw),side=abs(dot(v,vec2(pen.w,-pen.z)));
+ float shade=(1.-smoothstep(100.,119.,along))*(1.-smoothstep(9.,14.,side));
+ float light=exp(-abs(mod(along+6.+2.*(yy-.5),12.)-6.)*.73);
+ c*=1.-.81*shade;
+ c+=vec3(.79,.408,.126)*light*shade*smoothstep(1.,9.,side)*smoothstep(.26,.64,yy2);
+ }
  for(int i=0;i<6;i++){
  if(i>=hullCount)break;
  vec2 st=hullSpace(i,direction*z);
@@ -119,7 +128,7 @@ uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swe
 uniform sampler2D tex,mirror;
 uniform float mist,immersion,optics;
 uniform float exterior;uniform vec4 courses[5],wakes[5];
-uniform vec4 boat,rollers[4];
+uniform vec4 boat,rollers[4],pen;
 
 
 uniform vec3 splash;
@@ -417,6 +426,8 @@ export function createView(canvas,height){
  const skiffs=[]
  let u:any={worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},exterior:{value:0},courses:{value:Array.from({length:5},()=>new T.Vector4())},wakes:{value:Array.from({length:5},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
+ u.pen={value:new T.Vector4()}
+ const shelters=penView(scene,u.pen.value)
  u.spectral={value:0};u.viewport={value:new T.Vector2()}
  const ocean=makeOcean(u,waves)
  scene.add(ocean.mesh)
@@ -596,7 +607,7 @@ export function createView(canvas,height){
  }
  return pool.get(key)
  }
- return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true)=>{
+ return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true,launch=null)=>{
  const follow=station==='view'&&p.follow!=null?targets.find(s=>s.i===p.follow&&s.visible&&s.sunk!==null):null
  const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=outside&&!follow&&(rear||p.depth>10.55)
  const waterline=outside&&!below&&!follow?T.MathUtils.smoothstep(p.depth,2,7):0
@@ -621,7 +632,7 @@ export function createView(canvas,height){
  // Pull back from the screws as the stern camera moves around the hull.
  const close=rear?Math.max(0,Math.cos(orbit))**2:0
  const rescueZoom=follow?.people&&!follow.rescued?T.MathUtils.smoothstep((p.time-follow.sunk)/duration(follow),.76,1.08):0
- const radiusBoat=follow?T.MathUtils.lerp(165*sizeOf[follow.type]+60,52,rescueZoom):rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),21,waterline)
+ const radiusBoat=launch?launch.radius:follow?T.MathUtils.lerp(165*sizeOf[follow.type]+60,52,rescueZoom):rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),21,waterline)
  const east=outside?(follow?follow.x-p.x:0)-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-3.92*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
  const north=outside?(follow?follow.z-p.z:0)-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-3.92*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
 
@@ -667,6 +678,7 @@ export function createView(canvas,height){
  u.optics.value=scope?Math.log2(zoom)*.5:0
  const {phase,day,sunHeight,storm,flash}=weather
  u.mist.value=weather.fog
+ shelters(p,t,east,north,below)
  floor(p,t,below)
  let bob=heave(t,storm)-(p.tilt||0)+p.pitch*.002,light=(.15+.85*day)*(1-.42*storm)+flash*.4
  scene.fog.color.setHex(storm>.3?0x85969f:day<.5?0x22334b:0xb9a68c).multiplyScalar(light)
@@ -729,6 +741,7 @@ export function createView(canvas,height){
  ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light*(1-.64*storm)
  ambient.color.setHex(below?0x8be4f3:0xe6efff)
  sun.color.setHex(below?0xb5e7ee:storm>.3?0xddedfb:0xffdcac)
+ if(launch?.inside){sun.intensity*=.17;ambient.intensity*=.72;ambient.color.setHex(0xffcc88)}
  const wind=breeze(t,storm)
  let waveIndex=0
  u.hullCount.value=0

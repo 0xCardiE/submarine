@@ -353,3 +353,14 @@ header nav button.on,header nav button:hover,.controls button:hover,.wing button
 #task #drift{background:#62291c;border-color:#e48c58;color:#fff4d8}
 #task #rescue{color:#acf3db}
 #task button[hidden]{display:none!important}
+
+#departure,.casting header,.casting footer,.casting main>:not(#sea),.casting main:before,.casting main:after{display:none!important}
+.casting main{pointer-events:none}
+.casting main #sea{display:block!important;clip-path:none!important;visibility:visible!important;filter:none}
+.casting #departure{position:fixed;inset:0;display:flex!important;align-items:flex-end;justify-content:space-between;z-index:20;padding:4vmin 5vw;background:linear-gradient(transparent 72%,#020b10ed);gap:10px}
+#departure small{color:#f3be74;letter-spacing:.16em;font:11px M}
+#departure strong{font:clamp(20px,4vmin,32px) B;display:block;text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+#departure button{padding:10px 22px;background:#07171ede;color:#ffe1aa;border:1px solid #c29759;font:17px B;letter-spacing:.09em;white-space:nowrap}
+#skipPen:focus{outline:none}
+#skipPen:hover,#skipPen:focus-visible{background:#ffcf80;color:#142126}
+#fromPen{margin-top:12px;color:#ffcf80}

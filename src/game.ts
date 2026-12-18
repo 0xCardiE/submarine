@@ -1,3 +1,4 @@
+import {berth,departure} from './pens'
 import {classes,cruise,rating,knot} from './ships'
 import {fleet,discharge,batteryTime} from './endurance'
 import {brass} from './instruments'
@@ -202,6 +203,37 @@ function sailing(p){
  p.assignment={port:a.name,point:a.objective,route:a.out,task:j,done:false}
  p.quota=0
 }
+// Keep the encounter clock and save data independent of the harbour shot.
+let sailingShot=null
+function leavePen(name,after){
+ const site=berth(name)
+ dlg.close()
+ if(!site)return after()
+ held=0;turnHold=null;drag=null
+ sailingShot={sample:departure(site,p),after,seconds:0,previous:null}
+ document.body.classList.add('casting')
+ $('departurePort').textContent=site.name+'  /  '+boat().name
+ $('skipPen').focus()
+}
+function endShot(){
+ if(!sailingShot)return
+ const {after}=sailingShot
+ sailingShot=null;document.body.classList.remove('casting')
+ last=performance.now();stamp=0
+ after()
+}
+$('skipPen').onclick=endShot
+function shotFrame(now){
+ const shot=sailingShot
+ if(shot.previous!==null)shot.seconds+=Math.min(.5,(now-shot.previous)/1000)
+ shot.previous=now
+ if(shot.seconds>=14)return endShot()
+ const w=main.clientWidth,h=main.clientHeight
+ const q=shot.sample(shot.seconds,w/h)
+ const sea=conditions(q.boat)
+ render(w,h,q.boat,[],q.spread,shot.seconds,{...sea,flash:0,storm:Math.min(.32,sea.storm)},'view',q.orbit,q.rise,false,1,true,enhanced,q)
+ mix(q.boat,true)
+}
 function castOff(){
  if(p.ground)return toast('Aground · refloat first')
 
@@ -210,7 +242,9 @@ function castOff(){
  if(a.intro)return a.done?finish('Patrol complete'):ordersDialog()
  const path=a.done?[...a.route.slice(0,-1).reverse(),p.base]:a.route
  if(!plot(path.map((q,i)=>({...q,port:a.done&&i===path.length-1?'Rendezvous':''}))))return
- station('chart');scale=Math.max(12500,dist(p,a.point)*2.6);focus=null;setRate(60)
+ const underway=()=>{station('chart');scale=Math.max(12500,dist(p,a.point)*2.6);focus=null;setRate(60)}
+ if(!a.done&&dist(p,p.base)<80)leavePen(a.port,underway)
+ else underway()
 }
 function ordersDialog(){
  const a=p.assignment
@@ -221,7 +255,13 @@ function ordersDialog(){
  $('accept').textContent='Take the scope'
  $('orders').textContent=(p.patrol===1?'Two slow freighters. No escort.':'A steamer and tanker with one destroyer. You have two decoys.')+' Your boat is stopped at 8 m. Land one hit to complete the watch. You can stay for the sinking or finish from here.'
  $('bulletin').textContent='The scope opens on the lead ship. Torpedo fires along the bow. Watch the second ship cross if the first gets away.'
- $('accept').onclick=()=>{dlg.close();station('scope');magnify(2);setRate(1)}
+ const contact=()=>{dlg.close();station('scope');magnify(2);setRate(1)}
+ $('accept').onclick=contact
+ if(berth(a.port)&&p.time===a.opened){
+ article.insertAdjacentHTML('beforeend','<button class="full" id="fromPen"></button>')
+ $('fromPen').textContent='Watch departure · '+a.port
+ $('fromPen').onclick=()=>leavePen(a.port,contact)
+ }
  $('decline').onclick=()=>{dlg.close();station('chart');scale=4800}
  return
  }
@@ -562,9 +602,10 @@ function dock(port){
  halt();resupply(port)
  reply('Moored.');open('Moored · '+port,'<p id="receipt"></p><p>Battery and air restored. All rooms dry. All repairs complete.</p><div class="row"><button id="leave" class="gold">Cast off</button><button id="yard">Refit</button><button id="storeSave">Save game</button></div>')
  $('receipt').textContent=p.receipt
- $('leave').onclick=()=>{dlg.close();station('scope');setRate(1)}
+ const depart=()=>leavePen(port==='Home base'?p.assignment?.port:port,()=>{station('scope');setRate(1)})
+ $('leave').onclick=depart
  $('yard').onclick=()=>{open('Choose one refit','<div class="row"><button id="cells">Larger battery</button><button id="tank">Extra fuel tank</button><button id="pumps">Improved pumps</button></div>')
- for(let k of ['cells','tank','pumps'])$(k).onclick=()=>{p.refit=k;record('Refit · '+$(k).textContent);dlg.close();setRate(1);save()}}
+ for(let k of ['cells','tank','pumps'])$(k).onclick=()=>{p.refit=k;record('Refit · '+$(k).textContent);save();depart()}}
  $('storeSave').onclick=()=>slots(true)
 }
 function shipBook(){
@@ -1064,6 +1105,10 @@ main.onwheel=e=>{
  }else magnify(clamp(zoom*(e.deltaY<0?2:.5),1,4))
 }
 window.onkeydown=e=>{
+ if(sailingShot){
+ if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();endShot()}
+ return
+ }
  if(!active||dlg.open)return
  if(e.target===$('arc')&&e.key.startsWith('Arrow'))return
  let k=e.key.toLowerCase()
@@ -1375,6 +1420,7 @@ function ui(){
  if(engine)machinery()
 }
 function frame(now){
+ if(sailingShot){shotFrame(now);requestAnimationFrame(frame);return}
  let dt=Math.min(.35,(now-last)/1000);last=now
  if(!active||dlg.open){if(active)mix(p,false);requestAnimationFrame(frame);return}
  if(!p.end){

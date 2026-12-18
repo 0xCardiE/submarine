@@ -91,6 +91,8 @@ A wake stays on its original path as the camera moves. When a wake is visible, t
 |
 <strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range displays the current distance. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
 |
+Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have concrete pens. These are fictional bases inspired by Adriatic shelters. The cast-off scene leaves the patrol clock and your plotted course intact.
+|
 A supply stop restores all stores. Tap the gold diamond on the chart to return to the base or call at a port.`],
 ['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the crew assignment. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
 |
@@ -105,6 +107,8 @@ When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. Drag to 
 |
 Listen for survivors and look for orange lifebelts. Select <strong>Back to boat</strong> to return to your station. Surface within 180 m of the wreck and slow to 3 kt or less. Select <strong>Rescue</strong> to take the group aboard for ten points each. Survivors remain for about two and a half minutes after the ship disappears.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Tap the diamond to plot a return passage around the coast. Tap it again to cancel.
+|
+Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have concrete pens. These are fictional bases inspired by Adriatic shelters. The cast-off scene leaves the patrol clock and your plotted course intact.
 |
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.
 |
@@ -132,7 +136,7 @@ Select <strong>Chart → Ports</strong> to read port notices and check the next 
 A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The lookout report shows estimated distance, then speed after a short observation. Identification adds name, class and tonnage. Practice vessels stay at 0 kt.
 |
 The ship gallery illustrates all six classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
-['Sailing orders','Your first career patrols',`Your first two watches open at sea in the area you select. The first pair sails without an escort. On the second watch a destroyer accompanies a steamer and an oil tanker.
+['Sailing orders','Your first career patrols',`At a submarine base, choose <strong>Watch departure</strong> in your opening orders for a short view of the boat leaving its pen. Skip goes straight to the watch. Your first two watches open at sea in the area you select. The first pair sails without an escort. On the second watch a destroyer accompanies a steamer and an oil tanker.
 |
 One hit completes either watch. If you miss, you can still finish after two and a half minutes as long as you have fired. Select <strong>Finish patrol</strong> to choose shore leave. From patrol three, <strong>Cast off</strong> follows your plotted route from port. Choose <strong>Review chart</strong> to inspect it.
 |
