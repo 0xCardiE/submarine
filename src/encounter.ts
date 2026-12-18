@@ -13,6 +13,25 @@ export function outfit(s){
 }
 // Arcade courses are fixed in the world. They never store a contact or follow one.
 export const sinkTime=70
+export const duration=s=>s.duration||sinkTime
+export const sceneTime=s=>duration(s)+(s.people&&!s.rescued?155:0)
+export function lossScene(s,rng=Math.random){
+ s.duration=88+Math.floor(rng()*35)
+ s.people=4+Math.floor(rng()*5)
+ s.oil=s.type===1&&rng()<.72
+ s.split=s.oil&&rng()<.65
+ s.blastAt=s.oil?3+rng()*6:0
+ s.seed=rng()*100
+}
+export function splashReport(p,shot,point){
+ const vessel=p.ships[shot.watch]
+ if(!vessel||vessel.sunk!==null)return null
+ const off=delta(az(shot.from,vessel)-az(shot.from,point))
+ const range=dist(shot.from,vessel)
+ const side=range*Math.sin(off*Math.PI/180),short=range*Math.cos(off*Math.PI/180)-dist(shot.from,point)
+ const along=Math.abs(short)>30?(short>0?'Short of the ship':'Beyond the ship'):'Level with ship'
+ return {along,message:along+(Math.abs(short)>30?' · ≈ '+Math.round(Math.abs(short)/10)*10+' m':'')+(Math.abs(side)>35?(side>0?' · left':' · right'):'')+' · '+(vessel.known?vessel.name:'contact')}
+}
 export const gameReach=(arc=30)=>Math.round(180+16.2*arc)
 export function play(p,gun,count){
  const span=gun?1.8:38
@@ -47,7 +66,7 @@ export function alertGroup(p,s){
  if(!guard)return false
  guard.excursion={x:guard.x,z:guard.z}
  guard.docked=false;guard.known=true
- p.guard=guard.i;p.escort=138;p.pulse=0
+ p.guard=guard.i;p.escort=138;p.pulse=0;p.pass=0
  return true
 }
 export function recall(p){
@@ -62,14 +81,14 @@ export function stepGuard(s,p,dt){
  if(!chasing&&d<=pace*dt){Object.assign(s,s.excursion);delete s.excursion;return true}
  const heading=az(s,goal)
  s.course=!chasing&&d<25?heading:wrap(s.course+clamp(delta(heading-s.course),-dt*12,dt*12))
- if(chasing&&d<215){
+ if(chasing&&d<215&&p.incoming?.kind!=='Ram'){
  // Leave the escort visible during its close pass.
  s.course=wrap(s.course+dt*27)
  if(d<145)s.course=wrap(heading+123)
  }
  const step=dt*pace
  let pos=move(s,s.course,step)
- if(chasing&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
+ if(chasing&&p.incoming?.kind!=='Ram'&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
  if(!chasing&&dist(pos,p)<115&&dist(s.excursion,p)>115){
  s.course=wrap(az(p,s)+90);pos=move(s,s.course,step)
  }
@@ -87,16 +106,42 @@ export function pressure(p,dt){
  if(!g||g.sunk!==null){recall(p);return 0}
  p.escort-=dt
  if(p.escort<=0){recall(p);return 0}
- if(p.incoming){
- if(p.time<p.incoming.end)return 0
- p.impact={...p.incoming,time:p.time}
+ const range=dist(p,g)
+ const q=p.incoming
+ if(q){
+ const ram=q.kind==='Ram',charge=q.kind==='Depth charge'
+ const contact=ram&&range<55&&p.depth<3
+ if(!contact&&p.time<q.end)return 0
+ const miss=ram?!contact:q.to&&(dist(p,q.to)>(charge?52:26)||Math.abs(p.depth-q.level)>(charge?16:9))
+ const loss=miss?0:q.loss
+ p.impact={...q,time:p.time,loss}
+ if(!ram&&q.to)p.splash={...q.to,time:p.time,miss:!loss,charge}
  p.incoming=null
- return p.impact.loss
+ if(ram)g.course=wrap(g.course+125)
+ return loss
  }
- if(dist(p,g)>510||p.time<p.pulse||!p.difficulty)return 0
- p.pulse=p.time+15
- p.incoming={x:g.x,z:g.z,name:g.name||'Escort',start:p.time,end:p.time+4,loss:[0,11,18,24][p.difficulty]}
+ if(range>510||p.time<p.pulse||p.difficulty===0)return 0
+ const turn=p.pass||0
+ const kind=p.depth>10||p.depth>2&&turn%2?'Depth charge':turn%2?'Ram':'Torpedo'
+ if(kind==='Ram'&&range>190||kind==='Depth charge'&&range>220)return 0
+ p.pass=turn+1
+ const span=kind==='Ram'?14:kind==='Torpedo'?8:9
+ p.pulse=p.time+span+9
+ p.incoming={kind,x:g.x,z:g.z,to:{x:p.x,z:p.z},level:p.depth,name:g.name||'Escort',start:p.time,end:p.time+span,loss:[0,11,18,24][p.difficulty]+(kind==='Ram'?6:0)}
  return 0
+}
+export function decoy(p){
+ if(!p.escort||!p.decoys||p.end)return false
+ p.decoys--
+ const q=p.incoming
+ p.diversion={x:p.x,z:p.z,time:p.time}
+ if(q?.kind==='Torpedo'){
+ const u=clamp((p.time-q.start)/(q.end-q.start),0,1),to=q.to||p
+ const src=move(q,az(q,to),dist(q,to)*u)
+ p.diversion.track={from:src,to:move(p,p.heading+90,74),start:p.time,when:p.time+4}
+ }
+ recall(p)
+ return true
 }
 
 export function alarm(p,source,record){

@@ -1,5 +1,5 @@
 import effects from './effects.json'
-import {sinkTime} from './encounter'
+import {duration} from './encounter'
 import clips from './voices.json'
 import {conditions} from './conditions'
 let ambience,ac,bus,motor,gain,rumble,water,rainBus,nextWave=0,nextRain=0
@@ -173,7 +173,8 @@ function stopVoice(){
  if(ac)ambience.gain.setTargetAtTime(1,ac.currentTime,.12)
 }
 export async function reply(text){
- const urgent=['Incoming!','We have been spotted!','Damage reported!'].includes(text)
+ const distant=['Help! Over here!','Over here!','Help us!'].includes(text)
+ const urgent=['Depth charges!','Collision warning!','Incoming!','We have been spotted!','Damage reported!'].includes(text)
  if(!ac||!audible||!voiceOn||!clips[text]||(!urgent&&ac.currentTime<voiceTime))return
  const id=++revision
  voiceTime=ac.currentTime+1.35
@@ -185,8 +186,8 @@ export async function reply(text){
  const src=active=ac.createBufferSource(),g=ac.createGain()
  voiceTime=ac.currentTime+buf.duration+.12
  ambience.gain.setTargetAtTime(.42,ac.currentTime,.04)
- src.buffer=buf;g.gain.value=.93;src.connect(g);g.connect(bus)
- const send=ac.createGain();send.gain.value=.18;g.connect(send);send.connect(room)
+ src.buffer=buf;g.gain.value=distant?.41:.93;src.connect(g);g.connect(bus)
+ const send=ac.createGain();send.gain.value=distant?.57:.18;g.connect(send);send.connect(room)
  src.onended=()=>{g.disconnect();send.disconnect();if(active===src){active=null;ambience.gain.setTargetAtTime(1,ac.currentTime,.22)}}
  src.start()
  }catch{decoded.delete(text)}
@@ -227,9 +228,9 @@ function mechanical(p,now){
  const d=Math.hypot(s.x-p.x,s.z-p.z)
  if(d>3200)continue
  const gain=1/(1+(d/785)**2)
- if(s.sunk!=null)strain(s,(p.time-s.sunk)/sinkTime,Math.sqrt(gain)*under,Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180))
+ if(s.sunk!=null)strain(s,(p.time-s.sunk)/duration(s),Math.sqrt(gain)*under,Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180))
  if(!s.docked&&s.hp>0)roar+=gain
- if(s.burning&&(s.hp||p.time-s.sunk<.58*sinkTime)&&gain>fire){
+ if(s.burning&&(s.hp||p.time-s.sunk<.58*duration(s))&&gain>fire){
  fire=gain;side=Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)
  }
  }

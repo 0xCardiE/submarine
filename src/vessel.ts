@@ -253,7 +253,7 @@ export function vessel(){
  }
  group.add(coaming)
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,show:(bridge,below,storm,phase,speed,depth,hull)=>{
+ return {group,show:(bridge,below,storm,phase,speed,depth,hull,spectral=false)=>{
  wear.value=1-hull/100
  aerials.visible=depth<1.6
  aerials.position.y=-Math.min(1,depth/1.6)*5.7
@@ -270,6 +270,6 @@ export function vessel(){
  positions.needsUpdate=true
  }
  coaming.visible=bridge
- mat.clippingPlanes=below?[]:[waterline];mat.roughness=.64-storm*.28
+ mat.clippingPlanes=below||spectral?[]:[waterline];mat.roughness=.64-storm*.28
  }}
 }

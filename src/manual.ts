@@ -1,7 +1,7 @@
 export const book=[
-['First command','Your first ten minutes',`Select <strong>New career</strong>, choose your boat and starting area, then read the sailing orders. You begin submerged in June 1940. Your starting depth varies with the harbour. Select <strong>Cast off</strong> to follow the plotted route or <strong>Review chart</strong> to take the controls yourself.
+['First command','Your first ten minutes',`Select <strong>New career</strong>, choose your boat and area, then select <strong>Take the scope</strong>. You start stopped at 8 m with a freighter crossing ahead. The scope is already at 2×.
 |
-Your first assignment is a survey. The marker on the chart shows the destination. When the crew completes the survey, select <strong>Return</strong> on the chart. Choose your shore leave after docking.
+Press <strong>Torpedo</strong> to send a straight wake along the bow. Watch the ship cross it. The next ship follows the same route. One hit unlocks <strong>Finish patrol</strong>. You can stay on watch as long as you like.
 |
 For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission opens submerged and stopped beside a shipping lane. The report gives the direction and first expected crossing time. View chart shows the same encounter. The forecast assumes the convoy stays on schedule. Practice run lets you explore the controls without a deadline.
 |
@@ -98,7 +98,12 @@ The four door controls change which compartments exchange water. Select a room t
 |
 Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. The crew can clear water and fires. Restoring lost hull points requires a supply stop.
 |
-When an alarm spreads, the group can split up and the escort can leave formation. An incoming warning names the escort. An orange trail crosses the view or chart before impact. A red flash and a hull report show the damage. An escort can cause repeated damage and flooding. A single-use debris event appears beside the warning during pursuit. The patrol panel shows Hidden, Exposed, Spotted or Pursuit. Practice run has no pursuit.`],
+An escort can break formation to pursue you. A banner identifies each threat and counts down to impact. Look for a foaming track on the sea and check the chart for the projected path. A destroyer can attempt a collision or drop depth charges. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit. You have two per patrol. Practice run has no pursuit.`],
+['After an attack','Splashes and survivors',`The deck gun lookout compares a miss with the ship that was under the sight when you fired. Short means the splash fell in front of the ship. Beyond means it went farther. The distance is approximate and left or right describes the splash.
+|
+When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. Drag to orbit. The watch continues while you look around. Some oil cargoes ignite and can break a tanker in two.
+|
+Listen for survivors and look for orange lifebelts. Select <strong>Back to boat</strong> to return to your station. Surface within 180 m of the wreck and slow to 3 kt or less. Select <strong>Rescue</strong> to take the group aboard for ten points each. Survivors remain for about two and a half minutes after the ship disappears.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Tap the diamond to plot a return passage around the coast. Tap it again to cancel.
 |
 A supply stop restores the battery, air, hull, fuel, torpedoes and shells. The boat stops and you receive a receipt. Choose Cast off to continue, save a docked game or select a refit. The selected refit replaces the previous one.
@@ -127,9 +132,9 @@ Select <strong>Chart → Ports</strong> to read port notices and check the next 
 A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The lookout report shows estimated distance, then speed after a short observation. Identification adds name, class and tonnage. Practice vessels stay at 0 kt.
 |
 The ship gallery illustrates all six classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
-['Sailing orders','Your first career patrol',`Start a career in the Vis area to sail from Komiža on 10 June 1940. Read the dated bulletin and orders. Choose <strong>Cast off</strong> to follow the plotted legs or <strong>Review chart</strong> to inspect the passage. Retrieve unfinished orders from Chart → Ports.
+['Sailing orders','Your first career patrols',`Your first two watches open at sea in the area you select. The first pair sails without an escort. On the second watch a destroyer accompanies a steamer and an oil tanker.
 |
-The first assignment is a survey. The boat stops near the marker and logs completion. Choose <strong>Return</strong> for the passage back. Keep the chart open to follow the last leg into port.
+One hit completes either watch. If you miss, you can still finish after two and a half minutes as long as you have fired. Select <strong>Finish patrol</strong> to choose shore leave. From patrol three, <strong>Cast off</strong> follows your plotted route from port. Choose <strong>Review chart</strong> to inspect it.
 |
 Later orders include dispatch and supply stops on the surface, and a convoy inspection. For the inspection, identify a ship and visit the rendezvous. If you have reached the marker first, open the glass there.
 |

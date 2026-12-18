@@ -1,3 +1,4 @@
+import {castaways} from './rescue'
 import * as T from 'three'
 import {swell} from './fleet'
 const smooth=T.MathUtils.smoothstep
@@ -9,19 +10,43 @@ export function descent(f,side){
  drop:5*smooth(f,0,.38)+19*bow+73*slip}
 }
 const waterline=new T.Plane(new T.Vector3(0,1,0),0)
-let flameMap
-function flame(){
- if(flameMap)return flameMap
- const c=document.createElement('canvas');c.width=64;c.height=128
- const ctx=c.getContext('2d')
- for(let i=0;i<11;i++){
- const y=114-i*8,r=31-i*2.15,x=32+Math.sin(i*.83)*i*.67
- const g=ctx.createRadialGradient(x,y,0,x,y,r)
- g.addColorStop(0,i<5?'#fffad1':'#ffb229');g.addColorStop(.4,'#ff9314e0');g.addColorStop(.73,'#ed44016d');g.addColorStop(1,'#c4280000')
- ctx.fillStyle=g;ctx.fillRect(0,0,64,128)
+// A continuous rising noise field breaks the flame front into moving tongues.
+const sheet=new T.PlaneGeometry(1,1)
+function flame(index){
+ const mat=new T.ShaderMaterial({
+ uniforms:{phase:{value:index*13.1},heat:{value:0},wind:{value:0}},
+ transparent:true,depthWrite:false,side:T.DoubleSide,
+ vertexShader:`
+ varying vec2 v;
+ void main(){
+ v=uv;
+ vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+ center.xy+=position.xy*vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));
+ gl_Position=projectionMatrix*center;
+ }`,
+ fragmentShader:`
+ varying vec2 v;
+ uniform float phase,heat,wind;
+ float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+ float noise(vec2 p){
+ vec2 a=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+ return mix(mix(hash(a),hash(a+vec2(1.,0.)),u.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),u.x),u.y);
  }
- flameMap=new T.CanvasTexture(c);flameMap.colorSpace=T.SRGBColorSpace
- return flameMap
+ void main(){
+ float y=v.y;
+ vec2 p=vec2(v.x*6.+phase*.09,y*3.4-phase);
+ float curl=noise(p)+.53*noise(p*2.35)+.21*noise(p*5.4);
+ float x=(v.x-.5)*2.-wind*y*y+.27*y*sin(phase+y*6.);
+ float core=1.-length(vec2(x*(1.12+y),y*1.29))+.59*(curl-.9);
+ float a=heat*smoothstep(-.02,.35,core)*smoothstep(0.,.12,y)*(1.-smoothstep(.77,1.,y))*(1.-smoothstep(.34,.5,abs(v.x-.5)));
+ vec3 color=mix(vec3(.86,.165,.028),vec3(1.,.61,.07),smoothstep(.04,.61,core));
+ color=mix(color,vec3(1.,.96,.68),smoothstep(.58,1.,core));
+ gl_FragColor=vec4(color,a);
+ }`
+ })
+ const v=new T.Mesh(sheet,mat)
+ v.layers.set(1)
+ return v
 }
 export function shipEffects(map){
  const group=new T.Group()
@@ -29,7 +54,11 @@ export function shipEffects(map){
  const v=new T.Sprite(new T.SpriteMaterial({map:texture,color,transparent:true,depthWrite:false,clippingPlanes:[waterline]}))
  v.layers.set(1);group.add(v);return v
  }
- const flames=Array.from({length:24},()=>sprite(flame(),0xffffff))
+ const flames=Array.from({length:9},(_,j)=>flame(j))
+ group.add(...flames)
+ const swimmers=castaways(group)
+ const glow=new T.PointLight(0xff8423,0,76,2)
+ group.add(glow)
  const smoke=Array.from({length:27},()=>sprite(map,0x292624))
  const cloud=Array.from({length:64},()=>sprite(map,0xe6f4f4))
  const anchor=new T.Vector3()
@@ -47,30 +76,40 @@ export function shipEffects(map){
  v.layers.set(1);v.frustumCulled=false;group.add(v);return v
  })
  wave.dispose()
- function update(g,s,p,t,storm,span,f,hit,day){
+ function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm)){
  group.visible=!!(s.burning||hit<3||f>0)
  if(!group.visible)return
+ swimmers(s,p,t,sample)
+ const blast=s.blast?Math.exp(-hit*.71):0
+ glow.intensity=0
  // Transform just the anchors. Gravity, wind and the sea stay in world space.
  for(let k=0;k<3;k++){
  anchor.set([[-27,3,44],[-15,5,45],[-28,8,35],[-20,8,39],[-34,-4,40],[-36,3,43]][s.type][k],[[10,18,10],[15,8,15],[24,22,18],[21,12,11],[11,11,19],[11,21,11]][s.type][k],k===1?-5:5).applyMatrix4(g.matrixWorld)
- const level=swell(p.x+anchor.x,p.z-anchor.z,t,storm)
- const exposure=smooth(anchor.y-level,0,3*span)
+ const half=g.userData.half
+ if(half?.visible){
+ anchor.applyMatrix4(g.matrixWorld.clone().invert())
+ anchor.applyMatrix4(anchor.x>0?half.matrixWorld:g.children[0].matrixWorld)
+ }
+ const level=sample(p.x+anchor.x,p.z-anchor.z)
+ const exposure=smooth(anchor.y-level,.22,2.4*span)
  const heat=exposure*(s.burning?1:1-smooth(hit,1,3))
- for(let i=0;i<8;i++){
- const j=k*8+i,v=flames[j],a=j*2.4+t*4
+ if(k===1){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(175+45*Math.sin(t*8)+blast*1800)}
+ for(let i=0;i<3;i++){
+ const j=k*3+i,v=flames[j],a=j*2.4+t*3.5
  v.visible=heat>0
  if(!v.visible)continue
- const h=(12+Math.sin(a)*3.1+Math.cos(j*11+t*7)*2.3)*span*heat
- v.position.set(anchor.x+span*(5*Math.sin(j*23)+.55*Math.cos(a)),anchor.y+.45*h,anchor.z+span*3*Math.cos(j*23))
- v.scale.set(h*(.5+.15*Math.sin(a*1.7)),h*(1.15+.28*Math.sin(a*1.42)),1);v.material.opacity=.73*heat
- v.material.rotation=-.07-.14*storm+.21*Math.sin(a)
+ const h=(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
+ v.position.set(anchor.x+span*(i-1)*3.2,anchor.y+.42*h,anchor.z+span*(i-1)*2.1)
+ v.scale.set(h*(.84+.12*Math.sin(a*.67)),h,1)
+ const uniforms=v.material.uniforms
+ uniforms.phase.value=j*9.7+t*2.55;uniforms.wind.value=.16+.64*storm;uniforms.heat.value=.81*heat
  }
  for(let i=0;i<9;i++){
  const v=smoke[9*k+i],u=(i/9+t*.17+k*.37)%1
  v.visible=heat>0
  if(!v.visible)continue
  v.position.set(anchor.x+span*(u*(14+storm*37)+2*Math.sin(16*u)),anchor.y+span*(5+u*39),anchor.z)
- v.scale.setScalar(span*(9+29*u));v.material.opacity=heat*.65*(1-u)*smooth(u,0,.1)
+ v.scale.setScalar(span*(10+33*u)*(s.oil?1.54:1));v.material.opacity=heat*(s.oil?.89:.65)*(1-u)*smooth(u,0,.1)
  }
  }
  const wash=smooth(f,.06,.24)*(1-smooth(f,.91,1))
@@ -86,11 +125,12 @@ export function shipEffects(map){
  const v=waves[n++],pos=v.geometry.attributes.position,col=v.geometry.attributes.color
  const shift=(onset<.56?40:-24)*span
  v.position.set(g.position.x+dx*shift,0,g.position.z+dz*shift)
- v.visible=true;v.material.opacity=.77*smooth(u,0,.13)*(1-smooth(u,.36,1))
+ v.visible=true;v.material.opacity=.56*smooth(u,0,.13)*(1-smooth(u,.36,1))
  for(let i=0;i<161;i++){
  const a=i*Math.PI/80,noise=Math.sin(a*7-t)+.54*Math.sin(a*17+t*2)+.18*Math.cos(a*59-t*3)
- const r=12+u*99+noise*1.6,h=(2.3+.82*noise)*(1-u)*span
- const lum=(.43+.4*day)*(.78+.14*noise)
+ const breakers=.57+.43*Math.sin(a*4+Math.sin(a*13+t*.73)+t*.85)
+ const r=12+u*99+noise*2.9,h=(1.9+.92*noise)*(1-u)*span*breakers
+ const lum=(.43+.4*day)*(.43+.12*noise+.45*breakers)
  pos.setXYZ(i,Math.sin(a)*r,h,Math.cos(a)*r)
  pos.setXYZ(i+161,Math.sin(a)*(r+5),0,Math.cos(a)*(r+5))
  col.setXYZ(i,lum*.86,lum,lum);col.setXYZ(i+161,.008,.055,.074)

@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.goto('http://localhost:3000')
  await p.waitForSelector('#fleetBook')
  global.Path2D=class{moveTo(){}lineTo(){}closePath(){}}
- const src=require('esbuild').buildSync({stdin:{contents:"export * from './traffic';export {pressure} from './encounter'",resolveDir:process.cwd()},bundle:true,platform:'node',write:false})
+ const src=require('esbuild').buildSync({stdin:{contents:"export * from './traffic';export {pressure,decoy} from './encounter'",resolveDir:process.cwd()},bundle:true,platform:'node',write:false})
  const api={};new Function('module',src.outputFiles[0].text)(api)
  const {advanceTraffic,updateWatch,pressure}=api.exports
  const results=await p.evaluate(()=>{
@@ -48,7 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  }
  console.log('Mission',i+1,{spotted,warning,damage})
  assert(spotted&&warning&&damage>0)
- q.depth=q.dive=8;tick();assert(!q.escort)
+ q.depth=q.dive=8;tick();assert(q.escort);assert(api.exports.decoy(q));assert(!q.escort)
  })
  assert.deepEqual(errors,[]);console.log('PASS')
  }finally{await b.close()}

@@ -10,6 +10,10 @@ A single-player submarine game set in the Adriatic. Choose one of three boats, e
 
 Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
 
+Choose **Take the scope** to start stopped at 8 m with ships already crossing your bow. One hit unlocks **Finish patrol**. The second watch adds a destroyer and two decoys. Port departures begin on patrol three.
+
+Choose **Watch sinking** near a sinking ship and drag to orbit. To rescue survivors, surface within 180 m and slow to 3 kt or less.
+
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
 ## Exterior and lookout

@@ -6,7 +6,7 @@ The game has six starting areas, three fictional hulls, a dated career, eleven s
 
 The game stores automatic and numbered saves locally. Export JSON to move between browsers. Saves from the earlier photography prototype are incompatible.
 
-Read COVERAGE.md for the feature-by-feature comparison with the research and screenshots. The simulation includes a rotating crew, leaks and outages, weather fronts, settlements, port registers, 19 manual chapters and offline synthesized reports. Other features include real-time optical stations, a four-position loading display, animated weather, non-looping sea audio, a five-compartment damage station, base resupply and refits.
+Read COVERAGE.md for the feature-by-feature comparison with the research and screenshots. The simulation includes a rotating crew, leaks and outages, weather fronts, settlements, port registers, a watch manual and offline synthesized reports. Other features include real-time optical stations, a four-position loading display, animated weather, non-looping sea audio, a five-compartment damage station, base resupply and refits.
 
 ## Build
 
@@ -53,7 +53,7 @@ Use node stations.cjs to exercise all stations including a drill and chart visit
 - traffic.ts uses lanes.json for regular sailings and local routes. harbour.ts renders stylized settlements and beacons near ports.
 - voices.json contains 21 offline Kokoro clips. The game plays the bundled audio with Web Audio.
 - The data files are included. Optional route regeneration uses bash paths.sh after building. To render the voice lines again, install kokoro-onnx==0.6.1 and FFmpeg, download kokoro-v1.0.onnx and voices-v1.0.bin from the [v1.0 model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) outside the repository and run `python3 voices.py /path/to/models`. The voice is am_michael at speed 1.0.
-- node watch.cjs checks career orders, a round trip, leave, handover, damage and save recovery. node routes.cjs checks manual length and saved chart legs.
+- node watch.cjs checks career orders, a first hit, leave, handover, damage and save recovery. node routes.cjs checks manual length and saved chart legs.
 - Keep a backup of earlier saves. Importing a third-edition patrol initializes crew and schedules and can reposition its traffic.
 
 ## Eighth edition
@@ -90,3 +90,5 @@ Run `node classes.cjs` with the preview on port 3000 to test the six models, rec
 ## Coastal scenery
 
 The port renderer uses chart land polygons to orient waterfronts and the terrain height field to seat buildings. Town layouts, piers, fishing craft, towers and beacon positions are procedural scenery. They do not change navigation, collision or mooring coordinates. Run `node harbours.cjs` to check every port for a land anchor, finite geometry, submerged visibility and release of distant town meshes.
+
+Run `node onboarding.cjs` to check the opening crossings for both patrols, all six areas and three hulls, plus attack resolution, decoys, gun splash reports and survivor timers.

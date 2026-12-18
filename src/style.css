@@ -349,3 +349,7 @@ header nav button.on,header nav button:hover,.controls button:hover,.wing button
 }
 
 #gallery [data-guess].on:disabled{opacity:1}#quizShips{margin-top:12px}
+#task #sceneView,#task #rescue,#task #drift{display:block;pointer-events:auto;font:14px B;letter-spacing:.7px;padding:5px 8px;margin-top:5px;border:1px solid #827253;border-radius:3px;color:#ffda90;background:#192628}
+#task #drift{background:#62291c;border-color:#e48c58;color:#fff4d8}
+#task #rescue{color:#acf3db}
+#task button[hidden]{display:none!important}

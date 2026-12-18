@@ -1,13 +1,13 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{let b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
 try{
-let p=await b.newPage({viewport:{width:1280,height:840}});p.setDefaultTimeout(45000)
+let p=await b.newPage({viewport:{width:1280,height:840},deviceScaleFactor:.5});p.setDefaultTimeout(45000)
 let errors=[];p.on('pageerror',e=>{errors.push(String(e));console.log(e)});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,600))})
 let click=id=>p.locator('#'+id).click(),station=async id=>{if(!['scope','chart'].includes(id))await click('stations');await p.locator('[data-station='+id+']').click()},watch=()=>p.waitForTimeout(500),pic=async name=>{await watch();await p.screenshot({path:'test-'+name+'.jpg'});console.log(name)}
 await p.goto('http://localhost:3000');await click('new');await click('sail');await pic('orders4');await click('accept')
-await p.waitForFunction(()=>document.querySelector('#goal').textContent.includes('Return'))
-await pic('chart4');await click('register');await pic('ports4');await click('close');await click('capture')
-await p.waitForSelector('#again');await pic('report4');await p.locator('[data-for=shore]').click();await p.locator('.picklist button').nth(0).click();await click('again');await click('decline')
+await click('capture');await pic('opening');await p.waitForSelector('#returnPort:visible',{timeout:120000})
+await pic('contact');await click('returnPort')
+await p.waitForSelector('#again');await pic('report4');await p.locator('[data-for=shore]').click();await p.locator('.picklist button').nth(0).click();await click('again');await click('accept')
 assert.equal(await p.locator('#date').innerText(),'11 JUN 1940')
 await station('crewroom');await click('swapWatch');await pic('crew4');await station('boat');await click('train');await pic('damage4')
 await click('menu');await click('saveGame');await click('slot1');const q=await p.evaluate(()=>JSON.parse(localStorage.getItem('aw2-1')))

@@ -192,13 +192,17 @@ export function updateWatch(p,dt,record,speak){
  if(p.depth>0){
  if(p.exposed){
  p.exposed=false
- if(p.surfaceAlert){p.surfaceAlert=false;recall(p);speak('Back under cover.');record('Submerged · contact broken')}
+ if(p.surfaceAlert){
+ p.surfaceAlert=false
+ if(p.incoming||p.pass){record('Submerged · escort still searching')}
+ else{recall(p);speak('Back under cover.');record('Submerged · contact broken')}
+ }
  }
  return false
  }
  p.exposed=true
  if(p.escort||p.time<(p.coolOff||0))return false
- const visitor=p.ships.filter(s=>s.sunk===null&&!s.docked&&dist(p,s)<2400).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ const visitor=p.ships.filter(s=>(!p.assignment?.intro||!s.convoy)&&s.sunk===null&&!s.docked&&dist(p,s)<2400).sort((a,b)=>dist(p,a)-dist(p,b))[0]
  if(!visitor)return false
  alarm(p,visitor,record)
  if(!p.escort)return false
@@ -223,6 +227,27 @@ const crossings=[
  [0,64500,1,1120,1390,[20],[2]],
  [3,17200,-1,1170,870,[11,13],[5,1]]
 ] as const
+// Patrols one and two start after the outbound passage on a surveyed lane.
+// Reserve the exercise area so unrelated traffic cannot trigger an early alarm.
+export function firstWatch(p){
+ const first=p.patrol===1
+ const [line,along,side]=crossings[p.zone]
+ const point=lineAt(line,along),heading=wrap(point.course+side*90)
+ const gap=first?580:760,lead=first?25:44,knots=first?5:7
+ Object.assign(p,move(point,heading+180,gap))
+ Object.assign(p,{depth:8,dive:8,speed:0,throttle:0,heading,course:heading,front:first?0:1,way:null,route:[],ground:null})
+ const a=p.assignment
+ Object.assign(a,{intro:true,point,route:[],task:first?4:5,done:false,opened:p.time})
+ const r=routes[line]
+ p.crossing={x:point.x,z:point.z,at:p.time+lead/(knots*knot),side:side===1?'right to left':'left to right',route:r.origin+' → '+r.destination,knots}
+ for(const s of p.ships.filter(s=>!s.convoy)){
+ const type=s.type===3?3:first?(s.i?0:4):(s.i?1:0)
+ Object.assign(s,{line,type,name:classes[type].example,known:s.i===0,pace:knots*knot,independent:cruise(type,p.zone+s.i),progress:along-lead+(type===3?710:-s.i*285),lesson:true})
+ locate(s,0)
+ }
+ p.bearing=az(p,p.ships[0])
+ p.climateX=p.x;p.climateZ=p.z
+}
 export function openCrossing(p){
  const [line,along,side,gap,lead,knots,types]=crossings[p.episode]
  const centre=lineAt(line,along)
