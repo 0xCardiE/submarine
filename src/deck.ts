@@ -45,7 +45,14 @@ export function deckModel(){
  batch(turn)
  block(0,0,.03,.59,.51,1.18,dark)
  block(0,0,.64,.53,.44,.055,steel)
- block(0,0,.677,.43,.33,.023,dark)
+ const gate=new T.Group(),shell=new T.Group()
+ slide.add(gate);turn.add(shell)
+ block(0,0,.677,.43,.33,.023,0x080a09)
+ // Offset optical tube and its stepped eyecup.
+ for(const [z,r,d,col] of [[-.25,.073,1.35,dark],[.44,.093,.13,bronze],[.52,.083,.05,dark],[.55,.064,.008,0x35636c],[-.91,.094,.2,steel]]){
+ piece(new T.CylinderGeometry(r,r,d,24).rotateX(Math.PI/2),-.46,.36,z,col)
+ }
+ for(const z of [.22,-.51])block(-.35,.32,z,.29,.085,.074,steel)
  for(const i of [-1,1])for(const j of [-1,1])
  piece(new T.CylinderGeometry(.026,.026,.043,6).rotateX(Math.PI/2),i*.223,j*.158,.687,bronze)
  for(const i of [-1,1]){
@@ -58,6 +65,14 @@ export function deckModel(){
  for(const z of [-.61,-1.23,-1.36,-1.48,-3.48,-3.6])tube(z,z>-1.4?.25:.164,.09,z===-1.36?bronze:dark)
  tube(-3.65,.116,.014,0x050a0b)
  batch(slide)
+ block(0,0,.702,.39,.31,.05,steel)
+ block(0,.098,.741,.33,.027,.039,edge)
+ block(0,-.045,.747,.19,.075,.045,bronze)
+ batch(gate)
+ tube(0,.082,.54,0xd19a48);tube(.265,.091,.022,0xf1ce77)
+ tube(.28,.031,.012,dark);tube(-.27,.072,.012,dark)
+ batch(shell)
+ const smooth=T.MathUtils.smoothstep
  const flash=new T.PointLight(0xff9f42,0,13)
  flash.position.set(0,.53,-2.61);slide.add(flash)
  return {base,tip,pose:(angle,arc,age)=>{
@@ -65,11 +80,18 @@ export function deckModel(){
  const kick=Math.exp(-age*5.7)*Math.min(1,age*36)
  tilt.rotation.x=.014+arc*.00117+kick*.05
  slide.position.z=.61*kick
- flash.intensity=145*Math.exp(-age*15)
+ gate.position.y=-.35*(smooth(age,.28,.54)-smooth(age,3.05,3.42))
+ shell.visible=age>.5&&age<3.6
+ if(shell.visible){
+ const u=Math.min(.67,age-.5),bounce=Math.max(0,age-1.17)
+ shell.position.set(u*1.36+.19*(1-Math.exp(-bounce*4)),1.16+1.79*u-5.06*u*u+.12*Math.abs(Math.sin(bounce*16))*Math.exp(-bounce*5),.72+u*1.07)
+ shell.rotation.set(.32*Math.sin(9*u),u*2.7+bounce*.39,u*6)
+ }
+ flash.intensity=290*Math.exp(-age*14)
  }}
 }
 
-export function deckSmoke(c,x,y,age,scale){
+export function deckSmoke(c,x,y,age,scale,wind=1){
  if(age<0||age>1.8)return
  c.save();c.translate(x,y);c.scale(scale,scale)
  function puff(x,y,r,center,edge){
@@ -80,7 +102,7 @@ export function deckSmoke(c,x,y,age,scale){
  for(let i=0;i<44;i++){
  const a=i*2.4,r=(16+age*102)*Math.sqrt(i/44)
  c.globalAlpha=.41*(1-age/1.8)**2
- puff(Math.cos(a)*r+age*66,Math.sin(a)*r*.64-age*(57+i%7*9),14+age*63+i%9*2,'#766f61','#d9cfba88')
+ puff(Math.cos(a)*r+wind*age*66,Math.sin(a)*r*.64-age*(57+i%7*9),14+age*63+i%9*2,'#766f61','#d9cfba88')
  }
  if(age<.32){
  c.globalCompositeOperation='lighter'

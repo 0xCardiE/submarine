@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  if(i===90)click('capture')
  if(i===2350){
  for(let j=0;j<68;j++)el('right').click()
- el('arc').value=73;el('arc').oninput()
+ window.onkeydown(new KeyboardEvent('keydown',{key:'End'}))
  }
  window.frameStep(now+i)
  const c=document.createElement('canvas'),s=el('sea')

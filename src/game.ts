@@ -1,3 +1,4 @@
+import {estimateRange,reticle} from './gunner'
 import {storage as localStorage,trial} from './sandbox'
 import {recorder} from './reel'
 import {regional,disruption,airWatch,hydro} from './patrol'
@@ -432,7 +433,7 @@ function enter(){
  p.ships.forEach(outfit)
  p.double=false;p.foam=true;p.follow=null;p.deepWatch=false
  p.arc=Number.isFinite(p.arc)?clamp(p.arc,0,100):30
- $('arc').value=p.arc;$('arcValue').textContent=p.arc+'%'
+ drift=0
  held=0;turnHold=null;deckLook=null;priorView='scope';stern=false
  p.runs=p.runs||[];if(p.shot){p.runs.push(p.shot);p.shot=null}
  orbit=-.98;orbitRise=.34
@@ -614,7 +615,18 @@ function finish(msg){if(p.end===msg)return;cut();setRate(0);p.runs=[];p.end=msg;
  }record(msg);save();report()}
 const stationButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-station]'))
 const optical=()=>stationName==='deck'||stationName==='scope'||stationName==='bridge'||stationName==='view'
-let deckLook=null
+let deckLook=null,drift=0
+function adjustGun(metres){
+ p.arc=clamp(p.arc+metres/16.2,0,100);stamp=0
+}
+function glass(){
+ if(stationName!=='deck')return
+ magnify(zoom===1?3:1)
+ $('deckLabel').textContent=zoom===3?'Lower sight':'Sight 3×'
+ $('deckLabel').setAttribute('aria-pressed',String(zoom===3))
+ drift=0;stamp=0;cue(480,250,.1,.1)
+}
+$('deckLabel').onclick=glass
 let queue=false,panel=false,orbit=-.98,orbitRise=.34,weather:any,thunderAt=12,flashAt=-30,priorView='scope',stern=false
 function drawer(show=false){
  $('locker').hidden=!show;$('stations').setAttribute('aria-expanded',String(show))
@@ -647,8 +659,13 @@ function station(name){
  if(name==='scope'&&surfaced())name='bridge'
  if((name==='deck'||name==='bridge')&&!surfaced())return toast('Available when fully surfaced')
  held=0;turnHold=null
- if(stationName==='deck'&&name!=='deck'&&deckLook){p.mountLook=p.bearing;Object.assign(p,deckLook);deckLook=null}
- if(name==='deck'&&stationName!=='deck'){deckLook={bearing:p.bearing,tilt:p.tilt};magnify(1);p.tilt=-.075}
+ if(stationName==='deck'&&name!=='deck'&&deckLook){p.mountLook=p.bearing;Object.assign(p,deckLook);deckLook=null;drift=0;magnify(1)}
+ if(name==='deck'&&stationName!=='deck'){deckLook={bearing:p.bearing,tilt:p.tilt};magnify(1);p.tilt=-.075
+ $('deckLabel').textContent='Sight 3×';$('deckLabel').setAttribute('aria-pressed','false')
+ try{if(!localStorage.getItem('aw-deck-guide')){
+ toast(matchMedia('(pointer:coarse)').matches?'Drag to aim · Sight for precision · Fire to shoot':'Drag to aim · Wheel for range · Right click for sight · Click to fire')
+ localStorage.setItem('aw-deck-guide','1')}}catch{}
+ }
  if(name==='view'&&stationName!=='view')priorView=stationName
  $('aheadView').hidden=name!=='bridge'
  $('angles').hidden=name!=='scope';$('deckLabel').hidden=name!=='deck';$('orbitPanel').hidden=name!=='view'
@@ -670,7 +687,7 @@ function station(name){
  document.body.classList.toggle('realTime',optical())
 
  stationButtons.forEach(b=>b.classList.toggle('on',b.dataset.station===name))
- main.style.cursor=map?'crosshair':'grab'
+ main.style.cursor=map||name==='deck'?'crosshair':'grab'
  if(optical()&&rate>1)setRate(1)
  if(panel)showPanel()
  if(name==='scope'&&p.tilt<=-.075)p.tilt=0
@@ -691,7 +708,7 @@ function setCamera(rear){
 const returnView=()=>!surfaced()&&['deck','bridge'].includes(priorView)?'scope':priorView
 $('inspect').onclick=()=>station(stationName==='view'?returnView():'view')
 $('wide').onclick=()=>setCamera(false);$('stern').onclick=()=>setCamera(true)
-$('arc').oninput=()=>{p.arc=+$('arc').value;$('arcValue').textContent=p.arc+'%'}
+
 $('align').onclick=()=>{turnHold=null;held=0;p.fixedLook=true;command(0,p.bearing);stamp=0;toast('Turning to '+deg(p.course))}
 $('aheadView').onclick=()=>{p.bearing=p.heading;p.tilt=-.075;p.fixedLook=false;stamp=0}
 $('setScope').onclick=()=>editOrder(3)
@@ -1007,12 +1024,24 @@ let sight=null
 function lookout(){
  if(!nearest||!['scope','deck','bridge'].includes(stationName)||p.end){sight=null;return}
  const s=nearest
- if(!sight||sight.owner!==p||sight.i!==s.i)sight={owner:p,i:s.i,x:s.x,z:s.z,time:p.time,speed:null}
+ if(!sight||sight.owner!==p||sight.i!==s.i||sight.station!==stationName)sight={station:stationName,since:p.time,owner:p,i:s.i,x:s.x,z:s.z,time:p.time,speed:null}
  const elapsed=p.time-sight.time
  if(elapsed>=2){
  const knots=dist(sight,s)/elapsed/.51444
  sight.speed=knots<5?Math.round(knots*10)/10:Math.round(knots)
  Object.assign(sight,{x:s.x,z:s.z,time:p.time})
+ }
+ if(stationName==='deck'){
+ const level=clamp(Math.round(p.difficulty||0),0,3),poor=Math.min(1,weather.rain+weather.fog+.5*(1-weather.day))
+ const delay=[.25,.8,1.6,2.6][level]*(1+poor*.4)
+ if(p.time-sight.since<delay){sight.range='Ranging…';return}
+ if(!sight.next||p.time>=sight.next){
+ const muzzle=move(move(p,p.heading,18),p.bearing,3.65)
+ sight.metres=estimateRange(dist(muzzle,s),level,s.i+1,p.time,poor)
+ sight.range='≈ '+sight.metres+' m'
+ sight.next=p.time+[.65,1.2,2,3][level]
+ }
+ return
  }
  const interval=s.known?50:200
  sight.range='≈ '+Math.max(interval,Math.round(s.d/interval)*interval).toLocaleString('en-US')+' m'
@@ -1106,7 +1135,7 @@ function action(gun=false){
  const doors=loaded()
  if(!gun&&!doors.length)return toast('Reloading')
  const count=1
- if(gun){p.rounds--;p.gunReady=p.time+3.6}
+ if(gun){drift=0;p.rounds--;p.gunReady=p.time+3.6}
  else for(let i of doors.slice(0,count)){
  let k=i>>1
  p.torps--;p.bank[k]--
@@ -1130,7 +1159,7 @@ function resolve(shot,{x,z,ship:s,reason,local=null}){
  const pan=Math.sin((az(p,p.splash)-p.bearing)*rad)
  if(shot.gun&&reason==='Open water'){
  const spot=splashReport(p,shot,p.splash)
- if(spot){soundEvent('splash',dist(p,p.splash),pan);record(spot.message);reply(spot.along+'.');return}
+ if(spot&&p.difficulty!==3){soundEvent('splash',dist(p,p.splash),pan);record(p.difficulty>=2?spot.along:spot.message);reply(spot.along+'.');return}
  }
  if(reason){soundEvent(reason==='Dud'?'dud':'splash',dist(p,p.splash),pan);record(reason==='Dud'?'Dud · no damage':'Miss · '+reason);return}
  scar(s,x,z,shot.gun,p.time)
@@ -1158,7 +1187,8 @@ function effects(muzzle){
  if(muzzle?.age<1.8){
  const dir=q?delta(az(p,q.to)-p.bearing)*rad:0
  const dx=Math.tan(clamp(dir,-1,1))*w/spread
- deckSmoke(c,muzzle.x+dx,muzzle.y,muzzle.age,Math.min(w/810,h/460))
+ deckSmoke(c,muzzle.x+dx,zoom===3?h*.69:muzzle.y,muzzle.age,Math.min(w/810,h/460),muzzle.drift)
+ if(muzzle.age<.2){c.save();c.globalAlpha=.48*Math.exp(-muzzle.age*17);c.fillStyle='#ffcb83';c.fillRect(0,0,w,h);c.restore()}
  if(q&&Math.abs(dir)<1){
  const u=fraction(q,p.time)
  c.save();c.globalCompositeOperation='lighter';c.shadowColor='#ff8824';c.shadowBlur=10
@@ -1282,21 +1312,28 @@ $('all').onclick=()=>{scale=Math.max(1020000,810000*h/w);focus={x:-35000,z:-1420
 $('center').onclick=()=>{focus=null;scale=6500}
 $('minus').onclick=()=>scale=Math.min(2100000,scale*1.7)
 $('plus').onclick=()=>scale=Math.max(1200,scale/1.7)
+main.oncontextmenu=e=>{if(stationName==='deck'&&(e.target===main||e.target===$('sea'))){e.preventDefault();glass()}}
 main.onpointerdown=e=>{
  if(panel||engine||e.target!==main&&e.target!==$('sea'))return
- drag={x:e.clientX,y:e.clientY,last:e.clientX,arc:p.arc,tilt:p.tilt||0,rise:orbitRise,o:{...(focus||p)},moved:false};main.setPointerCapture(e.pointerId)
+ if(stationName==='deck'&&(e.button!==0||!e.isPrimary))return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,arc:p.arc,tilt:p.tilt||0,rise:orbitRise,o:{...(focus||p)},moved:false};main.setPointerCapture(e.pointerId)
 }
 main.onpointermove=e=>{
- if(!drag)return
+ if(!drag||drag.id!==e.pointerId)return
  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true
  if(map&&drag.moved)focus={x:clamp(drag.o.x+(drag.x-e.clientX)/factor,-414700,345400),z:clamp(drag.o.z+(e.clientY-drag.y)/factor,-614000,329000)}
  else if(stationName==='view'){orbit+=(drag.last-e.clientX)*4/w;orbitRise=clamp(drag.rise+(e.clientY-drag.y)/h,.08,.56)}
- else if(!map){rotate((drag.last-e.clientX)*spread/w/rad);if(stationName==='deck'){
- $('arc').value=clamp(Math.round(drag.arc+(drag.y-e.clientY)*150/h),0,100);$('arc').oninput()
- }else p.tilt=clamp(drag.tilt+(e.clientY-drag.y)/h,-.23,.23)}
+ else if(stationName==='deck'){
+ if(!drag.moved)return
+ drift+=(e.clientX-drag.last)*spread/w/rad
+ p.arc=clamp(drag.arc+(drag.y-e.clientY)*150/h/zoom,0,100)
+ stamp=0
+ }else if(!map){rotate((drag.last-e.clientX)*spread/w/rad);p.tilt=clamp(drag.tilt+(e.clientY-drag.y)/h,-.23,.23)}
  drag.last=e.clientX
 }
 main.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ if(stationName==='deck'&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=5&&e.pointerType==='mouse'&&e.button===0&&!p.end)action(true)
  if(drag&&!drag.moved&&map){
  let q={x:mid.x+(e.clientX-w/2)/factor,z:mid.z-(e.clientY-main.offsetTop-h/2)/factor}
  let near=s=>dist(q,s)*factor
@@ -1316,9 +1353,10 @@ main.onpointerup=e=>{
  drag=null
 }
 main.ondblclick=e=>{if((stationName==='scope'||stationName==='bridge')&&(e.target===main||e.target===$('sea')))p.tilt=0}
-main.onlostpointercapture=()=>drag=null
+main.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 main.onwheel=e=>{
- if(panel||engine||stationName==='view'||stationName==='deck')return
+ if(panel||engine||stationName==='view')return
+ if(stationName==='deck'){e.preventDefault();adjustGun(-Math.sign(e.deltaY)*(zoom===3?5:10));return}
  if(map){
  e.preventDefault()
  $(e.deltaY<0?'plus':'minus').click()
@@ -1340,7 +1378,11 @@ window.onkeydown=e=>{
  return
  }
  if(!active||dlg.open)return
- if(e.target===$('arc')&&e.key.startsWith('Arrow'))return
+ if(stationName==='deck'){
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();adjustGun((e.key==='ArrowUp'?1:-1)*(zoom===3?5:10));return}
+ if(e.key==='End'||e.key==='Home'){e.preventDefault();adjustGun(e.key==='End'?1800:-1800);return}
+ if(e.key.toLowerCase()==='z'&&!e.repeat){glass();return}
+ }
  let k=e.key.toLowerCase()
  if(['arrowleft','arrowright',' '].includes(k))e.preventDefault()
  if(k==='arrowleft'||k==='arrowright')held=k==='arrowleft'?-1:1
@@ -1598,10 +1640,12 @@ function ui(){
  $('gun').textContent='Bridge'
  $('capture').disabled=deck&&!p.end&&(!p.rounds||p.time<p.gunReady)
  if(deck&&!p.end){
- const max=gameReach(100),far=nearest&&nearest.d>max
- $('reachNow').textContent='Range '+gameReach(p.arc)+' m'
- $('reachNote').textContent=(far?'Out of range · ':'')+'Max '+max+' m'
- $('reachNote').classList.toggle('far',!!far)
+ const far=sight?.metres>gameReach(100)
+ $('reachNow').textContent='Gun '+gameReach(p.arc)+' m'
+ $('reachNote').textContent=far?'Beyond range':sight?'Target '+sight.range:'Max 1800 m'
+ $('reachNote').classList.toggle('far',far)
+ const left=p.gunReady-p.time
+ $('gunState').textContent=left>0?(left>2.5?'Ejecting':left>.55?'Loading':'Closing')+' · '+left.toFixed(1)+' s':p.rounds?'Ready':'Empty'
  $('type').textContent='Gun deck'
  $('capture').textContent=p.time<p.gunReady?'Wait '+Math.ceil(p.gunReady-p.time)+' s':'Fire · '+p.rounds
  }
@@ -1794,6 +1838,10 @@ function frame(now){
  if(!p.end){
  if(optical()){
  const dir=turnHold&&now>turnHold.at?turnHold.sign:held
+ if(stationName==='deck'&&drift){
+ const step=clamp(drift*(1-Math.exp(-dt*17)),-dt*88,dt*88)
+ rotate(step);drift=Math.abs(drift-step)<.003?0:drift-step
+ }
  if(dir)rotate(dir*dt*(stationName==='view'?55:32/zoom))
  }
  t+=dt*(rate?Math.min(3,rate):0)
@@ -1826,7 +1874,7 @@ function frame(now){
  const lens=Math.min(h*.45,w*.465)
  main.style.setProperty('--lens',lens+'px')
  if(stationName==='view')spread=stern?Math.max(.91,w/h*.42):Math.max(1.47,w/h*.58)
- if(stationName==='deck')spread=Math.max(1.05,w/h*.49)
+ if(stationName==='deck')spread=Math.max(1.05,w/h*.49)/zoom
  if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
  if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
  const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom,wide,enhanced,null,hullPoses)
@@ -1836,9 +1884,7 @@ function frame(now){
  strikeEffect()
  if(stationName==='scope'||binoculars())paintScope()
  if(stationName==='deck'){
- const y=h*(.553+p.tilt-heave(t,weather.storm)-.20*p.arc/100)
- ring(w/2,y,14,'#ffdb91');ring(w/2,y,2,'#ffdb91',true)
- for(const i of [-1,1])line(w/2+i*11,y,w/2+i*27,y,'#ffdb91',2)
+ reticle(c,w,h,zoom===3,weather.day<.5,muzzle?.aimY??h*.45)
  }
 
  c.restore()

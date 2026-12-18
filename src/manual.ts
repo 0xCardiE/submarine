@@ -89,7 +89,9 @@ Use Sound to record a report. A ring shows where each vessel was at the time of 
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
 |
-<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. The <strong>Arc</strong> percentage changes both animation height and travel distance in the game. Range is where a shell lands in open water. The first ship surface along the arc intercepts the shell, so nearby hulls can block a longer shot. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
+<strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. Drag in the direction you want the mount to turn. Drag up to increase range or down to decrease it. The wheel or ↑ / ↓ adjusts the setting by 10 m. Right-click, press Z or tap Sight for a 3× view with 5 m steps. Click the scene, press Space or tap Fire. On touchscreens a tap on the sea never fires.
+|
+<strong>Gun</strong> is the distance of your shot in open water. <strong>Target</strong> is the lookout’s estimate. Hold the ship near the centre for a reading. Poor visibility and higher difficulty slow the report and increase uncertainty. You control the gun on every difficulty. The first ship surface along the arc intercepts the shell, so nearby hulls can block a longer shot. An out-of-range message appears when a centred ship is beyond the game maximum. The deck action closes as soon as the boat starts diving.
 |
 Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have concrete pens. These are fictional bases inspired by Adriatic shelters. The cast-off scene leaves the patrol clock and your plotted course intact.
 |
@@ -103,7 +105,7 @@ Water can limit machinery or pause the loading display. A weakened hull can redu
 A badly damaged boat may show cracked glass and dents. Full repair requires port facilities. In career mode, ordinary repair stops advance the calendar. At patrol end the yard works during shore leave. Check the estimated hull condition under Next command. Depart early on temporary plates, wait for a full overhaul or take another boat while the yard works.
 |
 An escort can break formation to pursue you. A banner identifies each threat and counts down to impact. Look for a foaming track on the sea and check the chart for the projected path. A destroyer can attempt a collision or drop depth charges. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit. You have two per patrol. Practice run has no pursuit.`],
-['After an attack','Splashes and survivors',`The deck gun lookout compares a miss with the ship that was under the sight when you fired. Short means the splash fell in front of the ship. Beyond means it went farther. The distance is approximate and left or right describes the splash.
+['After an attack','Splashes and survivors',`The deck gun lookout compares a miss with the ship that was under the sight when you fired. Short means the splash fell in front of the ship. Beyond means it went farther. Easy and Normal include approximate corrections. Advanced gives just the short or long call. On Ultimate, watch the splash yourself.
 |
 When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. Drag to orbit. The watch continues while you look around. Some oil cargoes ignite and can break a tanker in two.
 |

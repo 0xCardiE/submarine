@@ -789,8 +789,10 @@ export function createView(canvas,height){
  const focusX=follow?T.MathUtils.lerp(follow.x,focus.x,rescueZoom)-p.x:0
  const focusZ=follow?T.MathUtils.lerp(follow.z,focus.z,rescueZoom)-p.z:0
  const radiusBoat=deep?96:launch?launch.radius:follow?T.MathUtils.lerp(165*sizeOf[follow.type]+60,15,rescueZoom):rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),21,waterline)
- const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-3.92*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
- const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-3.92*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
+ // Allow room to see the breech and ejected brass on wide screens.
+ const setback=deck&&zoom===3?1.2:3.92+2.05*T.MathUtils.smoothstep(w/h,.83,1.8)
+ const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-setback*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
+ const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-setback*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
  surface.position.set(ox-p.x,0,p.z-oz);surface.material.uniforms.modelOffset.value.set(ox-p.x,p.z-oz);surface.visible=p.depth<=12
@@ -879,8 +881,10 @@ export function createView(canvas,height){
  lensWet=Math.max(flood,lensWet*Math.exp(-elapsed*2.7))
  }else lensWet=0
  if(deck){
- eye=4.18+wave+.09*recoil
- bob+=.025+recoil*(.058+.016*Math.cos(age*56))
+ const glass=zoom===3
+ eye=(glass?3.72:4.18)+wave+.09*recoil
+ bob=glass?.053+eye*w/(h*spread*(183.65+setback+16.2*p.arc))+.22*heave(t,storm):bob+.025
+ bob+=recoil*(.058+.016*Math.cos(age*56))+.004*Math.sin(38*age)*Math.exp(-age*3)
  }
  if(outside){
  const crest=activeOcean?ocean.height(p.x+east,p.z+north):0
@@ -1117,7 +1121,8 @@ export function createView(canvas,height){
  const v=new T.Vector3(q.x-p.x,q.y,p.z-q.z).project(cam)
  return v.z>1||v.z< -1?null:[(1+v.x)*w/2,(1-v.y)*h/2]
  }
- return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age,tracer}
+ const aimY=(.553-bob)*h+eye*w/(spread*(183.65+setback+16.2*p.arc))
+ return {x:(1+pos.x)*w/2,y:(1-pos.y)*h/2,age,tracer,aimY,drift:Math.cos(a)*wind.x-Math.sin(a)*wind.z}
  }
  }
 }

@@ -223,9 +223,6 @@ input[type=range]::-moz-range-thumb{background:var(--gold);width:12px;height:20p
 #inspect[aria-pressed=true]{color:#ffcf80;background:#d7ad6022}
 #drift{color:#ffc977;pointer-events:auto;font:14px B;letter-spacing:1px;padding:4px 0 0}
 #arcBox{position:absolute;bottom:58px;right:2.4vw;display:flex;align-items:center;gap:9px;padding:8px 11px;color:#ffd089;cursor:default}
-#arcBox output{min-width:32px;text-align:right;font:12px M}
-#arcBox label{color:#f4dfbe}
-#arcBox #arc{width:96px;margin:6px 0;touch-action:none}
 main:has(#arcBox:not([hidden])) #starWing{bottom:102px}
 #toast{bottom:70px}
 dialog:has(#pad){width:min(360px,94vw);padding:20px 24px}
@@ -435,3 +432,11 @@ dialog.yardView::backdrop{background:transparent;backdrop-filter:none}
 #bench.expanded #liveTools{justify-content:end}
 #liveTools small{margin-right:auto}
 #bench #filters button{flex:1;padding:6px 3px;font-size:14px}
+main[data-mode=deck] #turn{padding:0;gap:0;bottom:12px}
+#turn #deckLabel{padding:7px 12px;border:0;border-inline:1px solid #735b3d;background:#131819}
+#turn #deckLabel[aria-pressed=true]{color:#221909;background:#eab969}
+main #arcBox{right:14px;bottom:14px;min-width:138px;display:grid;gap:5px;text-align:right;padding:8px 11px;background:#090e10ce;border:1px solid #99744899;pointer-events:none}
+main #reach{position:static;background:none;border:none;padding:0}
+#gunState{font:11px M;color:#a6e2d4;text-transform:uppercase;letter-spacing:.5px}
+@media(max-width:670px){main #arcBox{right:8px;bottom:54px;padding:5px 8px;min-width:113px}#gunState{font-size:10px}main #arcBox #reachNow{font-size:15px}}
+@media(min-width:700px){main[data-mode=deck] #turn{left:2.4vw;transform:none;bottom:57px}}

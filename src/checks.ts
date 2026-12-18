@@ -56,11 +56,11 @@ Water miss|Verify wake decay and the miss message.
 Land impact|Check the run ends at the coast.
 Dud on legacy save|With unreliability enabled in an old save, check small splash and no damage.
 Deck interlock|Check that diving closes gun access.
-Traverse|Drag across the deck and check the mounting follows.
-Elevation|Move the arc control and compare aim and displayed range.
+Traverse|Drag right and left. The gun follows the drag without firing. Right-click or tap Sight for 3×.
+Elevation|Drag up to increase range. Check 10 m wheel steps, then 5 m in the 3× sight.
 Gun discharge|Check flash, recoil, sound, smoke and projectile travel together.
 Near hull interception|Place a close ship in the path of a longer shot. Check for an early hit and no distant splash.
-Gun reload|Check ammunition debit and delay between shots.
+Gun reload|Check the sliding breech, ejected brass and locking sound. Only one round should be spent during reload.
 Spotting|Compare short, long and lateral misses against the selected vessel.
 Incoming hit|Compare the direction cue, flash, damage and log.
 Incoming miss|Check splash and absence of hull loss.

@@ -118,11 +118,11 @@
 - [ ] 85. **Land impact** (live exercise) — Check the run ends at the coast.
 - [ ] 86. **Dud on legacy save** (live exercise) — With unreliability enabled in an old save, check small splash and no damage.
 - [ ] 87. **Deck interlock** (live exercise) — Check that diving closes gun access.
-- [ ] 88. **Traverse** (live exercise) — Drag across the deck and check the mounting follows.
-- [ ] 89. **Elevation** (live exercise) — Move the arc control and compare aim and displayed range.
+- [ ] 88. **Traverse** (live exercise) — Drag right and left. The gun follows the drag without firing. Right-click or tap Sight for 3×.
+- [ ] 89. **Elevation** (live exercise) — Drag up to increase range. Check 10 m wheel steps, then 5 m in the 3× sight.
 - [ ] 90. **Gun discharge** (live exercise) — Check flash, recoil, sound, smoke and projectile travel together.
 - [ ] 91. **Near hull interception** (live exercise) — Place a close ship in the path of a longer shot. Check for an early hit and no distant splash.
-- [ ] 92. **Gun reload** (live exercise) — Check ammunition debit and delay between shots.
+- [ ] 92. **Gun reload** (live exercise) — Check the sliding breech, ejected brass and locking sound. Only one round should be spent during reload.
 - [ ] 93. **Spotting** (live exercise) — Compare short, long and lateral misses against the selected vessel.
 - [ ] 94. **Incoming hit** (live exercise) — Compare the direction cue, flash, damage and log.
 - [ ] 95. **Incoming miss** (live exercise) — Check splash and absence of hull loss.

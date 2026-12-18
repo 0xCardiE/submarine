@@ -169,6 +169,17 @@ export function soundEvent(kind,d=0,pan=0){
  layer(104,.9,6*a,.007,1.65,lag,pan);layer(54,1.4,8*a,.042,3.6,lag,pan*.59)
  for(let i=0;i<5;i++)layer(110+i*65,.65,1.45*a,.03,1.65,lag+.1+i*.089,place(i%2?.53:-.53))
  if(b){
+ if(!d){
+ // Breech slide, brass bouncing starboard, ram and locking block.
+ layer(790,2,.74,.02,.28,.29,-.16,.44)
+ for(const [delay,gain] of [[1.17,.72],[1.37,.32],[1.55,.13]]){
+ layer(2470,32,gain,.002,.28,delay,.67)
+ layer(4160,19,gain*.51,.002,.16,delay,.64)
+ }
+ layer(340,1.6,.68,.11,.44,2.45,.21,1.9)
+ layer(860,4,.79,.002,.18,3.22,-.13)
+ layer(195,2,1.6,.002,.28,3.39,-.08)
+ }
  // A short crack, the deck vibrating, then a soft rolling echo.
  layer(3500,.8,.82,.001,.12)
  layer(73,1.6,3.8,.008,.53,.018)

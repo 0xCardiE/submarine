@@ -56,6 +56,8 @@ Press **X** to inspect your boat. At 8 m the orbit camera follows the raised per
 
 The log shows metres travelled this patrol. The first tab changes from Scope to Bridge at the surface. Choose **Binoculars** or press **B** on the bridge to raise and lower the glasses. Gun Deck appears alongside Bridge until you order a dive. In all three views the lookout reports estimated distance and speed for the ship in view, adding class and tonnage once identified. Practice ships are stationary. Choose a mission or career to watch moving ships.
 
+On **Gun Deck**, drag to aim. Up increases range. Adjust by 10 m with the wheel or ↑ / ↓. Right-click, press Z or tap **Sight 3×** to switch to 5 m steps. Click the view, press Space or tap **Fire**. Target is an estimate and Gun is your manual setting. More difficult watches give slower, less precise range reports and fewer corrections after a miss.
+
 ## Coastal towns
 
 Look toward Komiža through the binoculars to see tiled roofs, stone quays and moored boats. The game places towns along the mapped coast and lights their windows after sunset. Buildings and harbour fittings are decorative and procedurally generated.
