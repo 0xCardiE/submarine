@@ -1,6 +1,6 @@
 # Adriatic Watch
 
-A single-player submarine game set in the Adriatic. Choose one of three boats, explore the coastline, or take on a career with changing weather, crew watches and port calls. Built with Three.js, TypeScript and Web Audio.
+A single-player submarine game set in the Adriatic. Choose one of three boats, explore the coastline, or take on a career with changing weather, single-captain control and port calls. Built with Three.js, TypeScript and Web Audio.
 
 **[Download the game](output/Adriatic-Watch.html?raw=true)** · [Source archive](output/Source.zip?raw=true) · [Developer guide](src/README.md)
 
@@ -15,6 +15,12 @@ Choose **Take the scope** to start stopped at 8 m with ships already crossing yo
 Choose **Watch sinking** near a sinking ship and drag to orbit. To rescue survivors, surface within 180 m and slow to 3 kt or less.
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
+
+## Single command and motion trials
+
+[Download the matched motion comparison](output/Trials.html?raw=true) and open it locally. Step through the same fire, splash and sinking scenes in both builds. The evidence page includes the measurement method and rendering cost.
+
+One captain controls the boat. Automatic repair priorities replace duty assignments. Use **Watch menu → Watch replay** for the most recent 150 seconds in memory. In **Sound**, drag the listening dial over a trace. **Logbook → Radio traffic** keeps the latest messages. **Naval station → War room** shows disrupted ports and hull finishes.
 
 ## Graphics
 
@@ -34,7 +40,7 @@ In **Stations → Damage**, use **Fit plate** for temporary repairs below 95% hu
 
 Choose **Missions → Special assignments** to try nine rescue, courier, supply, investigation, reconnaissance, emergency, storm, evacuation and return voyages. The opening two career watches still start with an approaching convoy. After those watches, request a posting through **Naval station → Orders** or follow automatic orders.
 
-At the naval station, inspect the boat from the quay, commend crew, choose a refit and review earlier patrols. The watch menu includes a torpedo follow camera and a photo mode. During a sinking you can switch between surface and underwater views.
+At the naval station, inspect the boat from the quay, review shipping disruption, choose a refit and review earlier patrols. The watch menu includes a torpedo follow camera and a photo mode. During a sinking you can switch between surface and underwater views.
 
 ## Exterior and lookout
 

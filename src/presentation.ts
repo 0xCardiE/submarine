@@ -1,3 +1,4 @@
+import {coast,ports} from './world'
 import {voyages} from './voyages'
 export function drawBrief(canvas,a){
  const c=canvas.getContext('2d')
@@ -25,7 +26,7 @@ export function shoreOffice(p,open,back,save,orders,dispatch,walk,ended){
  const h=p.history||[]
  let chapter=h.length-1
  function show(page){
- open(['Naval station','Orders desk','Engine works','Watch bill','The Adriatic Post','Years at sea'][page],'<small id="pier"></small><div class="row" id="rooms"></div><section id="story"></section><button class="full gold" id="backOffice">Patrol report</button>')
+ open(['Naval station','Orders desk','Engine works','War room','The Adriatic Post','Years at sea'][page],'<small id="pier"></small><div class="row" id="rooms"></div><section id="story"></section><button class="full gold" id="backOffice">Patrol report</button>')
  document.querySelector('dialog').classList.add('yardView')
  $('pier').textContent=(p.assignment?.port||'Base')+'  /  '+p.rank+'  /  '+p.score+' pts'
  $('backOffice').onclick=back
@@ -33,7 +34,7 @@ export function shoreOffice(p,open,back,save,orders,dispatch,walk,ended){
  const b=document.createElement('button');b.textContent=name;b.onclick=action;b.classList.toggle('on',chosen);$(where).append(b)
  }
  const para=text=>{const el=document.createElement('p');el.textContent=text;$('story').append(el)}
- ;['Quay','Orders','Refit','Crew','Press','Film'].forEach((label,i)=>add(label,()=>show(i),'rooms',i===page))
+ ;['Quay','Orders','Refit','War room','Press','Film'].forEach((label,i)=>add(label,()=>show(i),'rooms',i===page))
  if(page===0){
  para('Berth inspection · Walk along the quay or step back for a view of the harbour.')
  for(const [label,d] of [['Stern',-31],['Midships',0],['Bow',31],['Harbour',null]] as const)add(label,()=>walk(d))
@@ -57,11 +58,25 @@ export function shoreOffice(p,open,back,save,orders,dispatch,walk,ended){
  else para('Series II commands unlock at 600 points.')
  }
  }else if(page===3){
- para('Commend one sailor for this patrol. Trust improves performance on watch.')
- p.crew.forEach((m,i)=>add(m.name+' · '+m.role+' · '+(m.trust??45)+' trust',()=>{
- if(p.commended!=null||ended)return
- p.commended=i;m.trust=Math.min(100,(m.trust??45)+10);save();show(3)
- },'story',p.commended===i))
+ const map=document.createElement('canvas')
+ map.width=760;map.height=450;map.style.width='100%';$('story').append(map)
+ const c=map.getContext('2d')
+ c.fillStyle='#132e36';c.fillRect(0,0,760,450)
+ c.save();c.translate(390,210);c.rotate(.77);c.scale(.00071,.00071);c.translate(72000,-122000)
+ c.fillStyle='#90866a';c.fill(coast,'evenodd')
+ c.strokeStyle='#c9b986';c.lineWidth=1070;c.stroke(coast)
+ for(const q of ports){
+ const state=p.fronts?.[q.name]||0
+ c.fillStyle=state>1?'#ef7752':state?'#ffc869':'#94efdf'
+ c.beginPath();c.arc(q.x,-q.z,state?7700:3200,0,Math.PI*2);c.fill()
+ }
+ c.restore()
+ para('Adriatic services · Red indicates severe disruption, amber indicates delays and green indicates normal service.')
+ para(dispatch)
+ for(const [name,n] of Object.entries(p.fronts||{}))para(name+' · '+n+' disruption · '+Number(n)*15+' min extra turnaround')
+ para('Local resupply loses one reserve torpedo and three shells per level. Loaded stores stay aboard. Every 30 days of shore leave restores one level.')
+ para('Shipyard finish · retained between patrols')
+ for(const [i,name] of ['Slate grey','Deep Atlantic','Weathered ochre'].entries())add(name,()=>{p.paint=i;save();show(3)},'story',i===(p.paint||0))
  }else{
  const r=h[chapter]
  if(!r)para('No completed patrols yet.')

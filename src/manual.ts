@@ -33,7 +33,7 @@ The chart uses the full repository shoreline. Soundings are estimates. Small cov
 |
 Surface running spends fuel, and the generator charges the battery. Below the surface the motor draws from the battery. The battery still drains slowly with the propeller stopped. Increasing the speed order increases consumption disproportionately.
 |
-Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets give orders to the ballast crew. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
+Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets change the ballast order. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
 |
 Silent running is in Stations → Sound. It orders 3 kt and caps speed at 4 kt.
 |
@@ -94,11 +94,11 @@ A wake stays on its original path as the camera moves. When a wake is visible, t
 Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have concrete pens. These are fictional bases inspired by Adriatic shelters. The cast-off scene leaves the patrol clock and your plotted course intact.
 |
 A supply stop restores all stores. Tap the gold diamond on the chart to return to the base or call at a port.`],
-['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the crew assignment. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
+['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the repair priority. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
 |
-The four door controls change which compartments exchange water. Select a room to send the damage party there. After the assigned task the party moves to other damage. Stand down releases them. A fire consumes air and damages the hull while it burns.
+The four door controls change which compartments exchange water. Select a room to prioritize repairs. Auto repair returns to the most urgent work. A fire consumes air and damages the hull while it burns.
 |
-Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. The crew can clear water and fires. Below 95% hull, select a room and choose <strong>Fit plate</strong>. Two kits are available per patrol. Work takes about 35 seconds in a dry room without fire. Reassigning the party pauses the job. A successful patch restores up to six points, capped at 95%, and reduces machinery wear.
+Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. Automatic repairs clear water and fires. Below 95% hull, select a room and choose <strong>Fit plate</strong>. Two kits are available per patrol. Work takes about 35 seconds in a dry room without fire. Reassigning the party pauses the job. A successful patch restores up to six points, capped at 95%, and reduces machinery wear.
 |
 A badly damaged boat may show cracked glass and dents. Full repair requires port facilities. In career mode, ordinary repair stops advance the calendar. At patrol end the yard works during shore leave. Check the estimated hull condition under Next command. Depart early on temporary plates, wait for a full overhaul or take another boat while the yard works.
 |
@@ -124,13 +124,13 @@ Your report lists score and tonnage separately. A high hull rating earns a medal
 Choose Patrol track at the debrief to scrub through the recent voyage. It shows your boat’s course at thirty-second intervals. The track is limited to 600 samples.`])
 
 book.push(
-['Watch bill','Taking over the watch',`Select <strong>Stations → Crew</strong> to meet the two watches. Each has a pilot, engineer and chief. The bars show how much energy remains as fatigue rises. Experience travels with the crew when you change boats between assignments.
+['Command','One captain',`You command the boat directly. Machinery condition, smoke and flooding affect response. Repairs start automatically after a hit. Choose a compartment in Damage to prioritize it. Fires take priority. Spoken reports can be switched off in the Watch menu.
 |
-Gold and Blue trade places every four hours of game time. <strong>Relieve watch</strong> puts the other team on duty immediately and starts a fresh four hours. Switch automatic rotation off to make each handover yourself.
+In <strong>Sound</strong>, drag over the trace or step five degrees at a time. Hydrophone pulses change with the contact and its angle to the dial. Select Listen to plot the tuned contacts. Reports fade after 15 minutes. Silent running improves reception.
 |
-A tired or injured watch works more slowly. Rest helps the off-duty crew recover. Smoke and emergency work increase fatigue. A port call gives the crew time to recover and restores worn machinery.
+Scope focus starts automatic. Use [ and ] to adjust by 300 m, or 0 to reset. Touch controls are in the Watch menu. The simulation blurs the view according to the central contact.
 |
-Try the drill on the Damage page, then check Crew. A leak can admit water while the party works. A blackout temporarily reduces power. Smoke can linger after a fire goes out. Select <strong>Voice</strong> to silence spoken reports while keeping the sea and machinery audible.`],
+Open <strong>Logbook → Radio traffic</strong> for shipping, weather and distress messages. In career from patrol three, daylight flights can spot a surfaced boat, alert escorts and drop bombs. A quiet submerged boat can break contact with a searching escort.`],
 ['Port register','Following the regular services',`In Career, 72 named ships travel 24 regular routes. These fictional schedules continue beyond your horizon. Ships stay with the slowest member in formation. A scattered merchant may change speed. Harbour calls last 20 to 50 minutes. Radio brings a nearby port forecast every three hours. Ships pause at either end of a route and then make the return crossing.
 |
 Select <strong>Chart → Ports</strong> to read port notices and check the next change for listed ships. Select <strong>Toggle shipping lanes</strong> to show the regular routes. A lane tells you where the service runs. The ship may be elsewhere along it.
@@ -158,7 +158,7 @@ For No Reply the crew listens submerged. Once the signal is located, surface to 
 On the chart choose <strong>Return</strong> after the task. The Long Way Home already starts with a return course if you accept the orders. <strong>Stop route</strong> cancels automatic steering. Arrive on the surface to finish.`],
 ['Shore leave','Your next command',`Complete a career patrol and open <strong>Naval station</strong> on the report. Choose a section of the quay to inspect your boat. The engine works show what the yard restored. Fit a new battery, tank or pumps. At 600 points a Series II command adds 20% to fuel and battery endurance.
 |
-In Crew, commend one sailor per completed patrol. Trust follows the sailor between watches and improves performance. The Orders desk accepts requests after the second watch. Automatic orders include an inspection on patrol three and special voyages starting on patrol four.
+The War room shows disruption at ports served by lost merchants. Affected convoys spend longer in port on later patrols. Local shortages limit ammunition top-ups. Each 30 days of leave reduces disruption by one level. Choose a hull finish here. The Orders desk accepts requests after the second watch. Automatic orders include an inspection on patrol three and special voyages starting on patrol four.
 |
 Read the press archive or play Film for a chronological record of completed patrols. Return to the report to select a boat and leave period. Time ashore advances the calendar and shipping schedules. The war ends on 8 May 1945.`],
 ['Cameras','Watching a patrol',`In the watch menu, switch <strong>Torpedo camera</strong> on before a launch. The view travels with the shot until it ends, then slows for five seconds. Return or Escape takes you straight back. Your boat is still at sea and the watch continues.
@@ -168,6 +168,8 @@ When watching a sinking, select <strong>Below water</strong> for a submerged vie
 The watch menu has a separate <strong>Music</strong> switch. It controls the title theme and patrol music while leaving voices and ambient sounds on.
 |
 Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Drag to orbit, scroll to change distance and use W A S D to move. Save PNG captures the view without the controls. Return resumes the watch.
+|
+Select <strong>Watch replay</strong> during play to review up to 150 simulation seconds of recent views. Drag to orbit, scroll to zoom, or switch Camera to a nearby contact. Use the speed button for slow motion, double speed and hold. Scrubbing holds the picture. Loading a game clears this temporary recording.
 |
 At debrief, <strong>Patrol track → Play track</strong> runs through recorded positions, depth and hull condition. Drag the slider to inspect a particular sample.`])
 

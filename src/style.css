@@ -387,3 +387,7 @@ dialog.yardView::backdrop{background:transparent;backdrop-filter:none}
 #graphics button{flex:1;padding:8px;font-size:15px}
 #graphics p{margin:6px 0;font-size:11px;color:#c0cec7}
 #frameStats{position:fixed;top:10%;left:50%;transform:translateX(-50%);z-index:8;pointer-events:none;background:#071219da;padding:6px;color:#bceacc;font:11px M;white-space:nowrap}
+#strip{position:absolute;bottom:15vh;left:8%;width:84%;display:flex;align-items:center;gap:12px;background:#07171ede;padding:10px;border-block:1px solid #aa8553}
+#strip input{flex:1;min-width:0;touch-action:none}
+#strip button{min-width:74px}
+#console canvas{touch-action:none}

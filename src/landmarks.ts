@@ -1,7 +1,7 @@
 // Port-local silhouettes inspired by the Adriatic. Choose a real, connected
 // building plot, then clear neighbouring lots before adding the monument.
 export function district(id,lots,ground,add,walls,roof){
- const radius=({pula:55,venice:67,trieste:80,split:48,dubrovnik:88,kotor:46,vis:40,komiza:40})[id]
+ const radius=({zadar:45,rijeka:67,bari:52,pula:55,venice:67,trieste:80,split:48,dubrovnik:88,kotor:46,vis:40,komiza:40})[id]
  if(!radius)return []
  const rank=l=>Math.abs(l.x+120)+1.2*Math.abs(l.z+5)+2*l.y
  const site=lots.slice().sort((a,b)=>rank(a)-rank(b)).find(q=>[-.65,0,.65].every(v=>ground(q.x+radius*v,q.z)>0))
@@ -19,7 +19,27 @@ export function district(id,lots,ground,add,walls,roof){
  else roof(x+a,h+t+9,z,w+1,w+1,10,12)
  box(a,t+(spire?31:20),0,.36,5,.36,0xc3a453)
  }
- if(id==='pula'){
+ if(id==='zadar'){
+ // Romanesque rotunda and the neighbouring bell tower.
+ for(let j=0;j<20;j++){
+ const a=j*Math.PI/10
+ box(13+15*Math.cos(a),8,15*Math.sin(a),2.6,22,5.45,stone,0,-a)
+ box(13+15*Math.cos(a),19,15*Math.sin(a),3.2,1.1,5.6,cap,0,-a)
+ }
+ box(13,22,0,10,12,10,stone,2);box(13,31,0,11,8,11,0x884a33,4)
+ tower(-19,9,38,true)
+ }else if(id==='rijeka'||id==='bari'){
+ const palace=id==='rijeka'
+ walls(x,-2,z,88,h+18,24,9)
+ for(let i=-6;i<=6;i++){
+ box(i*6,7,13,3.8,11,1,iron)
+ box(i*6,12.5,13,1.93,2,.61,iron,1)
+ box(i*6+2.7,9,13,.87,18,1.2,cap)
+ }
+ for(const i of [-1,1])tower(i*36,13,palace?25:32,palace)
+ if(palace)roof(x,h+16,z,87,26,6,12)
+ else for(let j=-13;j<=13;j++)box(j*3,17,12,1.64,2,1.4,cap)
+ }else if(id==='pula'){
  // Elliptical arena with open arcades on three levels.
  for(let i=0;i<50;i++){
  const a=i*Math.PI/25,u=44*Math.sin(a),v=33*Math.cos(a),r=Math.atan2(33*Math.sin(a),44*Math.cos(a))

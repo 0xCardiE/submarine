@@ -1,3 +1,6 @@
+import {recorder} from './reel'
+import {regional,disruption,airWatch,hydro} from './patrol'
+import {scar} from './damage'
 import {configure,measure} from './graphics'
 import {bookYard,readiness,turnAround,seal} from './maintenance'
 import {drawBrief,shoreOffice} from './presentation'
@@ -16,7 +19,7 @@ import {styleControls} from './interface'
 import {duration,sceneTime,lossScene,splashReport,decoy,gameReach,outfit,play,sweep,at,fraction,sinkTime,alarm,recall,pressure,vitality} from './encounter'
 import {soundEvent,signal} from './sound'
 import {firstWatch,inspectionRun,portNotice,openCrossing,lineAt,updateWatch,advanceTraffic,identity,observe,populate,sector,shipTypes,tonnages,docks,shippingBoard,routesOnChart} from './traffic'
-import {commission,skill,relieve,injury,standWatch,harbourRest,maneuver,crewMarkup,displayCrew} from './crew'
+import {commission,skill,damageRoom,standWatch,harbourRest,maneuver} from './crew'
 import {reply,voice} from './sound'
 import {conditions,starts,heave,initialFront} from './conditions'
 import {rooms,diagram,scopePlot,sideDials} from './instruments'
@@ -333,7 +336,7 @@ function checkDuty(dt){
  if(near){p.bearing=az(p,near);record('Rendezvous · check the glass for passing traffic')}
  }
  if(dist(p,a.point)<210&&(a.task===0||a.task===2&&p.ships.some(s=>s.known&&(!a.eta||s.convoy===0&&s.type!==3))||a.task!==2&&p.depth===0)){
- a.done=true;halt();p.spirits=Math.min(100,p.spirits+6)
+ a.done=true;halt()
  record('Assignment complete · return to '+a.port);reply('Assignment complete.');cue(360,900,.65)
  }
 }
@@ -358,7 +361,7 @@ function fresh(n=1,score=0){
  service=-1
  const start=water(zones[zone],14),base=water(move(start,90,zone===0?3250:2700),7)
  queue=false;$('queue').classList.remove('on');p={version:2,model,zone,patrol:n,score,free,quota:Math.min(3,n+1),kills:0,time:0,x:start.x,z:start.z,base,heading:90,speed:0,depth:8,bearing:90,tilt:0,course:90,throttle:0,dive:8,hull:100,battery:96,fuel:100,torps:fleet[model].stores,rounds:24,ready:0,shot:null,way:null,end:'',events:['05:40  Watch begins · '+zones[zone].name],ships:[]}
- Object.assign(p,systems(p),commission(prev),{showLanes:true})
+ Object.assign(p,systems(p),commission(),{showLanes:true})
  if($('when')){
  p.start=starts[+$('when').value];p.front=initialFront();p.difficulty=+$('challenge').value;p.unreliable=false
  }else if(prev){
@@ -405,13 +408,15 @@ function fresh(n=1,score=0){
  p.events.unshift(crossingText())
  }
  if(prev?.end==='Patrol complete'&&p.mode==='career')turnAround(p,prev)
- p.lastPoint=p.time-31;p.relief=p.mode==='career'?14400:p.relief
+ if(chosen==='career')regional(p,prev)
+ p.lastPoint=p.time-31
  p.radio=Math.floor(p.time/10800)
  enter();save()
  if(p.assignment)ordersDialog()
  if(chosen==='battle')contactCard()
 }
 function enter(){
+ reel.clear()
  clearDock();cut()
  p.ships.forEach(outfit)
  p.double=false;p.foam=true;p.follow=null;p.deepWatch=false
@@ -461,12 +466,13 @@ function restore(q){
  let finite=a=>Number.isFinite(a),point=s=>s&&finite(s.x)&&finite(s.z)&&!outside(s.x,s.z)
  if(q?.assignment?.service!=null&&!voyages[q.assignment.service])return open('Invalid save','Unknown assignment.')
  if(!q||q.version!==2||!point(q)||!point(q.base)||!Number.isInteger(q.model)||!fleet[q.model]||!Number.isInteger(q.zone)||!zones[q.zone]||!Array.isArray(q.events)||!Array.isArray(q.ships)||(q.ships.length<1||q.ships.length>100)||!q.ships.every((s,i)=>point(s)&&s.i===i&&[s.course,s.goal,s.hp,s.pace,s.change,s.flee,s.flash].every(finite))||!['time','heading','speed','depth','throttle','course','dive','hull','battery','fuel','bearing','score','kills','patrol','torps','rounds','ready','quota'].every(k=>finite(q[k]))||q.time<0||q.time>1e10||q.speed< -5||q.throttle< -5||q.throttle>20||q.speed>20||q.way&&!point(q.way)||q.shot&&(!Number.isInteger(q.shot.i)||!q.ships[q.shot.i]||!finite(q.shot.when)||!finite(q.shot.damage))||!['','Patrol complete','Hull breached','Power lost','Out of stores','Lost on the shoal','Window missed','Courier exposed','War ended'].includes(q.end))return open('Invalid save','Choose a compatible Adriatic Watch save.')
- const legacy=!q.crew
+ const legacy=!q.crew&&!q.command
  q={...systems(q),...commission(),...q}
  if(legacy)populate(q)
+ for(const key of ['crew','watch','relief','automatic','spirits','medic','commended'])delete q[key]
  if(q.debris===false&&q.decoys===2)q.decoys=0
  if(!Number.isInteger(q.mark)||!q.ships[q.mark])q.mark=-1
- if(!Array.isArray(q.crew)||q.crew.length!==6||!q.crew.every(m=>m&&[m.fatigue,m.xp,m.injury].every(finite))||!Array.isArray(q.leaks)||q.leaks.length!==5||![0,1].includes(q.watch)||!q.ships.every(s=>Number.isInteger(s.type)&&s.type>=0&&s.type<classes.length&&typeof s.name==='string'&&Number.isInteger(s.line)&&s.line>=0&&s.line<48&&finite(s.progress)))return open('Invalid save','Missing crew or traffic data.')
+ if(!Array.isArray(q.leaks)||q.leaks.length!==5||!q.ships.every(s=>Number.isInteger(s.type)&&s.type>=0&&s.type<classes.length&&typeof s.name==='string'&&Number.isInteger(s.line)&&s.line>=0&&s.line<48&&finite(s.progress)))return open('Invalid save','Missing compartment or traffic data.')
  if(q.crossing&&(!point(q.crossing)||!finite(q.crossing.at)||typeof q.crossing.route!=='string'))q.crossing=null
  if(q.yards&&!Object.values(q.yards).every((j:any)=>j&&[j.at,j.loss,j.days,j.wear].every(finite)&&j.days>0&&j.wear>=0&&j.wear<=1&&j.loss>=0&&j.loss<=100))q.yards={}
  if(q.patch&&(!finite(q.patch.left)||!Number.isInteger(q.patch.room)||!rooms[q.patch.room]))q.patch=null
@@ -517,6 +523,14 @@ function menu(){
  $('photo').onclick=()=>watchFilm()
  const label=()=>$('cinema').textContent='Torpedo camera · '+(cinema?'On':'Off')
  label();$('cinema').onclick=()=>{cinema=!cinema;label();try{localStorage.setItem('aw-film',String(+cinema))}catch{}}
+ article.insertAdjacentHTML('beforeend','<button id="voiceBtn" class="full"></button>')
+ const calls=()=>$('voiceBtn').textContent='Spoken reports · '+(voice()?'On':'Off')
+ calls();$('voiceBtn').onclick=()=>{voice(!voice());calls()}
+ article.insertAdjacentHTML('beforeend','<button id="recent" class="full">Watch replay</button><div class="row"><button id="focusDown">Focus −</button><button id="focusReset"></button><button id="focusUp">Focus +</button></div>')
+ $('recent').disabled=reel.frames.length<2
+ $('recent').onclick=playReel
+ const adjustFocus=step=>{p.glass=step?clamp((p.glass||0)+step,0,10):0;$('focusReset').textContent=p.glass?'Focus · '+p.glass*300+' m':'Auto focus'}
+ $('focusDown').onclick=()=>adjustFocus(-1);$('focusUp').onclick=()=>adjustFocus(1);$('focusReset').onclick=()=>adjustFocus(0);$('focusReset').textContent=p.glass?'Focus · '+p.glass*300+' m':'Auto focus'
  configure(article,water=>{if(enhanced!==water)$('oceanMode').click()})
  $('oceanMode').onclick=()=>{
  enhanced=!enhanced;$('oceanMode').textContent=oceanLabel()
@@ -528,6 +542,16 @@ $('menu').onclick=menu
 $('register').onclick=harbourBook
 $('log').onclick=()=>{
  open('Ship’s log','<small id="score"></small><div id="events"></div>')
+ const radio=document.createElement('button')
+ radio.id='openSignals';radio.textContent='Radio traffic';radio.className='full';$('score').after(radio)
+ radio.onclick=()=>{
+ open('Radio traffic','<small id="freq"></small><article id="signals"></article><button id="backLog">Ship’s log</button>')
+ $('freq').textContent=clock()+' · '+conditions(p).name
+ for(const line of [dispatch(),portNotice(p),...(p.signals||[])].filter(Boolean)){
+ const el=document.createElement('p');el.textContent=line;$('signals').append(el)
+ }
+ $('backLog').onclick=()=>$('log').click()
+ }
  $('score').textContent=boat().name+' · Patrol '+pad(p.patrol)+' · '+p.score+' points · '+p.tonnage+' tons · '+clock()
  for(let event of p.events){let el=document.createElement('p');el.textContent=String(event);$('events').append(el)}
 }
@@ -548,7 +572,7 @@ function report(){
  $('nextBoat').addEventListener('change',forecast);$('shore').addEventListener('change',forecast);forecast()
  }
  if(p.mode==='career'&&(ended||p.end==='Patrol complete')){
- $('tally').insertAdjacentHTML('afterend','<button id="office" class="full">Naval station · Crew, orders &amp; archive</button>')
+ $('tally').insertAdjacentHTML('afterend','<button id="office" class="full">Naval station · War room, orders &amp; archive</button>')
  $('office').onclick=()=>office(ended)
  }
  if(p.assignment?.service!=null&&p.mode==='patrol')$('again').textContent='Play again'
@@ -685,13 +709,15 @@ $('recover').onclick=()=>{
 }
 function resupply(port){
  if(p.escort)recall(p)
+ delete p.flight;p.nextFlight=p.time+280
  p.runs=[];p.fade=null
  p.plates=2;p.patch=null;p.decoys=2;harbourRest(p)
+ const delay=p.mode==='career'?(p.fronts?.[port]||0):0
  const before=[p.torps,p.rounds,Math.round(p.fuel),Math.round(p.hull)]
- p.torps=boat().stores;p.rounds=24;p.air=p.hull=p.battery=p.fuel=100
- p.racks=[0,0,0,0];p.bank=[Math.ceil(p.torps/2),Math.floor(p.torps/2)];p.flood.fill(0);p.closed.fill(false);p.party=p.fire=-1;p.trim=0;p.ready=p.gunReady=0;p.quiet=false
+ p.torps=Math.max(p.torps,boat().stores-delay);p.rounds=Math.max(p.rounds,24-3*delay);p.air=p.hull=p.battery=p.fuel=100
+ p.bank=[Math.ceil(p.torps/2),Math.floor(p.torps/2)];p.racks=[0,0,0,0].map((v,j)=>p.bank[j>>1]>(j%2)?0:-1);p.flood.fill(0);p.closed.fill(false);p.party=p.fire=-1;p.trim=0;p.ready=p.gunReady=0;p.quiet=false
  record('Resupplied · '+port);cue(340,750,.7)
- p.receipt='Fuel '+before[2]+'% → 100% · Hull '+before[3]+'% → 100% · Torpedoes '+before[0]+' → '+p.torps+' · Shells '+before[1]+' → 24'
+ p.receipt='Fuel '+before[2]+'% → 100% · Hull '+before[3]+'% → 100% · Torpedoes '+before[0]+' → '+p.torps+' · Shells '+before[1]+' → '+p.rounds+(delay?' · Local shortage from shipping losses':'')
  save()
 }
 function dock(port){
@@ -720,13 +746,11 @@ function shipBook(){
 }
 function showPanel(){
  const button=(id,label)=>'<button id="'+id+'">'+label+'</button>',canvas='<canvas id="visual" width="900" height="210"></canvas>'
- let html=stationName==='crewroom'?crewMarkup():''
- if(stationName==='boat')html='<h2>Hull & damage control</h2>'+canvas+'<div id="compartments">'+rooms.map((r,i)=>button('room'+i,r+'<span></span>')).join('')+'</div><div class="row">'+[1,2,3,4].map(i=>button('gate'+i,'')).join('')+'</div><p id="crew"></p><div class="row">'+button('patch','Fit plate')+button('stand','Stand down')+button('train','Damage drill')+'</div>'
- if(stationName==='sound')html='<h2>Sound room</h2>'+canvas+'<div class="row">'+button('listen','Listen')+button('quiet','Silent running')+button('plot','Plot report')+'</div><p id="heard"></p>'
+ let html=''
+ if(stationName==='boat')html='<h2>Hull & damage control</h2>'+canvas+'<div id="compartments">'+rooms.map((r,i)=>button('room'+i,r+'<span></span>')).join('')+'</div><div class="row">'+[1,2,3,4].map(i=>button('gate'+i,'')).join('')+'</div><p id="crew"></p><div class="row">'+button('patch','Fit plate')+button('stand','Auto repair')+button('train','Damage drill')+'</div>'
+ if(stationName==='sound')html='<h2>Sound room</h2>'+canvas+'<div class="row">'+button('listenLeft','−5°')+button('listen','Listen')+button('listenRight','+5°')+button('quiet','Silent running')+button('plot','Plot report')+'</div><p id="heard"></p>'
  $('console').innerHTML=html
  const bind=(id,fn)=>{if($(id))$(id).onclick=fn}
- bind('swapWatch',()=>{relieve(p,record);reply('Taking over the watch.')});bind('autoWatch',()=>p.automatic=!p.automatic)
- bind('voiceBtn',()=>{voice(!voice());if(voice())reply('Aye, captain.')})
  rooms.forEach((r,i)=>{bind('room'+i,()=>{p.party=i;cue()});bind('gate'+(i+1),()=>{p.closed[i]=!p.closed[i];cue()})})
  bind('patch',()=>{
  if(p.patch){p.party=p.patch.room;return}
@@ -735,23 +759,35 @@ function showPanel(){
  p.patch={room,left:35};p.plates--;p.party=room
  record('Plate assigned · '+rooms[room]+' · dry room first')
  })
- bind('stand',()=>p.party=-1)
- bind('train',()=>{if(!p.drill){p.drill=true;injury(p,1);injury(p,3);p.blackout=20;p.fire=1;p.flood[3]=24;p.flood[4]=18;p.party=1;record('Damage drill · protect the compartments')}else toast('One drill per patrol')})
+ bind('stand',()=>{p.party=p.fire>=0?p.fire:p.leaks.findIndex(n=>n>0);if(p.party<0)p.party=p.flood.findIndex(n=>n>0)})
+ bind('train',()=>{if(!p.drill){p.drill=true;damageRoom(p,1);damageRoom(p,3);p.blackout=20;p.fire=1;p.flood[3]=24;p.flood[4]=18;p.party=1;record('Damage drill · protect the compartments')}else toast('One drill per patrol')})
  bind('quiet',switchSilent);bind('plot',()=>station('chart'))
- bind('listen',()=>{p.reports=targets.filter(s=>s.visible&&s.sunk===null).map(s=>({x:s.x,z:s.z,i:s.i,label:identity(s),time:p.time}));cue(790,480,1.3);record(p.reports.length+' contacts logged')})
+ if(stationName==='sound'){
+ p.listenAt??=Math.round(p.heading)
+ const dial=$('visual')
+ const aim=e=>{const box=dial.getBoundingClientRect();p.listenAt=wrap(Math.round(((e.clientX-box.left)/box.width*900-18)/2.4))}
+ dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);aim(e)}
+ dial.onpointermove=e=>{if(dial.hasPointerCapture(e.pointerId))aim(e)}
+ for(const sign of [-1,1])bind(sign<0?'listenLeft':'listenRight',()=>p.listenAt=wrap(p.listenAt+sign*5))
+ }
+ bind('listen',()=>{
+ const found=hydro(p).filter(q=>q.signal>.09)
+ p.reports=found.map(({s})=>({x:s.x,z:s.z,i:s.i,label:identity(s),time:p.time}))
+ record(found.length?found.length+' contacts logged · '+deg(p.listenAt):'No clear signal at '+deg(p.listenAt))
+ })
 }
 function panelUI(){
- if(stationName==='crewroom'){displayCrew(p,$);$('voiceBtn').textContent=voice()?'Voice on':'Voice off';return}
  if(stationName==='boat'){
  diagram(p,t)
  $('patch').disabled=!p.patch&&(!p.plates||p.hull>=95)
  $('patch').textContent=p.patch?(p.party!==p.patch.room?'Resume · '+rooms[p.patch.room]:p.fire>=0||p.leaks[p.party]>.01||p.flood[p.party]>2?'Plate · awaiting dry room':'Fitting · '+Math.ceil(p.patch.left)+' s'):'Fit plate · '+p.plates
  rooms.forEach((r,i)=>{let b=$('room'+i);b.classList.toggle('on',p.party===i);b.lastElementChild.textContent=p.fire===i?'FIRE':p.flood[i]>0?Math.ceil(p.flood[i])+'% water':'Dry'
  if(i<4)$('gate'+(i+1)).textContent='Door '+(i+1)+(p.closed[i]?' · shut':' · open')})
- $('crew').textContent=(p.party<0?'Party standing by':'Party assigned to '+rooms[p.party])+' · Trim '+Math.round(p.trim)+'° · Air '+Math.ceil(p.air)+'% · Smoke '+Math.ceil(p.smoke)+'% · Leaks '+p.leaks.filter(v=>v>0).length+' · '+(p.blackout>0?'Power failure '+Math.ceil(p.blackout)+' s':'Power on')
+ $('crew').textContent=(p.party<0?'Automatic repairs ready':'Repairing '+rooms[p.party])+' · Trim '+Math.round(p.trim)+'° · Air '+Math.ceil(p.air)+'% · Smoke '+Math.ceil(p.smoke)+'% · Leaks '+p.leaks.filter(v=>v>0).length+' · '+(p.blackout>0?'Power failure '+Math.ceil(p.blackout)+' s':'Power on')
  }else{
- scopePlot(p,targets,t)
- $('heard').textContent=p.reports.length?p.reports.map(r=>(r.label||'Unknown')+' · '+Math.floor((p.time-r.time)/60)+' min ago').join(' / '):'Listen to record a contact report';$('quiet').classList.toggle('on',p.quiet)
+ scopePlot(p,hydro(p),t)
+ $('listen').textContent='Listen · '+deg(p.listenAt)
+ $('heard').textContent=p.reports.length?p.reports.map(r=>(r.label||'Unknown')+' · '+Math.floor((p.time-r.time)/60)+' min ago').join(' / '):'Drag across the trace to tune · Listen to plot';$('quiet').classList.toggle('on',p.quiet)
  }
 }
 
@@ -967,20 +1003,24 @@ function systems(q){
 }
 function testDepth(){return p.hull<65||p.flood[2]>10?50:100}
 function casualty(i){
- injury(p,i);reply('Damage reported!')
+ damageRoom(p,i);reply('Damage reported!')
  p.flood[i]=Math.min(100,p.flood[i]+19)
  if(i===1)p.fire=i
  if(p.party<0)p.party=i
  record('Damage reported · '+rooms[i]);cue(260,100,.8)
 }
 function systemsTick(dt){
+ if(airWatch(p,record,()=>setRate(1),reply)){casualty(2);boom()}
  const lostPower=p.blackout>0
  standWatch(p,dt,record)
  if(lostPower&&!p.blackout)reply("Power restored.")
  const reportTime=Math.floor(p.time/10800)
  if(p.radio!==reportTime){
  p.radio=reportTime
- record('Radio · '+(portNotice(p)||zones[p.zone].name+' · '+conditions(p).name))
+ const note=portNotice(p)
+ const msg=conditions(p).name+' · '+(note||zones[p.zone].name)
+ record('Radio · '+msg)
+ p.signals=[clock().slice(0,5)+'   '+msg,...(p.signals||[])].slice(0,12)
  }
  
  if(p.time-p.lastPoint>(p.sampleInterval||30)){
@@ -1054,19 +1094,26 @@ function resolve(shot,{x,z,ship:s,reason}){
  if(film?.shot===shot){film.impact={x,z};film.age=0;$('departurePort').textContent=reason||'Impact'}
  if(!shot.gun)p.fade={...shot,time:p.time,to:{x,z}}
  p.splash={x,z,time:p.time,miss:!!reason,gun:shot.gun,dud:reason==='Dud'}
+ const pan=Math.sin((az(p,p.splash)-p.bearing)*rad)
  if(shot.gun&&reason==='Open water'){
  const spot=splashReport(p,shot,p.splash)
- if(spot){soundEvent('splash',dist(p,p.splash));record(spot.message);reply(spot.along+'.');return}
+ if(spot){soundEvent('splash',dist(p,p.splash),pan);record(spot.message);reply(spot.along+'.');return}
  }
- if(reason){soundEvent(reason==='Dud'?'dud':'splash',dist(p,p.splash));record(reason==='Dud'?'Dud · no damage':'Miss · '+reason);return}
- s.hp=Math.max(0,s.hp-shot.damage);s.flash=p.time;s.burning=vitality(s)<=.55;soundEvent('hit',dist(p,s))
+ if(reason){soundEvent(reason==='Dud'?'dud':'splash',dist(p,p.splash),pan);record(reason==='Dud'?'Dud · no damage':'Miss · '+reason);return}
+ scar(s,x,z,shot.gun,p.time)
+ s.hp=Math.max(0,s.hp-shot.damage);s.flash=p.time;s.burning=vitality(s)<=.55;soundEvent('hit',dist(p,s),pan)
+ if(s.burning)s.ignition??=p.time
+ if(p.mode==='career'&&s.destination&&s.hp>0&&!s.distress){
+ s.distress=true
+ p.signals=[clock().slice(0,5)+'   Distress · '+identity(s)+' · bound for '+s.destination,...(p.signals||[])].slice(0,12)
+ }
  if(!s.breakAt)alarm(p,s,record)
  if(p.assignment?.intro&&!p.assignment.done){
- p.assignment.done=true;p.spirits=Math.min(100,p.spirits+6)
+ p.assignment.done=true
  reply('Assignment complete.')
  }
  if(s.hp<=0){
- lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({type:s.type,split:s.split,x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
+ disruption(p,s);lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({type:s.type,split:s.split,x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span,oil:s.oil});record(identity(s)+' sinking'+(home()?' · return available':''))
  }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
 }
 function effects(muzzle){
@@ -1270,6 +1317,10 @@ window.onkeydown=e=>{
  if(e.repeat)return
  if(k===' '&&!e.repeat)action()
  if(k==='g'&&!e.repeat)action(true)
+ if(stationName==='scope'&&['[',']','0'].includes(k)){
+ p.glass=k==='0'?0:clamp((p.glass||0)+(k===']'?1:-1),0,10)
+ toast(p.glass?'Focus · '+p.glass*300+' m':'Auto focus')
+ }
  if(k==='v')dive(8)
  if(k==='b'){if(stationName==='bridge')$('binocs').click();else station('bridge')}
  if(k==='x')$('inspect').click()
@@ -1584,6 +1635,7 @@ function ui(){
  }
  if(engine)machinery()
 }
+const reel=recorder()
 let portCache,walk=null,lastPort=-Infinity,film=null,cinema=false
 try{cinema=localStorage.getItem('aw-film')==='1'}catch{}
 function dockFrame(now){
@@ -1600,7 +1652,7 @@ function dockFrame(now){
  const sec=(now-portCache.start)/1000,q=portCache.shot(12,w/h)
  const close=yard&&walk!==null
  portCache.step=(portCache.step??0)+clamp((walk??0)-(portCache.step??0),-1.6,1.6)
- Object.assign(q.boat,move(site,site.heading,close?61:154),{speed:0,time:sec,propPhase:0,hull:yard?p.hull:100})
+ Object.assign(q.boat,move(site,site.heading,close?61:154),{speed:0,time:sec,propPhase:0,paint:yard?p.paint:0,hull:yard?p.hull:100})
  const radius=close?10:98
  const rise=(close?2.9:9+3*Math.sin(sec*.1))*w/h/(radius*q.spread)
  render(w,h,q.boat,[],q.spread,sec,{...conditions(q.boat),flash:0,storm:.08,fog:.07},'view',close?1.15:3.98+.43*Math.sin(sec*.089),rise,false,1,true,enhanced,{radius,inside:close,walk:close?portCache.step:0})
@@ -1618,12 +1670,39 @@ document.addEventListener('pointerdown',()=>{if(!active){startSound();overture(t
 const overlay=$('departure')
 function cut(){
  if(!film)return
- film=null;document.body.classList.remove('casting')
+ $('strip')?.remove();film=null;document.body.classList.remove('casting')
  overlay.querySelector('small').textContent='CASTING OFF  /  PEN 02'
  $('skipPen').textContent='Skip ›';$('photoSave')?.remove()
  last=performance.now();stamp=0
 }
+function playReel(){
+ if(reel.frames.length<2)return
+ watchFilm()
+ $('photoSave').remove()
+ const start=reel.frames[0].body.time,end=reel.frames.at(-1).body.time
+ Object.assign(film,{playback:true,start,end,pos:start,rate:1,track:0,radius:180})
+ overlay.querySelector('small').textContent='PATROL REPLAY'
+ overlay.insertAdjacentHTML('beforeend','<div id="strip"><button id="pace">1×</button><input id="seek" type="range" min="0" step="0.05" aria-label="Replay time"><button id="trackShip">Camera</button></div>')
+ $('seek').max=end-start
+ $('seek').oninput=()=>{film.pos=start+Number($('seek').value);film.rate=0;$('pace').textContent='Play'}
+ $('pace').onclick=()=>{if(film.pos>=end)film.pos=start;film.rate=film.rate===1?.25:film.rate===.25?2:film.rate===2?0:1;$('pace').textContent=film.rate?film.rate+'×':'Play'}
+ $('trackShip').onclick=()=>{film.track++;film.dx=film.dz=0}
+}
+function playFrame(dt){
+ const f=film
+ f.pos=Math.min(f.end,f.pos+dt*f.rate)
+ if(f.pos>=f.end){f.rate=0;$('pace').textContent='Play'}
+ const {body,ships,t:sec,weather:sky}=reel.read(f.pos)
+ const subject=ships[f.track%(ships.length+1)-1]
+ if(subject){
+ Object.assign(body,{depth:0,x:subject.x,z:subject.z,heading:subject.course,speed:0})
+ }
+ $('seek').value=f.pos-f.start
+ $('departurePort').textContent=(subject?.name||boat().name)+' · '+Math.round(f.pos-f.start)+' / '+Math.round(f.end-f.start)+' s'
+ render(w,h,body,ships,1.31,sec,sky,'view',f.orbit,f.rise,false,1,true,enhanced,{radius:f.radius,remote:!!subject,dx:f.dx,dz:f.dz})
+}
 function watchFilm(shot=null){
+ $('sea').style.filter=''
  dlg.close();held=0;turnHold=null;drag=null
  film={shot,photo:!shot,orbit:-.83,rise:.22,radius:90,body:{...p,follow:null},dx:0,dz:0}
  document.body.classList.add('casting')
@@ -1637,7 +1716,7 @@ function watchFilm(shot=null){
  }
 }
 overlay.onpointerdown=e=>{
- if(!film?.photo||e.target.closest('button'))return
+ if(!film?.photo||e.target.closest('button,#strip'))return
  overlay.setPointerCapture(e.pointerId);film.drag=[e.clientX,e.clientY]
 }
 overlay.onpointermove=e=>{
@@ -1677,6 +1756,7 @@ function frame(now){
  if(sailingShot){shotFrame(now);requestAnimationFrame(frame);return}
  let dt=Math.min(.35,(now-last)/1000);last=now
  if(!active||dlg.open){if(active)mix(p,false);requestAnimationFrame(frame);return}
+ if(film?.playback){playFrame(dt);requestAnimationFrame(frame);return}
  const realDt=dt
  if(film?.impact)dt*=.27
  if(film?.photo)dt=0
@@ -1698,8 +1778,11 @@ function frame(now){
  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle'
  weather={...conditions(p),flash:0}
  if(weather.storm>.8&&t>thunderAt){flashAt=t;thunderAt=t+12+Math.random()*25;cue(145,32,3.8,.85,true)}
- weather.flash=Math.max(0,1-(t-flashAt)*3)
+ weather.flash=Math.max(0,1-(t-flashAt)*5,.68-12*Math.abs(t-flashAt-.29))
  contacts(dt*(rate?1:0))
+ if(!p.end&&!film?.photo)reel.sample(p,targets,t,weather)
+ const focusError=!film&&stationName==='scope'&&p.glass?Math.abs(p.glass*300-(nearest?.d??3600)):0
+ $('sea').style.filter=focusError?'blur('+Math.min(3,focusError*.0015*zoom)+'px)':''
  if(film){filmFrame(realDt);requestAnimationFrame(frame);return}
  lookout()
  

@@ -99,9 +99,6 @@ export function archive(p,date){
  const d={date,patrol:p.patrol,boat:fleet[p.model].name+(p.veteran?' II':''),hull:p.hull,port:p.assignment?.port,kills:p.kills,saved:p.saved||0,tons:p.tonnage,miles:Math.round(p.logMetres/1852),award,rank,log:p.events.slice(0,18),bulletin:p.bulletin,order:p.assignment?.task}
  p.rank=rank
  h.push(d)
- for(const m of p.crew){
- m.patrols=(m.patrols||0)+1
- m.trust=Math.max(0,Math.min(100,(m.trust??45)+(p.hull>=85?8:3)+(p.saved?4:0)-(m.injury>20?7:0)))
- }
+
 }
 export const nextVoyage=(n)=>n<4?null:(n-4)%10===9?null:(n-4)%10

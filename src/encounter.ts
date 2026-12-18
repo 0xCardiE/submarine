@@ -66,7 +66,7 @@ export function alertGroup(p,s){
  if(!guard)return false
  guard.excursion={x:guard.x,z:guard.z}
  guard.docked=false;guard.known=true
- p.guard=guard.i;p.escort=138;p.pulse=0;p.pass=0
+ p.lastSignal={x:p.x,z:p.z,time:p.time};p.guard=guard.i;p.escort=138;p.pulse=0;p.pass=0
  return true
 }
 export function recall(p){
@@ -77,18 +77,22 @@ export function stepGuard(s,p,dt){
  const chasing=s.i===p.guard&&p.escort>0
  const top=s.independent>=30*knot?Math.min(s.independent,37*knot):cruise(3,s.line??0)
  const pace=shipSpeed(s,chasing?top:Math.min(top,16))
- const goal=chasing?p:s.excursion,d=dist(s,goal)
+ const hidden=chasing&&p.depth>11&&p.quiet&&Math.abs(p.speed)<4
+ if(chasing&&(!hidden||!p.lastSignal))p.lastSignal={x:p.x,z:p.z,time:p.time}
+ const lost=hidden?Math.max(0,p.time-p.lastSignal.time):0
+ const search=lost>5?move(p.lastSignal,wrap(27*s.i+lost*3),Math.min(390,lost*4)):null
+ const goal=chasing?(search||p):s.excursion,d=dist(s,goal)
  if(!chasing&&d<=pace*dt){Object.assign(s,s.excursion);delete s.excursion;return true}
  const heading=az(s,goal)
  s.course=!chasing&&d<25?heading:wrap(s.course+clamp(delta(heading-s.course),-dt*12,dt*12))
- if(chasing&&d<215&&p.incoming?.kind!=='Ram'){
+ if(chasing&&!search&&d<215&&p.incoming?.kind!=='Ram'){
  // Leave the escort visible during its close pass.
  s.course=wrap(s.course+dt*27)
  if(d<145)s.course=wrap(heading+123)
  }
  const step=dt*pace
  let pos=move(s,s.course,step)
- if(chasing&&p.incoming?.kind!=='Ram'&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
+ if(chasing&&!search&&p.incoming?.kind!=='Ram'&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
  if(!chasing&&dist(pos,p)<115&&dist(s.excursion,p)>115){
  s.course=wrap(az(p,s)+90);pos=move(s,s.course,step)
  }
@@ -120,6 +124,7 @@ export function pressure(p,dt){
  if(ram)g.course=wrap(g.course+125)
  return loss
  }
+ if(p.depth>11&&p.quiet&&Math.abs(p.speed)<4&&p.lastSignal&&p.time-p.lastSignal.time>5)return 0
  if(range>510||p.time<p.pulse||p.difficulty===0)return 0
  const turn=p.pass||0
  const kind=p.depth>10||p.depth>2&&turn%2?'Depth charge':turn%2?'Ram':'Torpedo'

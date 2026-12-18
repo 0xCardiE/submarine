@@ -247,7 +247,7 @@ function town(port,paint,solid,shapes,leaves){
  add(u,5.63,v+1.6,.15,9.24,.15,0x523c28)
  }
  const secondary=piers.filter(q=>Math.abs(q.x-x)>102)
- g.userData.life=dockLife(g,x,z,len,ground,secondary[0])
+ g.userData.life=dockLife(g,x,z,len,ground,secondary[0],large)
  if(secondary.length)pier(secondary[0].x,secondary[0].z,67,false)
  // Masonry beacon, gallery rail, glass lantern and conical cap.
  add(x,.8,b,15,4,15,0x746e64,2)

@@ -6,7 +6,7 @@ The game has six starting areas, three fictional hulls, a dated career, eleven c
 
 The game stores automatic and numbered saves locally. Export JSON to move between browsers. Saves from the earlier photography prototype are incompatible.
 
-Read COVERAGE.md for the feature-by-feature comparison with the research and screenshots. The simulation includes a rotating crew, leaks and outages, weather fronts, settlements, port registers, a watch manual and offline synthesized reports. Other features include real-time optical stations, a four-position loading display, animated weather, non-looping sea audio, a five-compartment damage station, base resupply and refits.
+Read COVERAGE.md for the feature-by-feature comparison with the research and screenshots. The simulation includes one captain, leaks and outages, weather fronts, settlements, port registers, a watch manual and offline synthesized reports. Other features include real-time optical stations, a four-position loading display, animated weather, non-looping sea audio, a five-compartment damage station, base resupply and refits.
 
 ## Build
 
@@ -49,12 +49,12 @@ Use node stations.cjs to exercise all stations including a drill and chart visit
 
 ## Simulation files
 
-- crew.ts manages personnel, recovery, damage and motion.
+- crew.ts manages automatic repairs, recovery, damage and motion.
 - traffic.ts uses lanes.json for regular sailings and local routes. harbour.ts renders stylized settlements and beacons near ports.
 - voices.json contains 21 offline Kokoro clips. The game plays the bundled audio with Web Audio.
 - The data files are included. Optional route regeneration uses bash paths.sh after building. To render the voice lines again, install kokoro-onnx==0.6.1 and FFmpeg, download kokoro-v1.0.onnx and voices-v1.0.bin from the [v1.0 model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) outside the repository and run `python3 voices.py /path/to/models`. The voice is am_michael at speed 1.0.
-- node watch.cjs checks career orders, a first hit, leave, handover, damage and save recovery. node routes.cjs checks manual length and saved chart legs.
-- Keep a backup of earlier saves. Importing a third-edition patrol initializes crew and schedules and can reposition its traffic.
+- node watch.cjs checks career orders, a first hit, leave, single command, damage and save recovery. node routes.cjs checks manual length and saved chart legs.
+- Keep a backup of earlier saves. Importing a third-edition patrol initializes command and schedules and can reposition its traffic.
 
 ## Eighth edition
 
@@ -114,7 +114,7 @@ Run `node pens-view.cjs` to check the seven launch paths and render the shelters
 
 - `voyages.ts` defines nine service orders, boarding and observation rules, and the career archive. The first two watches still begin at an interception. The first optional posting can be requested after the second watch.
 - `presentation.ts` draws a schematic briefing and runs the naval station, illustrated using the same real-time renderer as the main menu. The quay camera travels between fixed bow, midships and stern viewpoints.
-- `adriatic.ts` renders ambient traffic, wildlife, rescue markers and debris. The air and ferry traffic is scenic. Port-specific architecture in `landmarks.ts` uses approximate local silhouettes on available building plots. The sky and water effects are procedural.
+- `adriatic.ts` renders ambient traffic, wildlife, rescue markers and debris. Ferries are scenic. Career air patrols use patrol.ts. Port-specific architecture in `landmarks.ts` uses approximate local silhouettes on available building plots. The sky and water effects are procedural.
 - The follow camera and photo mode are optional in the watch menu. The career film uses log entries, and patrol replay uses sampled positions. Neither records video.
 - Run `node voyages.cjs` from this folder to exercise all nine routes with accelerated test ticks, then inspect camera transitions and career save/resume. Set CAPTURE to a path prefix for screenshots. Like the other browser checks, this uses Chromium and Playwright.
 
@@ -131,3 +131,14 @@ The standalone comparison in `output/Comparison.html` pairs staged game renders 
 Run `node quality.cjs` with the latest game served at localhost on port 3000. It switches all four profiles during a patrol, checks sampling and stats, and reloads the game to test saved preferences. Run `node scenery.cjs` and `node loss-view.cjs` for scenery and fire checks.
 
 The paired captures use `visuals.cjs`. For the earlier build, copy the harness into the d3400d4 source directory, remove the graphics import and setLevel call, and omit the type field on the staged wreck. Run `node visuals.cjs old30- >/tmp/old30`. In the updated source run `node visuals.cjs final30- >/tmp/final30`, then `python3 visual_report.py`. Use the same browser and device for both runs and run the scenes separately from other tests. The report uses software rendering and GPU readback, so its timings are useful for comparing these scenes only.
+
+## Motion trials and command checks
+
+Use Node.js, Chromium with SwiftShader, the project packages and Python with Pillow and NumPy. In a separate checkout of fb930b8 copy over trials.cjs, build that version, and run `node trials.cjs pre31 >/tmp/pre31`. In this source folder run `node trials.cjs done31 >/tmp/done31` and `python3 evidence.py`. The two runs must use the same machine and browser. Trials.html is a standalone paired frame viewer. Animation samples are real Three.js frames at selected simulation times. The loss sequence is time compressed and the scenes omit the game HUD.
+
+Acceptance checks for this release
+
+* `node mechanics.cjs` tests 72 combinations of class, heading and damage position at 60 samples per second. It checks impact transforms, pitch direction and the uninterrupted base sinking curve. It also checks aircraft, radio-range listening, disrupted trade recovery and the replay buffer.
+* `node loss-view.cjs` checks fire visibility in twelve frames. The lower crop must have no bright orange fire pixels. `evidence.py` requires the blue spray coverage threshold in at least 16 of 18 frames, an improvement over the baseline.
+* With the build served at localhost on port 3000, run `node command.cjs` for roster migration, optics, replay, signals and listening. `node voyages.cjs` covers the nine special assignments and a finish change between patrols.
+* The base pose check excludes waves, weapon-specific split geometry and seabed collision. The coverage test is for one fixed view. These checks do not prove photographic realism or fluid accuracy.

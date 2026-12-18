@@ -88,6 +88,8 @@ export function shipModel(kind:number){
  box(x+a,y+h*.59,z+sign*.063,1.21,h*.32,.066,glass)
  box(x+a,y+h*.684,z+sign*.1,1.2,.19,.035,0x54737c)
  if(a<-w/2+1.5||a>w/2-3)box(x+a-.88,y+h*.5,z+sign*.32,.13,h,.15,house)
+ if(Math.round(a*10)%3===0)box(x+a,y+h*.59,z+sign*.129,.075,h*.36,.08,rail)
+ box(x+a,y+h*.42,z+sign*.14,1.52,.083,.32,iron)
  box(x+a,y+h*.82,sign*(d/2+.12),1.58,.12,.27,rail)
  }
  for(let a=-d/2+1;a<d/2-.5;a+=1.84)box(x+sign*w/2,y+h*.59,a,.18,h*.37,1.27,glass)
@@ -384,6 +386,25 @@ export function shipModel(kind:number){
  for(let off of [-.6,.6])box(x,yy+off,z,.22,.35,.32,canvas)
  }
  }
+ // Recessed hawse pipes, flukes, rubbing bars and draft marks.
+ for(const side of sides){
+ const x=-64,z=side*(width(x)+.16)
+ add(new T.TorusGeometry(.61,.125,6,16).rotateY(-side*.54),x,8.2,z,rail)
+ wire(x,8.2,z,x+.32,5.2,z+side*.38,.34,charcoal)
+ for(const j of sides){
+ wire(x+.32,5.2,z+side*.38,x+.32+j*1.14,5.94,z+side*(.4+j*.34),.35,iron)
+ wire(x+.32+j*1.14,5.94,z+side*(.4+j*.34),x+.32+j*1.19,6.53,z+side*(.4+j*.34),.4,charcoal)
+ }
+ for(const a of [-54,52])for(let n=0;n<11;n++){
+ const y=1.1+n*.41
+ box(a,y,side*(width(a)*(.989+y*.002)+.085),n%2?.28:.58,.109,.13,canvas)
+ }
+ for(let x=-46;x<50;x+=8){
+ const z=side*width(x)
+ wire(x,height(x)-.27,z,x+.15,height(x)-1.04,z+.05*side,.19,iron)
+ wire(x+.15,height(x)-1.04,z+.05*side,x+.34,height(x)-1.08,z+.29*side,.18,rail)
+ }
+ }
  const aft=height(68)
  wire(68,aft,0,70,aft+7,0,.19,iron)
  for(let j=0;j<8;j++){
@@ -429,11 +450,23 @@ export function shipModel(kind:number){
  float seam=1.-smoothstep(.0,.065,min(plate,fract(steel.y/1.6)));
  float lower=1.-smoothstep(6.7,8.8,steel.y);
  diffuseColor.rgb*=1.+detail*(scale-.5)*.11-lower*(.19*seam*detail+.28*(1.-smoothstep(0.,3.,steel.y)));
+ // Unequal replacement plates and raised rivets. Filter detail by projected size.
+ vec2 plateUV=vec2(steel.x/4.7+.51*floor(steel.y/1.49),steel.y/1.49);
+ float tint=fract(sin(dot(floor(plateUV),vec2(23.41,47.23)))*837.18);
+ vec2 edges=min(fract(plateUV),1.-fract(plateUV))*vec2(4.7,1.49);
+ float joint=min(edges.x,edges.y);
+ float rivet=length(vec2(joint-.091,fract((edges.x<edges.y?steel.y:steel.x)*4.6)*.217-.108));
+ float sidewall=lower*(1.-deckFace)*detail;
+ diffuseColor.rgb*=1.+sidewall*((tint-.5)*.24+.32*exp(-abs(joint-.046)*64.)-.52*exp(-joint*70.)+.7*exp(-rivet*rivet*575.));
  float gutter=abs(fract(steel.x/2.5+.5)-.5);
  float rust=exp(-gutter*16.)*smoothstep(1.,6.6,steel.y)*(1.-smoothstep(6.5,6.8,steel.y));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.06,.021),rust*detail*(.41+.18*sin(steel.x*68.)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.06,.021),rust*detail*(.17+.08*sin(steel.x*68.))*(.64+.44*cos(floor(steel.x/2.5+.5)*7.08)));
  float ledge=mod(steel.y-9.,3.5);
  diffuseColor.rgb*=1.-.39*smoothstep(2.45,3.43,ledge)*step(9.,steel.y)*step(.18,diffuseColor.r);
+ float oxide=sin(steel.x*1.8+steel.y*.18)+.6*sin(steel.x*7.53+sin(steel.y*2.7))+.37*sin(steel.x*33.4+steel.y*.73);
+ float salt=exp(-abs(steel.y-1.08+.16*oxide)*1.5);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.069,.021),sidewall*smoothstep(.86,1.91,oxide)*(.24+.54*salt));
+ diffuseColor.rgb+=vec3(.035,.043,.039)*salt*sidewall*(.35+.65*scale);
  float mineral=exp(-abs(steel.y-1.11)*4.)*(.54+.4*sin(11.*steel.x));
  diffuseColor.rgb+=vec3(.04,.039,.028)*mineral*detail;
  float soot=.5+.5*sin(steel.x*.62+sin(steel.x*.25)*.46+steel.y*.085);

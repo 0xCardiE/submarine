@@ -1,3 +1,5 @@
+import {hydro} from './patrol'
+let nextScrew=0,nextFly=0
 import {dist,ports} from './world'
 import effects from './effects.json'
 import {duration} from './encounter'
@@ -66,6 +68,22 @@ export function mix(p,playing,station='view'){
  water.gain.setTargetAtTime(playing?(under?p.depth>12?.11:.35:1)*(.73+.52*storm):0,now,.08)
  rainBus.gain.setTargetAtTime(playing&&p.depth<=12?rain*(under?.13:.62):0,now,.15)
  if(!playing)return
+ if(station==='sound'&&now>nextScrew){
+ const q=hydro(p)[0]
+ nextScrew=now+.2
+ if(q?.signal>.04){
+ const beat=[.39,.46,.24,.17,.48,.33][q.s.type]
+ nextScrew=now+beat
+ const pan=Math.max(-1,Math.min(1,q.offset/12))
+ for(let i=0;i<3;i++)layer(61+22*i+q.s.type*4,5+i,.68*q.signal/(i+1),.027,beat,.022*i,pan,.83)
+ }
+ }
+ if(p.flight?.at&&now>nextFly){
+ nextFly=now+.29
+ const d=dist(p,p.flight.at)
+ const amp=Math.max(0,1-d/2350)*(under?.22:1)
+ for(let i=1;i<=4;i++)layer((p.time-p.flight.start<46?91:72)*i,16,amp*.74/i,.12,.43,0,Math.tanh((p.time-p.flight.start-46)*.11))
+ }
  mechanical(p,now)
  quayside(p,now)
  if(now>nextCreak){
@@ -141,13 +159,14 @@ export function depthSound(down){
 }
 export function breach(){playEffect('breach',.88)}
 export function boom(){soundEvent('hit')}
-export function soundEvent(kind,d=0){
- const a=1/(1+d/1600)
+export function soundEvent(kind,d=0,pan=0){
+ const a=1/(1+d/1600),lag=Math.min(3.2,d/510)
+ const place=offset=>Math.max(-1,Math.min(1,pan+offset*(1-Math.abs(pan))))
  if(kind==='hit'||kind==='deck'){
  const b=kind==='deck'
- layer(b?1700:640,.54,a*2.35,.002,.37)
- layer(104,.9,6*a,.007,1.65);layer(54,1.4,8*a,.042,3.6)
- for(let i=0;i<5;i++)layer(110+i*65,.65,1.45*a,.03,1.65,.1+i*.089,(i%2?.53:-.53))
+ layer(b?1700:640,.54,a*2.35,.002,.37,lag,pan)
+ layer(104,.9,6*a,.007,1.65,lag,pan);layer(54,1.4,8*a,.042,3.6,lag,pan*.59)
+ for(let i=0;i<5;i++)layer(110+i*65,.65,1.45*a,.03,1.65,lag+.1+i*.089,place(i%2?.53:-.53))
  if(b){
  // A short crack, the deck vibrating, then a soft rolling echo.
  layer(3500,.8,.82,.001,.12)
@@ -156,13 +175,13 @@ export function soundEvent(kind,d=0){
  layer(188,1.3,1.18,.065,1.43,.47,.54)
  layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54);return}
  }
- if(kind==='dud'){layer(240,9,1.8*a,.007,.73);layer(900,.8,.58*a,.03,.35);return}
+ if(kind==='dud'){layer(240,9,1.8*a,.007,.73,lag,pan);layer(900,.8,.58*a,.03,.35,lag,pan);return}
  if(kind==='launch'){
  playEffect('launch',1.18)
  return
  }
- layer(340,.58,1.55*a,.073,1.6);layer(2350,.55,.57*a,.23,2.6,.2)
- for(let i=0;i<12;i++)layer(480+Math.random()*1300,1.1,.29*a,.025,.32,.45+Math.random()*1.25,Math.random()-.5)
+ layer(340,.58,1.55*a,.073,1.6,lag,pan);layer(2350,.55,.57*a,.23,2.6,lag+.2,pan)
+ for(let i=0;i<12;i++)layer(480+Math.random()*1300,1.1,.29*a,.025,.32,lag+.45+Math.random()*1.25,place(Math.random()-.5))
 }
 
 let voiceOn=true,voiceTime=0,nextBeat=0
@@ -335,7 +354,7 @@ export function scoreEnabled(value?:boolean){
 let music=true
 try{music=localStorage.getItem('aw-score')!=='0'}catch{}
 function soundscape(p,station,now,playing,storm){
- const inside=['boat','engine','crewroom','sound','chart','scope'].includes(station)
+ const inside=['boat','engine','sound','chart','scope'].includes(station)
  const submerged=p.depth>1
  const low=station==='sound'?720:submerged?1450:inside?3100:14700
  filter.frequency.setTargetAtTime(low,now,.19)

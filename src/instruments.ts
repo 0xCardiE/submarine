@@ -86,10 +86,13 @@ export function scopePlot(p,targets,t){
  c.fillStyle='#557f74';c.fillRect(i*24-432,-76,1,145)
  if(i%3===0){c.fillStyle='#abd7c8';c.fillText(i*10+'°',i*24-432,-87)}
  }
- let peaks=targets.filter(s=>s.visible&&s.sunk===null).map(s=>s.bearing*2.4-432)
+ let peaks=targets.map(q=>({x:((q.offset+p.listenAt+360)%360)*2.4-432,h:q.strength*57}))
+ const dial=p.listenAt*2.4-432
+ c.fillStyle='#ffcb6e33';c.fillRect(dial-24,-76,48,145)
+ c.fillStyle='#ffcb6e';c.fillRect(dial,-76,2,145)
  c.beginPath()
  for(let x=-432;x<=432;x+=2){
- let y=peaks.reduce((a,b)=>a+Math.exp(-((x-b)**2)/220)*54,0)
+ let y=peaks.reduce((a,b)=>a+Math.exp(-((x-b.x)**2)/220)*b.h,0)
  c.lineTo(x,Math.sin(t*17+x*1.3)*(5+y)*Math.cos(x*7+t)+3*Math.sin(x*5+t))
  }
  c.stroke();c.fillText('HYDROPHONE   /   '+peaks.length+' CONTACTS',0,86)

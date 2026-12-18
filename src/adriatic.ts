@@ -87,9 +87,15 @@ export function crossings(scene){
  }
  if(!fly||fly.start>t||t-fly.start>185)fly={x:p.x,z:p.z,start:t}
  const run=t-fly.start
- if(run>38&&run<123){
- const q=move(fly,72,(run-80)*63)
- at(q,244+12*Math.sin(run*.16),72*rad)
+ if(p.flight?.at||p.mode!=='career'&&run>38&&run<123){
+ const q=p.flight?.at||move(fly,72,(run-80)*63)
+ at(q,193+12*Math.sin(run*.16),(p.flight?.heading??72)*rad,.07*Math.sin(run*.48))
+ shape(0,0,.93,-4,.84,.82,1.94,0x243943)
+ for(const s of [-1,1]){
+ shape(0,s*4,0,-5,1.65,1.65,.054,0x565956)
+ shape(0,s*11.3,.12,-1.7,.64,.34,1.42,0x942f22)
+ shape(0,s*2.1,-.82,-2,.42,.49,1.94,0x363e41)
+ }
  shape(0,0,0,0,1.1,1.3,9,0x686b5a)
  shape(0,0,0,-1.7,12,.43,2.1,0x696c60)
  shape(0,0,.1,6.8,4,.21,1.1,0x50594a)

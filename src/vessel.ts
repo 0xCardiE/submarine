@@ -277,7 +277,7 @@ export function vessel(){
  runoff.geometry.setAttribute('position',beads);runoff.layers.set(1);runoff.frustumCulled=false;group.add(runoff)
  let wetUntil=-10
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0)=>{
+ return {group,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0)=>{
  if(vertical<-.025&&depth>0&&depth<2.1||clearance>1.3)wetUntil=t+4
  const wet=Math.min(1,Math.max(0,(wetUntil-t)/3))
  runoff.visible=!below&&depth<1.8&&wet>0

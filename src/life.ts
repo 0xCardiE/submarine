@@ -82,9 +82,9 @@ function launch(){
 const launchHull=launch(),hullPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
 
 // Boom, hoist and crate share the same slewing pivot.
-export function dockLife(g,x,z,len,ground,secondary){
+export function dockLife(g,x,z,len,ground,secondary,industrial=false){
  const group=new T.Group();g.add(group)
- const crew=watchmen(group,12),b=batch(group,480),put=b.put
+ const crew=watchmen(group,12),b=batch(group,720),put=b.put
  const iron=0x394040,ochre=0xb58043,rope=0x272b2c
  const pivot=new T.Object3D()
  const boats=[]
@@ -117,6 +117,29 @@ export function dockLife(g,x,z,len,ground,secondary){
  put(1,u,5,v+k*.43,3.15,.095,.44,paint,-.17)
  put(1,u+1.53,4.55,v+k*.43,.08,.42,.44,paint)
  if(day)put(0,u+Math.sin(k*21)*.51,3.24,v+k*.36,.44,.12,.17,j===1?0xad6e29:0x9ca9a6)
+ }
+ }
+ // Narrow gauge dock railway. Keep the line within the quay edges.
+ if(industrial&&len>65){
+ const mid=x+.23
+ for(const sign of [-1,1])put(1,mid+sign*.58,2.32,z+len*.48,.092,.13,len*.84,iron)
+ for(let k=0;k<32;k++)put(1,mid,2.27,z+len*(.07+k*.026),1.87,.096,.23,rope)
+ const run=z+len*(.48+(day?.22*Math.sin(t*.12):0))
+ for(let i=0;i<3;i++){
+ const car=run+i*5.2-5.2
+ put(1,mid,3.01,car,1.96,.41,4.92,iron)
+ for(const side of [-1,1])for(const end of [-1,1])put(2,mid+side*.62,2.72,car+end*1.52,.38,.16,.38,rope,1.57)
+ if(i===2){
+ put(1,mid,4.15,car-.8,1.91,2.25,2.34,0x535f49)
+ put(1,mid,4.65,car-.8,1.96,.74,2.37,0x172935)
+ put(1,mid,5.32,car-.8,2.14,.2,2.53,iron)
+ put(1,mid,3.73,car+1.16,1.56,1.32,2.16,0x415344)
+ put(2,mid,4.52,car+1.7,.155,1.28,.155,rope)
+ }else for(const side of [-1,1]){
+ put(1,mid+side*.9,3.65,car,.16,1.08,4.62,0x815b36)
+ put(1,mid,3.65,car+side*2.23,1.91,1.08,.16,0x966d42)
+ for(let j=-1;j<=1;j++)put(2,mid+side*.4,3.86,car+j*1.27,.39,1.42,.39,iron)
+ }
  }
  }
  const u=x+3.4,v=z+len*(.27+.11*(day?Math.sin(t*.16):0))

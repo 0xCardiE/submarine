@@ -58,9 +58,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{sim.boat.score=600;sim.finish('Patrol complete')})
  await click('office')
  await shot('quay')
- await page.evaluate(()=>{let tabs=document.querySelectorAll('#rooms button');tabs[2].click();document.querySelector('#story button:last-child').click();document.querySelectorAll('#rooms button')[3].click();document.querySelector('#story button').click()})
+ await page.evaluate(()=>{let tabs=document.querySelectorAll('#rooms button');tabs[2].click();document.querySelector('#story button:last-child').click();document.querySelectorAll('#rooms button')[3].click();document.querySelectorAll('#story button')[1].click()})
  await click('backOffice','home','resume','again')
- assert(await page.evaluate(()=>sim.boat.history.length===1&&sim.boat.veteran&&sim.boat.crew[0].trust>55))
+ assert(await page.evaluate(()=>sim.boat.history.length===1&&sim.boat.veteran&&sim.boat.paint===1&&!sim.boat.crew))
  assert.deepEqual(errors,[])
  console.log('PASS nine assignments, cameras and career continuation')
  }finally{await b.close()}

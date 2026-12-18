@@ -1,3 +1,4 @@
+import {casualty} from './damage'
 import {batch} from './life'
 import {castaways} from './rescue'
 import * as T from 'three'
@@ -91,11 +92,13 @@ function flame(index){
  float y=v.y;
  vec2 p=vec2(v.x*6.+phase*.09,y*3.4-phase);
  float curl=noise(p)+.53*noise(p*2.35)+.21*noise(p*5.4);
- float x=(v.x-.5)*2.-wind*y*y+.27*y*sin(phase+y*6.);
- float core=1.-length(vec2(x*(1.12+y),y*1.29))+.59*(curl-.9);
+ float x=(v.x-.5)*2.-wind*y*y+.23*y*sin(phase+y*6.);
+ float tongue=noise(vec2(13.*x,4.*y-phase*1.41)+curl)+.5*noise(p*7.21);
+ x+=.24*(curl-.9)*y;
+ float core=1.-length(vec2(x*(1.12+y),y*1.29))+.75*(curl-.9)+.36*(tongue-.78);
  float a=heat*smoothstep(-.02,.35,core)*smoothstep(0.,.12,y)*(1.-smoothstep(.77,1.,y))*(1.-smoothstep(.34,.5,abs(v.x-.5)));
  vec3 color=mix(vec3(.86,.165,.028),vec3(1.,.61,.07),smoothstep(.04,.61,core));
- color=mix(color,vec3(1.,.96,.68),smoothstep(.58,1.,core));
+ color=mix(color,vec3(1.,.96,.68),smoothstep(.48,.91,core));
  gl_FragColor=vec4(color,a);
  }`
  })
@@ -115,6 +118,10 @@ export function shipEffects(map){
  const swimmers=castaways(group)
  const cargo=batch(group,72)
  const steam=Array.from({length:16},()=>sprite(map,0xdbebeb))
+ const radiance=new T.Vector4()
+ const sparks=new T.BufferAttribute(new Float32Array(290*3),3)
+ const embers=new T.Points(new T.BufferGeometry().setAttribute('position',sparks),new T.PointsMaterial({color:0xff9a34,size:.149,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}))
+ embers.layers.set(1);embers.frustumCulled=false;group.add(embers)
  const glow=new T.PointLight(0xff8423,0,76,2)
  group.add(glow)
  const smoke=Array.from({length:27},billow)
@@ -184,10 +191,16 @@ export function shipEffects(map){
  u.phase.value=j*5+t*2;u.wind.value=wind.x*Math.cos(angle)+wind.z*Math.sin(angle);u.heat.value=.81
  }
  const blast=s.blast?Math.exp(-hit*.71):0
- glow.intensity=0
+ const mark=casualty(s)
+ const age=Math.max(0,p.time-(s.ignition??s.sunk??s.flash))
+ glow.intensity=0;radiance.w=0;embers.visible=false
  // Transform just the anchors. Gravity, wind and the sea stay in world space.
  for(let k=0;k<3;k++){
  anchor.set([[-27,3,44],[-15,5,45],[-28,8,35],[-20,8,39],[-34,-4,40],[-36,3,43]][s.type][k],[[10,18,10],[15,8,15],[24,22,18],[21,12,11],[11,11,19],[11,21,11]][s.type][k],k===1?-5:5).applyMatrix4(g.matrixWorld)
+ if(k===0){
+ const y=s.type===1?7:9
+ anchor.set(mark.x,y+.38,mark.side*5.3).applyMatrix4(g.matrixWorld)
+ }
  const half=g.userData.half
  if(half?.visible){
  anchor.applyMatrix4(g.matrixWorld.clone().invert())
@@ -195,21 +208,32 @@ export function shipEffects(map){
  }
  const level=sample(p.x+anchor.x,p.z-anchor.z)
  const exposure=smooth(anchor.y-level,.22,2.4*span)
- const heat=exposure*(s.burning?1:1-smooth(hit,1,3))
- if(k===1){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(175+45*Math.sin(t*8)+blast*1800)}
+ const spread=k===0?1:smooth(age,5+8*k,13+12*k)
+ const heat=exposure*(s.burning?Math.max(blast,spread):k===0?1-smooth(hit,1,3):0)
+ if(k===0&&heat>0){
+ radiance.set(anchor.x,-anchor.z,7*span,heat*(.69+.14*Math.sin(t*7)))
+ embers.visible=true;embers.material.opacity=heat*.84
+ for(let j=0;j<sparks.count;j++){
+ const v=(j*.618034+t*(.24+.12*Math.sin(j)))%1,r=span*(2+v*5)
+ sparks.setXYZ(j,anchor.x+r*Math.sin(j*19+v*4)+wind.x*v*v*24,anchor.y+span*(1+v*(15+12*Math.sin(j*1.11))),anchor.z+r*Math.cos(j*11+v*5)+wind.z*v*v*24)
+ }
+ sparks.needsUpdate=true
+ }
+ if(k===0){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)}
  for(let i=0;i<3;i++){
  const j=k*3+i,v=flames[j],a=j*2.4+t*3.5
  v.visible=heat>0
  if(!v.visible)continue
- const h=(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
- v.position.set(anchor.x+span*(i-1)*3.2+wind.x*h*.09,anchor.y+.42*h,anchor.z+span*(i-1)*2.1+wind.z*h*.09)
+ const h=(k===0?1.35:k===1?.7:.91)*(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
+ v.position.set(anchor.x+span*(i-1)*3.2+wind.x*h*.09,anchor.y+.5*h,anchor.z+span*(i-1)*2.1+wind.z*h*.09)
  v.scale.set(h*(.84+.12*Math.sin(a*.67)),h,1)
  const uniforms=v.material.uniforms
  uniforms.phase.value=j*9.7+t*2.55;uniforms.wind.value=.82*(wind.x*Math.cos(angle)+wind.z*Math.sin(angle));uniforms.heat.value=.81*heat
  }
  for(let i=0;i<9;i++){
  const v=smoke[9*k+i],u=(i/9+t*.137+k*.37)%1
- v.visible=heat>0
+ const residual=s.burning?spread*smooth(anchor.y-level+u*6,.3,3):0
+ v.visible=residual>0||heat>0
  if(!v.visible)continue
  const drift=span*u*(13+44*u),curl=2.1*span*Math.sin(14*u+k+t*.63)
  v.position.set(anchor.x+wind.x*drift+curl,anchor.y+span*(6+u*50),anchor.z+wind.z*drift+span*3*Math.cos(11*u+k))
@@ -218,21 +242,21 @@ export function shipEffects(map){
  uniforms.time.value=t+.71*i+k*8
  uniforms.ember.value=(1-smooth(u,0,.32))*(.91+.13*Math.sin(t*5+k))
  uniforms.light.value=(.42+.58*day)*(s.oil?.56:1)
- uniforms.opacity.value=heat*(s.oil?.93:.79)*(1-smooth(u,.38,1))*smooth(u,0,.12)
+ uniforms.opacity.value=Math.max(residual,heat)*(s.oil?.93:.79)*(1-smooth(u,.38,1))*smooth(u,0,.12)
  }
  }
  const wash=smooth(f,.06,.24)*(1-smooth(f,.91,1))
  spray.visible=wash>0
  const surge=.18+.49*Math.exp(-(((f-.42)/.07)**2))+.96*Math.exp(-(((f-.812)/.059)**2))
  const a=s.course*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a)
- const length=span*(62-48*smooth(f,.4,.86)),center=span*(18-45*smooth(f,.33,.8))
+ const length=span*(62-48*smooth(f,.4,.86)),center=(mark.x>12?-1:1)*span*(18-45*smooth(f,.33,.8))
  const x=g.position.x+dx*center,z=g.position.z+dz*center
  let n=0
  for(const onset of [.22,.39,.56,.69,.79,.84]){
  const u=(f-onset)/.157
  if(u<0||u>=1||n>=waves.length)continue
  const v=waves[n++],pos=v.geometry.attributes.position,col=v.geometry.attributes.color
- const shift=(onset<.56?40:-24)*span
+ const shift=(mark.x>12?-1:1)*(onset<.56?40:-24)*span
  v.position.set(g.position.x+dx*shift,0,g.position.z+dz*shift)
  v.visible=true;v.material.opacity=.56*smooth(u,0,.13)*(1-smooth(u,.36,1))
  for(let i=0;i<161;i++){
@@ -264,5 +288,5 @@ export function shipEffects(map){
  }
  dots.needsUpdate=true
  }
- return {group,update}
+ return {group,update,radiance}
 }
