@@ -92,3 +92,11 @@ Run `node classes.cjs` with the preview on port 3000 to test the six models, rec
 The port renderer uses chart land polygons to orient waterfronts and the terrain height field to seat buildings. Town layouts, piers, fishing craft, towers and beacon positions are procedural scenery. They do not change navigation, collision or mooring coordinates. Run `node harbours.cjs` to check every port for a land anchor, finite geometry, submerged visibility and release of distant town meshes.
 
 Run `node onboarding.cjs` to check the opening crossings for both patrols, all six areas and three hulls, plus attack resolution, decoys, gun splash reports and survivor timers.
+
+### Animated scenery
+
+- `life.ts` batches articulated deck and shore figures, crane parts and fishing launches. Their positions use local ship or quay coordinates. The harbour renderer checks for open water before creating a launch route. Fishing boats are scenery and stay off the tactical chart.
+- `scenery.ts` follows the terrain mesh for tree placement. The underwater camera uses the chart depth grid for the bottom, rocks and seagrass. Completed sinkings leave a procedural wreck based on the saved course and hull scale. Old wreck records use a default heading and size. These visual details do not change collision or depth calculations.
+- `foundering.ts` uses short density samples inside billboard plumes. Wind also drives the flames and funnel exhaust.
+
+Run `node scenery.cjs` to sample harbour motion and check crew poses, wind and wreck timing. Run `node loss-view.cjs` to verify fire visibility during a sinking in WebGL.

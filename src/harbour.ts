@@ -1,3 +1,4 @@
+import {dockLife} from './life'
 import * as T from 'three'
 import {dist,ports,height,land} from './world'
 import {docks} from './traffic'
@@ -206,6 +207,7 @@ function town(port,paint,solid,shapes,leaves){
  add(u,5.63,v+1.6,.15,9.24,.15,0x523c28)
  }
  const secondary=piers.filter(q=>Math.abs(q.x-x)>102)
+ g.userData.life=dockLife(g,x,z,len,ground,secondary[0])
  if(secondary.length)pier(secondary[0].x,secondary[0].z,67,false)
  // Masonry beacon, gallery rail, glass lantern and conical cap.
  add(x,.8,b,15,4,15,0x746e64,2)
@@ -240,7 +242,7 @@ export function portsView(scene,shadeUniforms){
  const built=new Map(),paint=masonry(),solid=new T.MeshLambertMaterial()
  const leaves=[foliage(true),foliage(false)]
  const shapes=[new T.BoxGeometry(),new T.DodecahedronGeometry(1),new T.CylinderGeometry(.5,.5,1,16),new T.CylinderGeometry(.36,.56,1,16),new T.ConeGeometry(.5,1,16),new T.PlaneGeometry(),new T.PlaneGeometry()]
- return (p,t,day,below=false)=>{
+ return (p,t,day,below=false,sample=(x,z)=>0,skiffs=[])=>{
  paint.emissiveIntensity=.9*(1-T.MathUtils.smoothstep(day,.14,.8))
  let nearest=4000
  shadeUniforms.strength.value=0
@@ -250,12 +252,18 @@ export function portsView(scene,shadeUniforms){
  if(group&&distance>15500){
  scene.remove(group);group.userData.geo.dispose();group.userData.shade.dispose();if(shadeUniforms.tex.value===group.userData.shade)shadeUniforms.tex.value=null
  group.children.forEach(o=>{if(o.isInstancedMesh)o.dispose()})
- group.userData.lamp?.material.dispose();built.delete(port)
+ group.userData.life?.dispose();group.userData.lamp?.material.dispose();built.delete(port)
  continue
  }
  if(below||p.depth>12||distance>12000){if(group)group.visible=false;continue}
  if(!group){group=town(port,paint,solid,shapes,leaves);scene.add(group);built.set(port,group)}
- const {origin,lamp}=group.userData
+ const {origin,lamp,life}=group.userData
+ if(life){
+ const c=Math.cos(origin.angle),s=Math.sin(origin.angle)
+ life.update(t,distance,(x,z)=>sample(origin.x+c*x+s*z,origin.z+s*x-c*z),(x,z,yaw,speed)=>{
+ if(distance<1300)skiffs.push({x:origin.x+c*x+s*z,z:origin.z+s*x-c*z,dx:Math.sin(origin.angle+yaw),dz:-Math.cos(origin.angle+yaw),speed})
+ })
+ }
  for(const obj of group.children)if(obj.isInstancedMesh&&leaves.includes(obj.material))obj.visible=distance<5500
  group.visible=true;group.position.set(origin.x-p.x,0,p.z-origin.z)
  if(distance<nearest){

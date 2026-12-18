@@ -1,9 +1,11 @@
+import {watchmen} from './life'
+import {headlands,seabed} from './scenery'
 import {relief} from './coast'
 import {classes} from './ships'
 import {makeOcean,oceanglsl} from './ocean'
-import {shipEffects,descent} from './foundering'
+import {shipEffects,descent,breeze} from './foundering'
 import {deckModel} from './deck'
-import {land} from './world'
+import {land,bottom} from './world'
 import {vessel} from './vessel'
 import {duration,shipSpeed} from './encounter'
 import {portsView} from './harbour'
@@ -275,6 +277,7 @@ ${surfaceEffects}
  c+=vec3(.18,.46,.49)*lightPath*(ceiling*(.16+beam*.65)+.36*rays*beam);
  c+=vec3(.26,.39,.39)*lightPath*pow(beam,6.)*ceiling;
  }
+ c=mix(vec3(.08235,.27843,.33725),c,smoothstep(-.19,.17,h));
  }
  gl_FragColor=vec4(c,1.);
 }`
@@ -374,18 +377,7 @@ function dress(g,i){
  const piece=(parent,x,y,z,w,h,d,m)=>{
  const box=new T.Mesh(cube,m);box.position.set(x,y,z);box.scale.set(w,h,d);parent.add(box);return box
  }
- let people=[]
- for(let j=0;j<4;j++){
- let actor=new T.Group();group.add(actor)
- piece(actor,0,1.14,0,.49,.79,.43,cloth)
- piece(actor,0,1.7,0,.34,.38,.35,skin)
- piece(actor,0,1.93,0,.44,.15,.46,cloth)
- for(let sign of [-1,1]){
- piece(actor,0,.42,sign*.13,.21,.84,.21,cloth)
- piece(actor,0,1.17,sign*.29,.16,.68,.17,cloth)
- }
- people.push(actor)
- }
+ const people=watchmen(group,6)
  const lit=new T.MeshBasicMaterial({color:0xffc97e})
  const lamps=[]
  for(const side of [-1,1])for(let j=-2;j<=2;j++){
@@ -395,14 +387,15 @@ function dress(g,i){
  let bits=[]
  for(let j=0;j<12;j++)bits.push(piece(group,0,0,0,1+j%4,.6,1.4,cloth))
  return (s,t,day,age)=>{
- people.forEach((v,j)=>{
- v.visible=s.hp>0
- v.position.set((j<2?-1:1)*(33+j%2*9+2*Math.sin(t*.58+j)),i===1?7:i===2?12.5:9,(j%2?1:-1)*(i===2?7.7:6.25))
- if(i===4){v.scale.setScalar(1.8);v.position.set(-28+j*12+Math.sin(t*.58+j)*3,9,(j%2?1:-1)*7.4)}
- const stride=Math.sin(t*7+j)*.5
- v.children[3].rotation.z=v.children[6].rotation.z=stride
- v.children[4].rotation.z=v.children[5].rotation.z=-stride
- })
+ people.clear()
+ if(s.hp>0&&(s.d??0)<1550)for(let j=0;j<6;j++){
+ const side=j%2?1:-1,phase=.24*t+1.5*j
+ const x=(j<2?-31:j<4?18:39)+(j<4?5*Math.sin(phase):0)
+ const width=classes[i].beam*Math.pow(1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85),x<0?1.06:.58)
+ const moving=j<4
+ people.pose(j,t,x,i===1?7:9,side*(width-.72),moving?Math.cos(phase)>0?0:Math.PI:-side*1.57,1/sizeOf[i],moving?Math.abs(Math.cos(phase)):0,s.burning||j===4)
+ }
+ people.finish()
  lamps.forEach(v=>v.visible=day<.6&&s.hp>0)
  bits.forEach((v,j)=>{
  v.visible=age<6&&age>=0
@@ -421,6 +414,7 @@ export function createView(canvas,height){
  const mirror=new T.WebGLRenderTarget(640,320)
  const shade={tex:{value:null},strength:{value:0},transform:{value:new T.Vector4()}}
  const towns=portsView(scene,shade)
+ const skiffs=[]
  let u:any={worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},exterior:{value:0},courses:{value:Array.from({length:5},()=>new T.Vector4())},wakes:{value:Array.from({length:5},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
  u.spectral={value:0};u.viewport={value:new T.Vector2()}
@@ -455,7 +449,9 @@ export function createView(canvas,height){
  vec2 uv=origin+pt.xz+pt.y*vec2(.26,.64);
  float f=.4*layer(uv*.017)+.27*layer(uv*.065)+.2*layer(uv*.21)+.13*layer(uv*.64);
  float sun=max(0.,dot(normalize(normalV),normalize(vec3(sin(solar),max(.15,alt),-cos(solar)))));
- float cliff=smoothstep(.33,.79,1.-normalV.y+f*.42);
+ float slope=1.-normalize(normalV).y;
+ float strata=layer(vec2(uv.x*.026+uv.y*.017,pt.y*.18+1.9*f));
+ float cliff=smoothstep(.18,.48,slope*1.7+f*.24+.09*strata);
  vec3 brush=mix(vec3(.055,.122,.115),vec3(.205,.246,.186),f);
  vec3 rock=mix(brush,vec3(.34,.294,.26),max(cliff,1.-smoothstep(.0,4.,pt.y)));
  vec3 lit=rock*(.63+sun*1.14)*(.6+f*.82)+vec3(.043,.047,.07);
@@ -465,7 +461,23 @@ export function createView(canvas,height){
  // Limestone shelves and wind-shadowed pockets of scrub.
  float ledges=layer(vec2(uv.x*.009+uv.y*.014,pt.y*.21+.86*f));
  float stone=cliff*smoothstep(.33,.75,ledges);
- lit=mix(lit,vec3(.53,.48,.39)*(.51+sun*.93),stone*.54);
+ lit=mix(lit,vec3(.53,.48,.39)*(.51+sun*.93),stone*.81);
+ float vein=abs(fract(.109*pt.y+.014*uv.x+.012*uv.y+.54*f)-.5);
+ lit*=1.+cliff*(.59*(strata-.47)-.36*(1.-smoothstep(.0,.076,vein)));
+ // Fractured limestone on steep faces and mottled evergreen cover in hollows.
+ vec2 faceUV=vec2(uv.x-uv.y*.73,pt.y+.17*uv.x+.06*uv.y);
+ float seam=layer(faceUV*vec2(.084,.014)+.54*f);
+ float chips=layer(faceUV*vec2(.37,.54)+seam);
+ float bedding=layer(faceUV*vec2(.012,.33)+chips*.19);
+ float ravine=smoothstep(.35,.68,layer(uv*.008)+.42*(seam-.5));
+ float bare=cliff*smoothstep(.17,.72,ravine+.45*slope);
+ float shade=.58+.76*sun;
+ vec3 lime=mix(vec3(.23,.222,.193),vec3(.69,.66,.57),seam*.53+chips*.22+bedding*.25);
+ lime*=.63+.56*smoothstep(.04,.44,seam+.22*chips)+.22*strata;
+ lit=mix(lit,lime*shade,bare*.87);
+ float canopy=smoothstep(.32,.68,layer(uv*.0086)+.34*(f-.5)+.1)*(1.-bare);
+ vec3 forest=mix(vec3(.033,.073,.054),vec3(.18,.24,.122),layer(uv*.16));
+ lit=mix(lit,forest*shade*(.57+.97*layer(uv*.064)),canopy*.82);
  lit*=.83+.28*layer(uv*.00054+solar*.7);
  lit+=vec3(.039,.042,.022)*layer(uv*.001)*elevation;
  float grove=layer(uv*vec2(.34,.21))*.46+layer(uv*.12)*.54;
@@ -499,6 +511,7 @@ export function createView(canvas,height){
  }`
  }))
  scene.add(surface)
+ const groves=headlands(surface),floor=seabed(scene)
  let ox=Infinity,oz=Infinity
  function rebuild(p){
  ox=Math.round(p.x/160)*160;oz=Math.round(p.z/160)*160
@@ -508,6 +521,7 @@ export function createView(canvas,height){
  if(Math.abs(h)<25&&Math.abs(x-ox)<3500&&Math.abs(z-oz)<3500)h=land(x,z)?Math.max(.65,h):-2
  pos.setY(i,relief(x,z,h))
  }
+ groves(ox,oz)
  terrain.computeVertexNormals();pos.needsUpdate=true;terrain.computeBoundingSphere()
  }
  // Reuse a single depth-tested spray cloud for sea impacts.
@@ -653,7 +667,7 @@ export function createView(canvas,height){
  u.optics.value=scope?Math.log2(zoom)*.5:0
  const {phase,day,sunHeight,storm,flash}=weather
  u.mist.value=weather.fog
- towns(p,t,day,below)
+ floor(p,t,below)
  let bob=heave(t,storm)-(p.tilt||0)+p.pitch*.002,light=(.15+.85*day)*(1-.42*storm)+flash*.4
  scene.fog.color.setHex(storm>.3?0x85969f:day<.5?0x22334b:0xb9a68c).multiplyScalar(light)
  scene.fog.density=.000071+.00042*storm*storm+.00036*weather.fog
@@ -663,6 +677,8 @@ export function createView(canvas,height){
  u.viewport.value.set(canvas.width,canvas.height)
  if(enhanced)ocean.update(t,storm,p.x+east,p.z+north)
  if(spray.visible&&activeOcean)spray.position.y=ocean.height(fx.x,fx.z)
+ skiffs.length=0
+ towns(p,t,day,below,activeOcean?ocean.height:undefined,skiffs)
  const target=floatShip({x:p.x,z:p.z,course:p.heading},t,storm,.61,activeOcean?ocean.height:undefined)
  ride=settleHull(ride,target,t,.61)
  const trim=ride.pose
@@ -698,7 +714,11 @@ export function createView(canvas,height){
  own.group.rotation.set(-trim.pitch*coupling,-yaw,trim.roll*coupling,'YXZ')
  }
  if(below){
- surface.visible=false;scene.fog.color.setHex(0x154756);scene.fog.density=.007
+ if(!rear){
+ const bed=p.depth-bottom(p.x+east,p.z+north)
+ if(eye<bed+2){eye=bed+2;bob=eye/(radiusBoat*spread*h/w)-.04}
+ }
+ surface.visible=false;scene.fog.color.setHex(0x154756);scene.fog.density=.0094
  }
 
  Object.entries({ar:h/w,angle:a,t,spread,sun:day<.5?phase+1.66:phase-.069,elevation:sunHeight,eye,light,offset:bob,sub:p.depth>12||below?1:0,storm,day,swell:flash}).forEach(([k,v])=>u[k].value=v)
@@ -709,6 +729,7 @@ export function createView(canvas,height){
  ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light*(1-.64*storm)
  ambient.color.setHex(below?0x8be4f3:0xe6efff)
  sun.color.setHex(below?0xb5e7ee:storm>.3?0xddedfb:0xffdcac)
+ const wind=breeze(t,storm)
  let waveIndex=0
  u.hullCount.value=0
  u.rollers.value.forEach(v=>v.set(0,0,0,0))
@@ -780,7 +801,7 @@ export function createView(canvas,height){
  if(sinking||s.burning||hit<3){
  if(!actor.fx){actor.fx=shipEffects(core.material.map);scene.add(actor.fx.group)}
  g.updateMatrixWorld(true)
- actor.fx.update(g,s,p,t,storm,span,sink,hit,day,activeOcean?ocean.height:undefined)
+ actor.fx.update(g,s,p,t,storm,span,sink,hit,day,activeOcean?ocean.height:undefined,a)
  }
 
  const wash=g.userData.wake
@@ -800,7 +821,9 @@ export function createView(canvas,height){
  // Keep the first exhaust puffs touching each funnel, even as the others drift.
  if(k===0||i===2&&k===1)r=.006
  else r=r*r
- b.position.set(x+r*(storm*39+21+speed*3), (s.burning?13:y0)+Math.sqrt(r)*19+2*r*Math.sin(19*r+t),r*(6+4*Math.sin(t*.62+r*9)))
+ const yaw=g.rotation.y
+ const east=wind.x*43*r,north=wind.z*43*r
+ b.position.set(x+speed*3*r+east*Math.cos(yaw)-north*Math.sin(yaw),y0+Math.sqrt(r)*20+2*r*Math.sin(19*r+t),east*Math.sin(yaw)+north*Math.cos(yaw)+r*4*Math.sin(t*.62+r*9))
  b.scale.set(4+r*28,5+23*r,1);b.material.opacity=(s.docked?.08:.36)*(1-r)*(1-T.MathUtils.smoothstep(sink,.06,.28))}
  else {
  // Both rails carry foam. A head-on crossing must never flip a whole row of sprites.
@@ -815,6 +838,13 @@ export function createView(canvas,height){
  }
  })
  })
+ // Nearby fishing craft use spare wake slots after the convoy.
+ for(const boat of skiffs){
+ if(u.hullCount.value===6)break
+ const n=u.hullCount.value++
+ u.hulls.value[n].set(boat.x-p.x-east,boat.z-p.z-north,boat.dx,boat.dz)
+ u.drives.value[n].set(.105,.69*boat.speed)
+ }
  // Foam, spray and luminous effects are already on the water. Mirroring
  // their billboards produces a second, unstable light source below the hull.
  cam.layers.set(0)

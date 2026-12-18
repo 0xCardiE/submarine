@@ -12,6 +12,60 @@ export function descent(f,side){
 const waterline=new T.Plane(new T.Vector3(0,1,0),0)
 // A continuous rising noise field breaks the flame front into moving tongues.
 const sheet=new T.PlaneGeometry(1,1)
+// Roll soft smoke volumes through a layer of turbulent density. A short
+// front-to-back integration gives each billow a shaded core and lit rim.
+function billow(){
+ const mat=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ uniforms:{time:{value:0},opacity:{value:0},ember:{value:0},light:{value:0}},
+ vertexShader:`
+ varying vec2 uv0;
+ void main(){
+ uv0=uv;
+ vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+ center.xy+=position.xy*length(modelMatrix[0].xyz);
+ gl_Position=projectionMatrix*center;
+ }`,
+ fragmentShader:`
+ varying vec2 uv0;
+ uniform float time,opacity,ember,light;
+ float hash3(vec3 p){
+ p=fract(p*vec3(.1031,.103,.0973));
+ p+=dot(p,p.yxz+33.33);
+ return fract((p.x+p.y)*p.z);
+ }
+ float field(vec3 p){
+ vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+ vec3 d=vec3(0.,1.,0.);
+ return mix(mix(mix(hash3(i),hash3(i+d.yxx),u.x),mix(hash3(i+d),hash3(i+d.yyx),u.x),u.y),
+ mix(mix(hash3(i+d.xxy),hash3(i+d.yxy),u.x),mix(hash3(i+d.xyy),hash3(i+1.),u.x),u.y),u.z);
+ }
+ void main(){
+ vec2 q=2.*uv0-1.;
+ if(dot(q,q)>1.)discard;
+ float alpha=0.,shine=0.;
+ for(int i=0;i<5;i++){
+ vec3 v=vec3(q,.8-.4*float(i));
+ vec3 p=v*2.7+vec3(time*.28,-time*.67,time*.24);
+ float n=field(p)+.49*field(p*2.21)+.21*field(p*5.31);
+ float density=smoothstep(.03,.58,1.-dot(v,v)+.73*(n-.96));
+ float a=(1.-alpha)*density*.52;
+ shine+=a*(.11+.17*v.y+.17*v.z+.31*(n-.69));
+ alpha+=a;
+ }
+ float rim=1.-smoothstep(.72,1.,length(q));
+ vec3 col=vec3(.082,.078,.079)+vec3(1.,.98,.96)*shine*light;
+ col+=vec3(.74,.246,.05)*ember*max(0.,.61-q.y);
+ gl_FragColor=vec4(col,alpha*rim*opacity);
+ }`
+ })
+ const v=new T.Mesh(sheet,mat);v.layers.set(1);return v
+}
+export function breeze(t,storm){
+ const yaw=.55+.32*Math.sin(.046*t)+.18*Math.cos(.09*t)
+ const speed=(.26+storm*.87)*(1+.12*Math.sin(.51*t))
+ return {x:speed*Math.cos(yaw),z:speed*Math.sin(yaw)}
+}
 function flame(index){
  const mat=new T.ShaderMaterial({
  uniforms:{phase:{value:index*13.1},heat:{value:0},wind:{value:0}},
@@ -59,7 +113,8 @@ export function shipEffects(map){
  const swimmers=castaways(group)
  const glow=new T.PointLight(0xff8423,0,76,2)
  group.add(glow)
- const smoke=Array.from({length:27},()=>sprite(map,0x292624))
+ const smoke=Array.from({length:27},billow)
+ group.add(...smoke)
  const cloud=Array.from({length:64},()=>sprite(map,0xe6f4f4))
  const anchor=new T.Vector3()
  const geometry=new T.BufferGeometry(),dots=new T.BufferAttribute(new Float32Array(1900*3),3)
@@ -76,10 +131,11 @@ export function shipEffects(map){
  v.layers.set(1);v.frustumCulled=false;group.add(v);return v
  })
  wave.dispose()
- function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm)){
+ function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm),angle=0){
  group.visible=!!(s.burning||hit<3||f>0)
  if(!group.visible)return
  swimmers(s,p,t,sample)
+ const wind=breeze(t,storm)
  const blast=s.blast?Math.exp(-hit*.71):0
  glow.intensity=0
  // Transform just the anchors. Gravity, wind and the sea stay in world space.
@@ -99,17 +155,23 @@ export function shipEffects(map){
  v.visible=heat>0
  if(!v.visible)continue
  const h=(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
- v.position.set(anchor.x+span*(i-1)*3.2,anchor.y+.42*h,anchor.z+span*(i-1)*2.1)
+ v.position.set(anchor.x+span*(i-1)*3.2+wind.x*h*.09,anchor.y+.42*h,anchor.z+span*(i-1)*2.1+wind.z*h*.09)
  v.scale.set(h*(.84+.12*Math.sin(a*.67)),h,1)
  const uniforms=v.material.uniforms
- uniforms.phase.value=j*9.7+t*2.55;uniforms.wind.value=.16+.64*storm;uniforms.heat.value=.81*heat
+ uniforms.phase.value=j*9.7+t*2.55;uniforms.wind.value=.82*(wind.x*Math.cos(angle)+wind.z*Math.sin(angle));uniforms.heat.value=.81*heat
  }
  for(let i=0;i<9;i++){
- const v=smoke[9*k+i],u=(i/9+t*.17+k*.37)%1
+ const v=smoke[9*k+i],u=(i/9+t*.137+k*.37)%1
  v.visible=heat>0
  if(!v.visible)continue
- v.position.set(anchor.x+span*(u*(14+storm*37)+2*Math.sin(16*u)),anchor.y+span*(5+u*39),anchor.z)
- v.scale.setScalar(span*(10+33*u)*(s.oil?1.54:1));v.material.opacity=heat*(s.oil?.89:.65)*(1-u)*smooth(u,0,.1)
+ const drift=span*u*(13+44*u),curl=2.1*span*Math.sin(14*u+k+t*.63)
+ v.position.set(anchor.x+wind.x*drift+curl,anchor.y+span*(6+u*50),anchor.z+wind.z*drift+span*3*Math.cos(11*u+k))
+ v.scale.setScalar(span*(13+35*u)*(s.oil?1.32:1))
+ const uniforms=v.material.uniforms
+ uniforms.time.value=t+.71*i+k*8
+ uniforms.ember.value=(1-smooth(u,0,.32))*(.91+.13*Math.sin(t*5+k))
+ uniforms.light.value=(.42+.58*day)*(s.oil?.56:1)
+ uniforms.opacity.value=heat*(s.oil?.93:.79)*(1-smooth(u,.38,1))*smooth(u,0,.12)
  }
  }
  const wash=smooth(f,.06,.24)*(1-smooth(f,.91,1))

@@ -905,7 +905,7 @@ function resolve(shot,{x,z,ship:s,reason}){
  reply('Assignment complete.')
  }
  if(s.hp<=0){
- lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({x:s.x,z:s.z,time:p.time});record(identity(s)+' sinking'+(home()?' · return available':''))
+ lossScene(s);setRate(1);p.kills++;s.sunk=p.lastLoss=p.time;p.tonnage+=tons[s.type];p.wrecks.push({x:s.x,z:s.z,time:p.time,course:s.course,duration:s.duration,span:classes[s.type].span});record(identity(s)+' sinking'+(home()?' · return available':''))
  }else record(identity(s)+' · '+(s.burning?'burning':'damaged')+' · '+Math.ceil(vitality(s)*100)+'% hull')
 }
 function effects(muzzle){
