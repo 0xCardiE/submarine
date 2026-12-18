@@ -1,5 +1,6 @@
+import {bedVertex,landing} from './resting'
 import {shoals} from './marine'
-import {shipModel} from './fleet'
+import {shipModel,sizeOf} from './fleet'
 import * as T from 'three'
 import {foliage} from './masonry'
 import {batch} from './life'
@@ -99,14 +100,20 @@ export function seabed(scene){
  return wreckPool.get(key)
  }
  let ox=Infinity,oz=Infinity
+ let excluded=[]
  function rebuild(){
  rocks.clear();meadow.clear()
  for(let i=0;i<pos.count;i++){
  const x=pos.getX(i),z=pos.getZ(i),a=ox+x,c=oz-z,r=random(a,c)
  const d=bottom(a,c)
- const y=-Math.max(3,d)-.6-r()*.43
+ const y=bedVertex(a,c);r()
  pos.setY(i,y)
  if(d<6||Math.hypot(x,z)>188)continue
+ // Leave the grounding footprint clear of decorative rock stacks.
+ if(excluded.some(q=>{
+ const angle=q.course*Math.PI/180,dx=a-q.x,dz=c-q.z
+ return Math.abs(dx*Math.sin(angle)+dz*Math.cos(angle))<(q.split?96:77)*(q.span||1)+13&&Math.abs(dx*Math.cos(angle)-dz*Math.sin(angle))<28
+ }))continue
  if(a%96===0&&c%96===0&&d>15&&d<80&&r()<.65){
  // Paired stacks of limestone meet over a narrow grotto.
  for(let j=0;j<=16;j++){
@@ -128,7 +135,9 @@ export function seabed(scene){
  return (p,t,below,east,north,eye)=>{
  g.visible=below
  if(!below)return
- if(Math.hypot(p.x-ox,p.z-oz)>54){
+ const nearby=(p.wrecks||[]).filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<350)
+ if(Math.hypot(p.x-ox,p.z-oz)>54||excluded.length!==nearby.length||nearby.some((q,i)=>q.x!==excluded[i].x||q.z!==excluded[i].z)){
+ excluded=nearby
  ox=Math.round(p.x/8)*8;oz=Math.round(p.z/8)*8
  origin.value.set(ox,-oz);rebuild()
  }
@@ -140,19 +149,22 @@ export function seabed(scene){
  const used=new Map()
  rust.clear()
  for(const q of p.wrecks||[]){
+ if(p.deepWatch&&p.follow!=null&&q.x===p.x&&q.z===p.z)continue
  if(Math.hypot(q.x-p.x,q.z-p.z)>205||p.time-q.time<(q.duration||70))continue
  const root=new T.Object3D()
  const depth=bottom(q.x,q.z)
  if(depth<6)continue
  if(Number.isInteger(q.type)&&q.type>=0&&q.type<6){
  const n=used.get(q.type)||0;used.set(q.type,n+1)
- const yaw=-Math.PI/2-(q.course||0)*Math.PI/180
- for(const part of q.split?[-1,1]:[0]){
- const hull=wreckHull(q.type,part,n)
+ const rest=landing(q,1,0,0,0,q.split?1:0),span=sizeOf[q.type]
+ for(const part of rest.parts){
+ const hull=wreckHull(q.type,part.side,n)
  hull.visible=true
- hull.position.set(q.x-ox+part*13*Math.cos(yaw),-depth+1,oz-q.z-part*13*Math.sin(yaw))
- hull.rotation.set(.46+part*.32,yaw+part*.14,.024,'YXZ')
- hull.scale.setScalar(q.span||.77);hull.scale.y*=Math.min(1,(depth-3)/26)
+ hull.rotation.set(rest.roll,rest.yaw,rest.pitch,'YXZ')
+ hull.position.set(part.side*16*span,0,0).applyQuaternion(hull.quaternion)
+ hull.position.add(new T.Vector3(q.x-ox,part.y,oz-q.z))
+ hull.rotateZ(part.rotation)
+ hull.scale.setScalar(span)
  }
  continue
  }

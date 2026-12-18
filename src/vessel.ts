@@ -1,3 +1,4 @@
+import {tornSteel} from './steel'
 import * as T from 'three'
 import {mergeGeometries,mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -224,11 +225,12 @@ export function vessel(){
  for(int i=0;i<4;i++){
  vec2 centre=i==0?vec2(-13.,.84):i==1?vec2(16.,-.54):i==2?vec2(1.,3.55):vec2(-23.,-2.);
  vec2 d=(localPos.zy-centre)*vec2(.34,.82);
+ d.y+=.23*sin(d.x*4.+float(i)*3.);
  dent+=exp(-dot(d,d)*1.62)*clamp((wear-float(i)*.21)*5.,0.,1.);
  }
  transformed.x*=1.-.21*dent;
  #include <project_vertex>`)
- shader.fragmentShader='uniform float wear;varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.fragmentShader=tornSteel+'uniform float wear;varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float wash=.91+.06*sin(localPos.x*118.+sin(localPos.z*2.3))+.05*sin(211.*localPos.x+localPos.z);
  float grain=fract(sin(dot(floor(localPos*52.),vec3(3.27,5.21,7.77)))*378.52);
  float nearDetail=1.-smoothstep(.02,.16,length(fwidth(localPos)));
@@ -244,17 +246,14 @@ export function vessel(){
  if(localPos.y<-.42)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.043,.026),.68);
  if(wear>0.){
    vec2 panel=localPos.zy;
-   float chip=.09*sin(panel.x*7.+sin(panel.y*13.))+.16*grain+.05*sin(panel.y*21.);
+   float scarWidth=length(fwidth(panel));
    for(int i=0;i<4;i++){
      float damage=clamp((wear-float(i)*.21)*5.,0.,1.);
      if(damage<=0.)continue;
      vec2 q=panel-(i==0?vec2(-13.,.84):i==1?vec2(16.,-.54):i==2?vec2(1.,3.55):vec2(-23.,-2.));
-     q.y+=q.x*.093;
-     float d=length(q*vec2(.31,.83))+chip;
-     float s=.42+damage*.79;
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.043,.018),.85*(1.-smoothstep(.6*s,1.52*s,d)));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.25),1.-smoothstep(.0,.13,abs(d-.66*s)));
-     if(d<.59*s)diffuseColor.rgb=vec3(.006,.009,.009)+grain*.01;
+     float seed=11.7*float(i)+sign(localPos.x)*2.1;
+     vec2 scale=i==1?vec2(.24,1.74):i==2?vec2(.66,1.25):vec2(.31,.93);
+     diffuseColor.rgb=rupture(diffuseColor.rgb,q*scale,seed,damage,scarWidth*.45);
    }
  }
  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>

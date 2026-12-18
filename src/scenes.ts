@@ -17,7 +17,7 @@ export const scenes=[
  ['Abandon ship','Stern first','Check that the damaged end settles first and flames die at the water.',105],
  ['Abandon ship','Capsize','Watch the list increase and check the waterline against the bridge.',105],
  ['Abandon ship','Tanker rupture','Check the flash, separation, drifting smoke and two sinking halves.',105],
- ['Abandon ship','Under the surface','Check the descending silhouette from below the waterline.',62],
+ ['Abandon ship','Under the surface','Watch the low end touch sand first, then the other end settle without passing through.',62],
  ['Abandon ship','Survivors','Watch lifebelts and hands track the moving surface after the ship disappears.',18],
  ['Effects','Fire and smoke','Look for flame roots on deck, glowing steel and smoke drifting downwind.',20],
  ['Effects','Hull strike','Check flash, fragments and the persistent impact scar.',8],
@@ -73,7 +73,7 @@ export function clip(i,render){
  if(i===2||i===27){rear=true;angle=0;rise=.02;spread=.92}
  if(i===3){p.depth=Math.max(14,bottom(p.x,p.z)-10);p.wrecks=[{type:0,x:p.x+9,z:p.z+32,time:0,course:75,span:.92}];angle=0;rise=.43}
  if(i===24){angle=0;rise=.05;p.incoming={kind:'Depth charge',start:350,end:359,level:24,to:move(p,180,51)}}
- if(i===29)p.hull=28
+ if(i===29){p.hull=28;angle=-1.52;rise=.05}
  }else if(i===34)spread=.69
  else if(i===25){station='deck';spread=1.15;p.arc=32;p.gunReady=354.5}
  else if(i===20||i===21){p.splash={...move(p,0,180),time:350,gun:i===20};spread=.49}
@@ -88,12 +88,12 @@ export function clip(i,render){
  if(i===10)p.tilt=.54
  if(i===11)p.tilt=.036
  if(i>=10&&i<=19){
- const age=u+(i===16?38:i===17?110:0)
+ const age=u+(i===16?43:i===17?110:0)
  const hit=i===13?39:i===14?0:-27
- Object.assign(s,{burning:true,hp:i>=18?4:0,ignition:344,scars:[{x:hit,y:4,side:1,r:5,time:344}]})
+ Object.assign(s,{burning:true,hp:i>=18?4:0,ignition:344,scars:[{x:hit,y:4,side:i===19?-1:1,r:5,time:344}]})
  if(i<18)Object.assign(s,{sunk:p.time-age,duration:105,people:8,oil:i===15,split:i===15,blast:i===15&&age>=5,blastAt:5,flash:i===15&&age>=5?355:-20})
- if(i===19){s.flash=350;spread=.51}
- if(i>=12&&i<=17){station='view';p.follow=0;p.deepWatch=i===16;spread=1.06;rise=.23}
+ if(i===19){s.flash=350;spread=.18;s.x=p.x-27*span+u*.28}
+ if(i>=12&&i<=17){station='view';p.follow=0;p.deepWatch=i===16;if(i===16)p.wrecks=[{...s,time:s.sunk,span}];spread=i===16?1.64:i===17?.67:1.06;rise=i===17?.075:.23}
  }
  if(i===23)p.incoming={...s,kind:'Torpedo',start:350,end:358,to:{x:p.x,z:p.z}}
  }

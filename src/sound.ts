@@ -1,3 +1,4 @@
+import {storage as localStorage} from './sandbox'
 import {hydro} from './patrol'
 let nextScrew=0,nextFly=0
 import {dist,ports} from './world'

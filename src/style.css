@@ -428,3 +428,10 @@ dialog.yardView::backdrop{background:transparent;backdrop-filter:none}
 #bench #storage{display:none}
 #bench #criterion{font-size:11px}
 }
+#exercise{position:absolute;inset:0;border:0;transform-origin:top left;background:#08151b}
+#bench.expanded{display:block}
+#bench.expanded aside,#bench.expanded #inspectArea>:not(#stage,#liveTools){display:none}
+#bench.expanded #inspectArea{height:100dvh;padding:4px;gap:4px}
+#bench.expanded #liveTools{justify-content:end}
+#liveTools small{margin-right:auto}
+#bench #filters button{flex:1;padding:6px 3px;font-size:14px}

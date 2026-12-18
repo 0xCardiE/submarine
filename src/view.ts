@@ -1,3 +1,6 @@
+import {swimmer} from './rescue'
+import {tornSteel} from './steel'
+import {landing,bedField} from './resting'
 import {shellPoint} from './shell'
 import {casualty,flooding} from './damage'
 import {profile,level,resolution,supersample} from './graphics'
@@ -728,21 +731,14 @@ export function createView(canvas,height){
  freeboard=diveLevel>0.?diveLevel-atSea.y:spectral>.5?max(0.,atSea.y):atSea.y-waterLevel;
  #include <project_vertex>
  `)
- shader.fragmentShader='uniform vec4 hits[4]; uniform float part;varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.||part*(steel.x+sin(steel.y*1.7)+.4*sin(steel.z*3.))<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>',`
+ shader.fragmentShader=tornSteel+'uniform vec4 hits[4]; uniform float part;varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.||part*(steel.x+sin(steel.y*1.7)+.4*sin(steel.z*3.))<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>',`
+ float scarWidth=length(fwidth(steel.xy));
  for(int j=0;j<4;j++){
  vec4 wound=hits[j];
  if(wound.z==0.)break;
- float ash=length(vec2((steel.x-wound.x)*.081,(steel.y-9.)*.14));
- float charred=(1.-smoothstep(.16,1.42,ash+.11*sin(steel.x*3.2+steel.y)+.08*cos(steel.x*9.5)));
- diffuseColor.rgb*=1.-.91*charred;
  if(steel.z*wound.w<0.)continue;
  vec2 delta=(steel.xy-wound.xy)/wound.z;
- float grit=sin(steel.x*11.+steel.y*5.)*.064+.087*sin(steel.y*8.-steel.x*4.);
- float r=length(delta*vec2(.86,1.24))+grit;
- float soot=length(vec2(delta.x+.12*sin(steel.y),max(0.,delta.y)*.36+min(delta.y,0.)));
- diffuseColor.rgb*=1.-.84*(1.-smoothstep(.41,2.1,soot+grit));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.035,.01),exp(-abs(r-.84)*7.)*.9);
- diffuseColor.rgb*=.04+.96*smoothstep(.46,.79,r);
+ diffuseColor.rgb=rupture(diffuseColor.rgb,delta,wound.x*.47+wound.y,1.,scarWidth/wound.z);
  }
  diffuseColor.rgb*=.65+.35*smoothstep(0.,1.4,freeboard);\n#include <roughnessmap_fragment>`)
  }
@@ -788,10 +784,13 @@ export function createView(canvas,height){
  const yaw=p.heading*rad,a=outside?yaw+orbit:p.bearing*rad
  // Pull back from the screws as the stern camera moves around the hull.
  const close=rear?Math.max(0,Math.cos(orbit))**2:0
- const rescueZoom=follow?.people&&!follow.rescued?T.MathUtils.smoothstep((p.time-follow.sunk)/duration(follow),.76,1.08):0
- const radiusBoat=deep?96:launch?launch.radius:follow?T.MathUtils.lerp(165*sizeOf[follow.type]+60,52,rescueZoom):rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),21,waterline)
- const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+(follow?follow.x-p.x:0)-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-3.92*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
- const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+(follow?follow.z-p.z:0)-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-3.92*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
+ const rescueZoom=!deep&&follow?.people&&!follow.rescued?T.MathUtils.smoothstep((p.time-follow.sunk)/duration(follow),.76,1):0
+ const focus=rescueZoom?swimmer(follow,p.time-follow.sunk,Math.min(follow.people-1,2)):follow
+ const focusX=follow?T.MathUtils.lerp(follow.x,focus.x,rescueZoom)-p.x:0
+ const focusZ=follow?T.MathUtils.lerp(follow.z,focus.z,rescueZoom)-p.z:0
+ const radiusBoat=deep?96:launch?launch.radius:follow?T.MathUtils.lerp(165*sizeOf[follow.type]+60,15,rescueZoom):rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),21,waterline)
+ const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-3.92*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
+ const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-3.92*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
  surface.position.set(ox-p.x,0,p.z-oz);surface.material.uniforms.modelOffset.value.set(ox-p.x,p.z-oz);surface.visible=p.depth<=12
@@ -885,8 +884,8 @@ export function createView(canvas,height){
  }
  if(outside){
  const crest=activeOcean?ocean.height(p.x+east,p.z+north):0
- if(!below)eye=follow?6+lift:T.MathUtils.lerp(eye,Math.max(crest+1.6,3.8+rise*10+storm*1.15),waterline)
- bob=follow?rise-.03:T.MathUtils.lerp(rise-.045,(eye-(10-p.depth))/(radiusBoat*spread*h/w)+.05,waterline)
+ if(!below)eye=follow?Math.max(1.7,crest+1.25,6+lift-4.45*rescueZoom):T.MathUtils.lerp(eye,Math.max(crest+1.6,3.8+rise*10+storm*1.15),waterline)
+ bob=follow?T.MathUtils.lerp(rise-.03,(eye-.29)/(radiusBoat*spread*h/w)+.053,rescueZoom):T.MathUtils.lerp(rise-.045,(eye-(10-p.depth))/(radiusBoat*spread*h/w)+.05,waterline)
  }
  mount.base.visible=p.depth<1.6
  mount.pose(yaw-(deck?p.bearing:p.mountLook??p.heading)*rad,p.arc??30,age)
@@ -899,7 +898,11 @@ export function createView(canvas,height){
  own.group.rotation.set(-trim.pitch*coupling,-yaw,trim.roll*coupling+(p.yaw||0)*Math.min(1,Math.abs(p.speed)/10)*.012*coupling,'YXZ')
  }
  if(below){
- if(deep){eye=0;bob=-.02}
+ if(deep){
+ const bed=bedField(p.x,p.z)
+ eye=Math.max(0,p.depth+bed(p.x+east,p.z+north)+4)
+ bob=(eye+3)/(radiusBoat*spread*h/w)-.035
+ }
  else if(!rear&&!p.projectile){
  eye=T.MathUtils.lerp(eye,p.depth-1.25,waterline)
  bob=T.MathUtils.lerp(rise-.045,(eye-2)/(radiusBoat*spread*h/w)+.05,waterline)
@@ -978,9 +981,10 @@ export function createView(canvas,height){
  const stay=1-T.MathUtils.smoothstep(sink,0,.35)
  pose.roll+=wound.side*.135*flood*stay;pose.drop+=1.55*flood*stay;pose.pitch-=wound.x*.00062*flood*stay
  }
+ let split=0
  if(g.userData.half){
  const aft=g.userData.half,bow=g.children[0]
- const split=s.split&&s.blast?T.MathUtils.smoothstep(p.time-s.sunk-s.blastAt,0,18):0
+ split=s.split&&s.blast?T.MathUtils.smoothstep(p.time-s.sunk-s.blastAt,0,18):0
  aft.visible=split>0
  bow.material.userData.part.value=split>0?-1:0
  bow.position.x=-16*split;aft.position.x=16*split
@@ -1013,12 +1017,24 @@ export function createView(canvas,height){
  g.children[0].material.userData.under.value=deep?p.depth:0
  g.position.set(s.x-p.x,bob-pose.drop*span+(deep?p.depth:0),p.z-s.z)
  g.rotation.set(motion.roll+g.userData.bank+pose.roll,-Math.PI/2-s.course*rad,motion.pitch+pose.pitch,'YXZ')
+ if(sinking){
+ const rest=landing(s,sink,pose.drop*span-bob,g.rotation.z,g.rotation.x,split)
+ g.rotation.set(rest.roll,rest.yaw,rest.pitch,'YXZ')
+ g.position.y=rest.parts[0].y+(deep?p.depth:0)
+ for(const part of rest.parts){
+ const mesh=part.side===1?g.userData.half:g.children[0]
+ mesh.rotation.z=part.rotation
+ // Convert relative vertical displacement to the listed hull's frame.
+ mesh.position.set(0,(part.y-rest.parts[0].y)/span,0).applyQuaternion(g.quaternion.clone().invert())
+ mesh.position.x+=part.side*16*split
+ }
+ }else g.children[0].position.y=g.children[0].position.z=0
  poses?.set(s.i,{rise:g.position.y,pitch:g.rotation.z,roll:g.rotation.x})
  let hit=p.time-s.flash;update(s,t,day,hit,p.time)
  core.visible=p.depth<=12&&s.visible&&hit<(s.hp>0?.62:1.6)
  if(core.visible){core.position.copy(g.position);core.position.y+=10+hit*12;core.scale.setScalar((s.hp>0?6:14)+Math.sqrt(hit)*(s.blast?96:s.hp>0?19:45));core.material.opacity=Math.max(0,1-hit/(s.blast?1.15:.57));core.rotation.x=t}
  g.visible=deep||p.depth<=12&&s.visible;g.scale.setScalar(span)
- if(deep){core.visible=false;g.userData.wake.visible=false;g.children.slice(1,45).forEach(b=>b.visible=false);return}
+ if(deep){if(actor.fx)actor.fx.group.visible=false;core.visible=false;g.userData.wake.visible=false;g.children.slice(1,45).forEach(b=>b.visible=false);return}
  if(sinking||s.burning||hit<3){
  if(!actor.fx){actor.fx=shipEffects(core.material.map);scene.add(actor.fx.group)}
  g.updateMatrixWorld(true)

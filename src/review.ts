@@ -6,11 +6,12 @@ import {clip} from './scenes'
 document.body.innerHTML=`<section id="bench">
  <aside><div class="row"><h2>Simulation <em>review</em></h2><button id="leave">Menu</button></div>
  <small id="scorecard"></small><input type="search" placeholder="Find an action…" id="findCheck" aria-label="Find an action">
- <div class="row" id="filters"><button>All</button><button>Clips</button><button>Open</button><button>Fix</button></div>
+ <div class="row" id="filters"><button>All</button><button>Clips</button><button>Live</button><button>Open</button><button>Fix</button></div>
  <div id="catalog"></div></aside>
  <section id="inspectArea">
  <div class="row"><button id="previous">‹ Prev</button><small id="category"></small><button id="next">Next ›</button></div>
  <div id="stage"><canvas id="preview"></canvas><div id="message">Loading sea…</div></div>
+ <div class="row" id="liveTools"><small>Live game · Temporary save</small><button id="restart">Restart</button><button id="expand">Expand</button></div>
  <div class="row" id="transport"><button id="playback">Hold</button><button id="resetClip">↺</button><input id="seek" aria-label="Clip time" type="range" min="0" step=".01"><span id="seconds"></span><button id="speed">1×</button><button id="closer">Zoom 1×</button></div>
  <div><h2 id="subject"></h2><p id="criterion"></p></div>
  <div class="row" id="verdicts"><button>Open</button><button>Pass</button><button>Fix</button><input id="notes" placeholder="Review notes…" aria-label="Notes"><button id="exportList">Export</button></div>
@@ -37,13 +38,13 @@ function list(){
  let previous=''
  checks.forEach(([group,name,note,length],i)=>{
  const status=entry(i).status
- if(filter===1&&!length||filter===2&&status!=='Open'||filter===3&&status!=='Fix'||!(group+' '+name+' '+note).toLowerCase().includes(el('findCheck').value.toLowerCase().trim()))return
+ if(filter===1&&!length||filter===2&&length||filter===3&&status!=='Open'||filter===4&&status!=="Fix"||!(group+' '+name+' '+note).toLowerCase().includes(el('findCheck').value.toLowerCase().trim()))return
  visible.push(i)
  if(previous!==group){
  const h=document.createElement('small');h.textContent=group;host.append(h);previous=group
  }
  const b=document.createElement('button')
- b.textContent=(status==='Pass'?'✓ ':status==='Fix'?'! ':length?'▷ ':'· ')+name
+ b.textContent=(status==='Pass'?'✓ ':status==='Fix'?'! ':length?'▷ ':'↗ ')+name
  b.className=status+(index===i?' current':'')
  b.onclick=()=>select(i)
  host.append(b)
@@ -63,8 +64,19 @@ function select(i){
  el('seek').max=length
  el('transport').hidden=!length
  el('preview').hidden=!length||failed
+ el('liveTools').hidden=!!length
  el('message').hidden=!!length&&!!render&&!failed
- el('message').textContent=!length?'Hands-on check · Test in a patrol or from the main menu.':failed?'WebGL 2 unavailable · Checklist still usable.':'Loading sea…'
+ el('message').textContent=!length?'Opening exercise…':failed?'WebGL 2 unavailable · Checklist still usable.':'Loading sea…'
+ el('exercise')?.remove()
+ if(!length){
+ const frame=document.createElement('iframe')
+ frame.id='exercise';frame.title=title
+ const url=new URL(location.href);url.hash='trial/'+(i+1)
+ frame.src=url.href
+ frame.onload=()=>{if(frame.isConnected)el('message').hidden=true}
+ el('stage').append(frame)
+ fit()
+ }else expand(false)
  player=length&&render?clip(i,render):null
  list()
  el('catalog').querySelector('.current')?.scrollIntoView({block:'nearest'})
@@ -77,13 +89,26 @@ function labels(){
  el('seconds').textContent=time.toFixed(1)+' s'
  el('seek').value=time
 }
+function fit(){
+ const frame=el('exercise')
+ if(!frame)return
+ const w=el('stage').clientWidth,h=el('stage').clientHeight
+ const k=Math.min(1,w/(w<480?380:820),h/520)
+ frame.style.cssText='width:'+w/k+'px;height:'+h/k+'px;transform:scale('+k+')'
+}
+function expand(on){
+ el('bench').classList.toggle('expanded',on)
+ el('expand').textContent=on?'Back to review':'Expand'
+}
+el('expand').onclick=()=>expand(!el('bench').classList.contains('expanded'))
+el('restart').onclick=()=>select(index)
 el('leave').onclick=()=>{location.hash='';location.reload()}
 el('findCheck').oninput=list
 Array.from(el('filters').children).forEach((b:any,i)=>b.onclick=()=>{filter=i;list()})
 for(const b of el('verdicts').querySelectorAll('button:not(#exportList)'))b.onclick=()=>{persist({status:b.textContent});list()}
 el('notes').oninput=e=>persist({notes:e.target.value})
 el('exportList').onclick=()=>{
- const content=checks.map(([group,name,note,length],i)=>[i+1,group,name,length?'Clip':'Hands-on',note,entry(i).status,entry(i).notes])
+ const content=checks.map(([group,name,note,length],i)=>[i+1,group,name,length?'Clip':'Live exercise',note,entry(i).status,entry(i).notes])
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([JSON.stringify({columns:['No','Group','Action','Review','Criteria','Status','Notes'],checks:content},null,2)],{type:'application/json'}))
  link.download='Adriatic-review.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
@@ -97,7 +122,7 @@ el('seek').oninput=e=>{time=+e.target.value;playing=false;dirty=true;labels()}
 el('resetClip').onclick=()=>{time=0;playing=dirty=true;labels()}
 el('speed').onclick=()=>{speed=speed===1?.25:speed===.25?2:1;labels()}
 el('closer').onclick=()=>{zoom=zoom===1?1.5:zoom===1.5?2:1;dirty=true;labels()}
-new ResizeObserver(()=>dirty=true).observe(el('stage'))
+new ResizeObserver(()=>{dirty=true;fit()}).observe(el('stage'))
 function frame(now){
  const dt=last?Math.min(.2,(now-last)/1000):0;last=now
  if(player&&(playing||dirty)){
@@ -112,5 +137,5 @@ function frame(now){
 select(index)
 loadWorld().then(()=>{
  render=createView(el('preview'),height)
- select(index);requestAnimationFrame(frame)
-}).catch(e=>{console.error(e);failed=true;select(index)})
+ if(checks[index][3])select(index);requestAnimationFrame(frame)
+}).catch(e=>{console.error(e);failed=true;if(checks[index][3])select(index)})

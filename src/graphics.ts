@@ -1,3 +1,4 @@
+import {storage as localStorage} from './sandbox'
 export const profiles=[
  {name:'Low',width:960,dpr:.82,mirror:320,range:3400,fish:18,info:'Lightweight water · reduced scenery distance'},
  {name:'Medium',width:1280,dpr:1,mirror:480,range:6000,fish:40,info:'Spectral waves · compact reflections'},
