@@ -143,3 +143,26 @@ One hit completes either watch. If you miss, you can still finish after two and 
 Later orders include dispatch and supply stops on the surface, and a convoy inspection. For the inspection, identify a ship and visit the rendezvous. If you have reached the marker first, open the glass there.
 |
 The report lets you replay the track, change commands and choose shore leave. The shipping timetable advances while you are away. The campaign closes on 8 May 1945.`])
+
+book.push(
+['Special orders','Beyond the convoy routes',`Choose <strong>Missions → Special assignments</strong> for nine independent voyages. Your career autosave is protected. Save a standalone voyage in a numbered slot before leaving it.
+|
+<strong>Cast off</strong> plots a route to the marker. At the marker the engines stop and the clock returns to normal. Watch the order in the upper left. For transfers, stay within 210 m, fully surfaced and at 2 kt or less. When the crew is ready, select the action below the order.
+|
+The Orange Flare and Night Ferry have deadlines. A second call for help may arrive. Taking three more people aboard earns 75 points and needs 24 seconds of uninterrupted transfer. If you leave the area or dive, the second transfer must start over. The deadline still applies.
+|
+For No Reply the crew listens submerged. Once the signal is located, surface to collect the log. On The Outer Roads keep the passing ship in your sight until its name appears. On White Water and A Winter Parcel hold still at the surface until the timer runs down.
+|
+On the chart choose <strong>Return</strong> after the task. The Long Way Home already starts with a return course if you accept the orders. <strong>Stop route</strong> cancels automatic steering. Arrive on the surface to finish.`],
+['Shore leave','Your next command',`Complete a career patrol and open <strong>Naval station</strong> on the report. Choose a section of the quay to inspect your boat. The engine works show what the yard restored. Fit a new battery, tank or pumps. At 600 points a Series II command adds 20% to fuel and battery endurance.
+|
+In Crew, commend one sailor per completed patrol. Trust follows the sailor between watches and improves performance. The Orders desk accepts requests after the second watch. Automatic orders include an inspection on patrol three and special voyages starting on patrol four.
+|
+Read the press archive or play Film for a chronological record of completed patrols. Return to the report to select a boat and leave period. Time ashore advances the calendar and shipping schedules. The war ends on 8 May 1945.`],
+['Cameras','Watching a patrol',`In the watch menu, switch <strong>Torpedo camera</strong> on before a launch. The view travels with the shot until it ends, then slows for five seconds. Return or Escape takes you straight back. Your boat is still at sea and the watch continues.
+|
+When watching a sinking, select <strong>Below water</strong> for a submerged view and <strong>Waterline</strong> to return. These controls move the camera only.
+|
+Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Drag to orbit, scroll to change distance and use W A S D to move. Save PNG captures the view without the controls. Return resumes the watch.
+|
+At debrief, <strong>Patrol track → Play track</strong> runs through recorded positions, depth and hull condition. Drag the slider to inspect a particular sample.`])

@@ -1,3 +1,4 @@
+import {dist,ports} from './world'
 import effects from './effects.json'
 import {duration} from './encounter'
 import clips from './voices.json'
@@ -63,6 +64,7 @@ export function mix(p,playing){
  rainBus.gain.setTargetAtTime(playing&&p.depth<=12?rain*(under?.13:.62):0,now,.15)
  if(!playing)return
  mechanical(p,now)
+ quayside(p,now)
  if(now>nextCreak){
  const side=Math.random()-.5
  const pitch=230+Math.random()*180
@@ -277,4 +279,40 @@ export function signal(event:'dive'|'launch'|'alert'){
  }
  layer(390,3,.32,.017,duration,start-ac.currentTime)
  })
+}
+
+// Original four-bar motif. Bowed voices drift a few cents apart over a bass pedal.
+let beat=0,barTime=0,musicBus,harbourAt=0
+export function overture(on){
+ if(!ac)return
+ if(!musicBus){musicBus=ac.createGain();musicBus.connect(bus)}
+ const now=ac.currentTime
+ musicBus.gain.setTargetAtTime(on?.75:0,now,.28)
+ if(!on||now<barTime)return
+ const chord=[[38,45,53,64],[34,41,50,62],[36,43,52,60],[33,40,49,57]][beat>>2]
+ const melody=[69,72,76,74,72,69,65,67,67,64,62,60,61,64,69,67][beat]
+ for(const key of (beat%4?[melody]:[...chord,melody])){
+ const dur=key===melody?1.66:4.7
+ for(const cents of [-5,5]){
+ const src=ac.createOscillator(),v=ac.createGain(),lp=ac.createBiquadFilter()
+ src.type=key<50?'triangle':'sawtooth';lp.frequency.value=key<60?540:1050
+ src.frequency.value=440*2**((key-69)/12);src.detune.value=cents
+ v.gain.setValueAtTime(0,now);v.gain.linearRampToValueAtTime(key<50?.048:.016,now+.36)
+ v.gain.exponentialRampToValueAtTime(.0001,now+dur)
+ src.connect(lp);lp.connect(v);v.connect(musicBus);src.start();src.stop(now+dur)
+ }
+ }
+ beat=(beat+1)%16;barTime=now+.94
+}
+function quayside(p,now){
+ if(p.depth>1||now<harbourAt)return
+ harbourAt=now+11+Math.random()*15
+ if(!ports.some(port=>dist(p,port)<1500))return
+ const pan=Math.sin(p.x)*.6
+ for(const ratio of [1,2.01,2.64,4.14]){
+ for(let j=0;j<2;j++)layer(330*ratio,110,.63/ratio,.025,4.6,j*1.6,pan)
+ }
+ layer(105,12,1.24,.38,2.4,6,-pan)
+ layer(212,21,.78,.26,2,6,-pan)
+ for(let j=0;j<3;j++)layer(1430,43,.23,.09,.55,3.8+j*.47,pan,.51)
 }

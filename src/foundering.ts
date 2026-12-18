@@ -109,7 +109,8 @@ export function shipEffects(map){
  v.layers.set(1);group.add(v);return v
  }
  const flames=Array.from({length:9},(_,j)=>flame(j))
- group.add(...flames)
+ const slick=Array.from({length:12},(_,i)=>flame(i+9))
+ group.add(...flames,...slick)
  const swimmers=castaways(group)
  const glow=new T.PointLight(0xff8423,0,76,2)
  group.add(glow)
@@ -136,6 +137,18 @@ export function shipEffects(map){
  if(!group.visible)return
  swimmers(s,p,t,sample)
  const wind=breeze(t,storm)
+ for(let j=0;j<slick.length;j++){
+ const v=slick[j],age=p.time-s.sunk
+ v.visible=!!s.oil&&f>0&&age>4&&f<.96
+ if(!v.visible)continue
+ const a=j*2.4,r=(10+Math.sqrt(age)*4)*(.65+.32*Math.sin(j*47))
+ const x=s.x+r*Math.sin(a),z=s.z+r*Math.cos(a)
+ const h=(6+2*Math.sin(t*2+j))*smooth(age,4,11)*(1-smooth(f,.72,.96))
+ v.position.set(x-p.x,sample(x,z)+.48*h,p.z-z)
+ v.scale.set(h*1.6,h,1)
+ const u=v.material.uniforms
+ u.phase.value=j*5+t*2;u.wind.value=wind.x*Math.cos(angle)+wind.z*Math.sin(angle);u.heat.value=.81
+ }
  const blast=s.blast?Math.exp(-hit*.71):0
  glow.intensity=0
  // Transform just the anchors. Gravity, wind and the sea stay in world space.

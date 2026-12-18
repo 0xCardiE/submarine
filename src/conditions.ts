@@ -6,12 +6,16 @@ export function conditions(p){
  const sunHeight=-Math.cos(phase+.22)
  const day=Math.max(0,Math.min(1,(sunHeight+.15)*4.7))
  const hour=(p.time+p.start)%86400/3600
- const {shift,drift,fog}=frontAt(p)
+ const {shift,drift,fog:bank}=frontAt(p)
+ const month=new Date(Date.UTC(1944,8,16)+((p.dayOffset||0)*86400+p.time+p.start)*1000).getUTCMonth()
+ const winter=month<3||month>9
+ const mist=Math.max(0,1-Math.abs(hour-6)/2)*Math.max(0,Math.sin(p.x*.00013+p.z*.00042+shift*2))
+ const fog=Math.min(.91,bank+.69*mist)
  const f=((p.time/960+p.front+shift+drift*Math.min(1,p.time/1800))%fronts.length+fronts.length)%fronts.length,i=Math.floor(f),frac=f-i
  const k=Math.max(0,Math.min(1,(frac-.56)/.44))
- const storm=fronts[i]+(fronts[(i+1)%fronts.length]-fronts[i])*k*k*(3-2*k)
+ const storm=p.gale?.97:Math.min(1,(winter?1.23:1)*(fronts[i]+(fronts[(i+1)%fronts.length]-fronts[i])*k*k*(3-2*k)))
  const rain=Math.max(0,(storm-.3)/.7)
- return {fog,day,storm,rain,phase,sunHeight,period:hour<4.8||hour>=18.9?'Night':hour<7?'Dawn':hour<17?'Day':'Dusk',name:storm>.79?'Heavy seas':storm>.3?'Rain':fog>.32?'Fog':storm>.12?'Cloudy':'Fair'}
+ return {fog,day,storm,rain,phase,sunHeight,period:hour<4.8||hour>=18.9?'Night':hour<7?'Dawn':hour<17?'Day':'Dusk',bora:winter&&storm>.67,name:winter&&storm>.67?'Bora':storm>.79?'Heavy seas':storm>.3?'Rain':fog>.32?'Fog':storm>.12?'Cloudy':'Fair'}
 }
 export function heave(t,storm){return .0015*Math.sin(t*.58)+storm*storm*(.010*Math.sin(t*.78)+.004*Math.cos(t*1.05))}
 export function frontAt(p){

@@ -98,7 +98,7 @@ export function dockLife(g,x,z,len,ground,secondary){
  }
  }
  const cx=x+3,cz=z+len*.62
- function update(t,distance,sample,wake){
+ function update(t,distance,sample,wake,hour=12){
  group.visible=distance<3600
  if(!group.visible)return
  b.clear();crew.clear()
@@ -133,10 +133,11 @@ export function dockLife(g,x,z,len,ground,secondary){
  crew.pose(j,t,x+(j%2?1:-1)*(1.3+j%3),2.26,z+12+j*(len-24)/10+(walking?7*Math.sin(a):0),walking?Math.cos(a)>0?-1.57:1.57:.4,1,walking?Math.abs(Math.cos(a)):0,!walking,true)
  }
  for(const {u,side,root} of boats){
- const a=phase*.58+side,cz=z+len+45+48*Math.sin(a)
+ const activity=T.MathUtils.smoothstep(hour,5,6)*(1-T.MathUtils.smoothstep(hour,19,20))
+ const a=phase*.28+side,cz=z+len-3+48*(1+Math.sin(a))*activity
  root.position.set(u,sample(u,cz),cz);root.rotation.set(.053*Math.sin(t*1.4+side),Math.PI*(.5-.5*Math.tanh(7*Math.cos(a))),.075*Math.sin(t+side),'YXZ');root.updateMatrix()
  const add=(k,x,y,z,w,h,d,c,r=0)=>put(k,x,y,z,w,h,d,c,r,0,0,root.matrix)
- wake(u,cz,root.rotation.y,Math.abs(Math.cos(a)))
+ if(activity>0)wake(u,cz,root.rotation.y,activity*Math.abs(Math.cos(a)))
  for(const s of [-1,1]){
  for(let k=-4;k<=3;k+=2)add(2,s*1.86,1.63,k,.046,.64,.046,iron)
  add(1,s*1.86,1.94,-1,.064,.08,6.17,iron)
@@ -161,4 +162,15 @@ export function dockLife(g,x,z,len,ground,secondary){
  b.finish();crew.finish()
  }
  return {update,dispose:()=>{crew.dispose();b.dispose()}}
+}
+
+// A soft-edged beam fades into the haze at the end of its sweep.
+export function lantern(parent,x,y,z,range){
+ const cone=new T.ConeGeometry(range*.061,range,24,1,true).translate(0,-range/2,0).rotateZ(Math.PI/2)
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{power:{value:0}},
+ vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 v;uniform float power;void main(){gl_FragColor=vec4(1.,.86,.55,power*v.y*v.y);}`})
+ const beam=new T.Mesh(cone,mat);beam.layers.set(1);parent.add(beam)
+ beam.position.set(x,y,z);beam.rotation.order='YXZ';beam.rotation.z=-.048
+ return {update(angle,day){beam.visible=day<.66;beam.rotation.y=angle;mat.uniforms.power.value=.27*(1-T.MathUtils.smoothstep(day,0,.66))},dispose(){mat.dispose();cone.dispose()}}
 }

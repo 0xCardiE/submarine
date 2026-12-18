@@ -1,8 +1,8 @@
-# Adriatic Watch — eighth edition
+# Adriatic Watch — Career and coastal update
 
 An original, fictional single-player submarine game built with Three.js, TypeScript, Web Audio and the Adriatic map from 0xCardiE/adriatic1575. Open Adriatic-Watch.html in a modern WebGL 2 browser. The game embeds the charts, depth survey, terrain, artwork, fonts and code. Use the title screen's Captain’s Manual for the complete controls and patrol guide.
 
-The game has six starting areas, three fictional hulls, a dated career, eleven standalone missions and a practice run. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
+The game has six starting areas, three fictional hulls, a dated career, eleven convoy missions, nine special assignments and a practice run. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
 
 The game stores automatic and numbered saves locally. Export JSON to move between browsers. Saves from the earlier photography prototype are incompatible.
 
@@ -108,3 +108,12 @@ The first two career watches offer **Watch departure** when the assigned port ha
 Komiža, Vis and Kotor have hillside shelters. Pula, Trieste, Brindisi and Bari have industrial pens. These are fictional scenery placed near the chart shoreline. Navigation, docking triggers and soundings still use the original port approaches.
 
 Run `node pens-view.cjs` to check the seven launch paths and render the shelters. With the game on localhost:3000, run `node departure.cjs` to check the opening watch, skipping and the next chart route.
+
+
+## Career and coastal update
+
+- `voyages.ts` defines nine service orders, boarding and observation rules, and the career archive. The first two watches still begin at an interception. The first optional posting can be requested after the second watch.
+- `presentation.ts` draws a schematic briefing and runs the naval station, illustrated using the same real-time renderer as the main menu. The quay camera travels between fixed bow, midships and stern viewpoints.
+- `adriatic.ts` renders ambient traffic, wildlife, rescue markers and debris. The air and ferry traffic is scenic. Port-specific architecture in `landmarks.ts` uses approximate local silhouettes on available building plots. The sky and water effects are procedural.
+- The follow camera and photo mode are optional in the watch menu. The career film uses log entries, and patrol replay uses sampled positions. Neither records video.
+- Run `node voyages.cjs` from this folder to exercise all nine routes with accelerated test ticks, then inspect camera transitions and career save/resume. Set CAPTURE to a path prefix for screenshots. Like the other browser checks, this uses Chromium and Playwright.

@@ -188,7 +188,7 @@ export function routesOnChart(c,X,Y){
 
 // Fictional encounter states. Practice is isolated from live patrols.
 export function updateWatch(p,dt,record,speak){
- if(p.mode==='training'||p.end)return false
+ if(p.mode==='training'||p.end||p.assignment?.service!=null&&(p.assignment.service!==1||p.assignment.arrived))return false
  if(p.depth>0){
  if(p.exposed){
  p.exposed=false
@@ -283,4 +283,18 @@ export function inspectionRun(p,subSpeed){
  locate(s,0)
  }
  p.assignment.eta=p.time+delay
+}
+
+// Civilian sailings use charted island services and keep independent time.
+export function ferries(time){
+ return [7,8,22,10,4].map((id,i)=>{
+ const r=routes[id],duration=r.length/5.5
+ const clock=repeat(time-19800-i*700,86400)
+ const phase=repeat(clock,2*duration+1200)
+ const inbound=phase>duration+600
+ const pos=Math.min(duration,inbound?phase-duration-600:phase)
+ const away=clock<55000
+ const q=lineAt(id,away?(inbound?duration-pos:pos)*5.5:0)
+ return {...q,course:q.course+(inbound?180:0),moving:away&&pos<duration}
+ })
 }

@@ -16,6 +16,14 @@ Choose **Watch sinking** near a sinking ship and drag to orbit. To rescue surviv
 
 Saves are local to the browser. Use **Export** and **Import** to move a patrol between browsers or from a local file to a hosted copy.
 
+## Special assignments and shore leave
+
+![Morning at the submarine pens in the animated main menu](docs/naval-station.jpg)
+
+Choose **Missions → Special assignments** to try nine rescue, courier, supply, investigation, reconnaissance, emergency, storm, evacuation and return voyages. The opening two career watches still start with an approaching convoy. After those watches, request a posting through **Naval station → Orders** or follow automatic orders.
+
+At the naval station, inspect the boat from the quay, commend crew, choose a refit and review earlier patrols. The watch menu includes a torpedo follow camera and a photo mode. During a sinking you can switch between surface and underwater views.
+
 ## Exterior and lookout
 
 Press **X** to inspect your boat. At 8 m the orbit camera follows the raised periscope. Choose **Stern** for a submerged view of the twin propellers. Scars on the plating reflect hull condition and disappear after repairs.

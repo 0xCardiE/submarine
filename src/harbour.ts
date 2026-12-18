@@ -1,4 +1,5 @@
-import {dockLife} from './life'
+import {district} from './landmarks'
+import {dockLife,lantern} from './life'
 import * as T from 'three'
 import {dist,ports,height,land} from './world'
 import {docks} from './traffic'
@@ -118,7 +119,9 @@ function town(port,paint,solid,shapes,leaves){
  const near=q=>lots.filter(o=>Math.hypot(q.x-o.x,q.z-o.z)<60).length
  if(near(tower)<6)tower=lots.find(q=>near(q)>=8)
  }
+ const reserved=district(port.id,lots,ground,add,walls,roof)
  for(const lot of lots){
+ if(reserved.includes(lot))continue
  const {x,y,z,w,d}=lot
  shadow(x,z,w*1.14,d*1.16)
  const base=y+.15
@@ -223,7 +226,7 @@ function town(port,paint,solid,shapes,leaves){
  add(x,20.5,b,4.6,3.6,4.6,0x3a5055,2)
  add(x,23.42,b,6.8,2.55,6.8,0x8c412e,4)
  const lamp=new T.Mesh(shapes[1],new T.MeshBasicMaterial({color:0xffe6aa}))
- lamp.position.set(x,21,b);g.userData.lamp=lamp;g.add(lamp)
+ lamp.position.set(x,21,b);g.userData.beam=lantern(g,x,21,b,370);g.userData.lamp=lamp;g.add(lamp)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -252,7 +255,7 @@ export function portsView(scene,shadeUniforms){
  if(group&&distance>15500){
  scene.remove(group);group.userData.geo.dispose();group.userData.shade.dispose();if(shadeUniforms.tex.value===group.userData.shade)shadeUniforms.tex.value=null
  group.children.forEach(o=>{if(o.isInstancedMesh)o.dispose()})
- group.userData.life?.dispose();group.userData.lamp?.material.dispose();built.delete(port)
+ group.userData.beam?.dispose();group.userData.life?.dispose();group.userData.lamp?.material.dispose();built.delete(port)
  continue
  }
  if(below||p.depth>12||distance>12000){if(group)group.visible=false;continue}
@@ -262,7 +265,7 @@ export function portsView(scene,shadeUniforms){
  const c=Math.cos(origin.angle),s=Math.sin(origin.angle)
  life.update(t,distance,(x,z)=>sample(origin.x+c*x+s*z,origin.z+s*x-c*z),(x,z,yaw,speed)=>{
  if(distance<1300)skiffs.push({x:origin.x+c*x+s*z,z:origin.z+s*x-c*z,dx:Math.sin(origin.angle+yaw),dz:-Math.cos(origin.angle+yaw),speed})
- })
+ },((p.start??43200)+(p.time||0))/3600%24)
  }
  for(const obj of group.children)if(obj.isInstancedMesh&&leaves.includes(obj.material))obj.visible=distance<5500
  group.visible=true;group.position.set(origin.x-p.x,0,p.z-origin.z)
@@ -273,7 +276,7 @@ export function portsView(scene,shadeUniforms){
  shadeUniforms.transform.value.set(origin.x,-origin.z,Math.cos(origin.angle),Math.sin(origin.angle))
  }
  if(lamp){
- lamp.visible=day<.88
+ group.userData.beam.update(t*.45+port.x,day);lamp.visible=day<.88
  lamp.scale.setScalar(2.46+(1-day)*1.35*Math.pow(Math.max(Math.cos(t*1.6+port.x),0),16))
  }
  }

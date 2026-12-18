@@ -2,7 +2,7 @@ import {foliage} from './masonry'
 import * as T from 'three'
 import {land,ports,height,move,dist,az} from './world'
 import {docks} from './traffic'
-import {batch,watchmen} from './life'
+import {batch,watchmen,lantern} from './life'
 
 // Fictional berths. Choose a shoreline facing clear water off the mapped port,
 // away from the public jetty. No change to the navigation or sounding grids.
@@ -205,8 +205,9 @@ function structure(site){
  g.add(rock);extras.push(rock,...trees.meshes)
  }
  b.finish();lamps.finish()
- const people=watchmen(g,8)
- return {g,update(t,d){
+ const people=watchmen(g,8),search=lantern(g,13,20,-109,245)
+ return {g,update(t,d,day){
+ search.update(1.57+Math.sin(t*.29)*1.2,day)
  people.clear()
  if(d<520)for(let j=0;j<8;j++){
  const u=t*.24+j
@@ -214,7 +215,7 @@ function structure(site){
  }
  people.finish()
  },dispose(){
- people.dispose();lamps.dispose();b.dispose()
+ search.dispose();people.dispose();lamps.dispose();b.dispose()
  for(const v of extras){v.dispose?.();v.geometry.dispose();v.material.map?.dispose();v.material.dispose()}
  for(const m of [...b.meshes,...lamps.meshes,...numbers]){m.geometry.dispose();m.material.dispose()}
  halo.map.dispose();halo.dispose();texture.dispose()
@@ -222,7 +223,7 @@ function structure(site){
 }
 export function penView(scene,uniform){
  const built=new Map()
- return (p,t,east,north,below)=>{
+ return (p,t,east,north,below,day)=>{
  uniform.set(0,0,0,0)
  let near=240
  for(const port of ports){
@@ -240,7 +241,7 @@ export function penView(scene,uniform){
  obj.g.visible=!below&&p.depth<=12
  if(!obj.g.visible)continue
  obj.g.position.set(site.x-p.x,0,p.z-site.z)
- obj.update(t,d)
+ obj.update(t,d,day)
  if(d<near){
  const a=site.heading*Math.PI/180
  uniform.set(site.x-p.x-east,site.z-p.z-north,Math.sin(a),Math.cos(a));near=d

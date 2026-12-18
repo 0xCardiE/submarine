@@ -5,7 +5,7 @@ export function commission(prev=null){
 }
 export function skill(p,role){
  const m=p.crew[p.watch*3+role]
- return clamp(.86+m.xp*.002+p.spirits*.0016-m.fatigue*.003-m.injury*.004,.42,1.22)
+ return clamp(.86+((m.trust??45)-45)*.001+m.xp*.002+p.spirits*.0016-m.fatigue*.003-m.injury*.004,.42,1.22)
 }
 export function relieve(p,record){
  p.watch=1-p.watch;p.relief=14400
@@ -73,7 +73,7 @@ export function displayCrew(p,$){
  $('autoWatch').classList.toggle('on',p.automatic)
  Array.from($('crewlist').children).forEach((el:any,i)=>{
  let m=p.crew[i];el.classList.toggle('duty',Math.floor(i/3)===p.watch)
- el.querySelector('span').textContent='XP '+Math.floor(m.xp)+' · fatigue '+Math.round(m.fatigue)+'% · '+(m.injury>0?'injured '+Math.ceil(m.injury)+'%':'fit')
+ el.querySelector('span').textContent='XP '+Math.floor(m.xp)+' · fatigue '+Math.round(m.fatigue)+'% · trust '+(m.trust??45)+' · '+(m.injury>0?'injured '+Math.ceil(m.injury)+'%':'fit')
  el.querySelector('progress').value=100-m.fatigue
  })
  $('health').textContent='Pilot '+Math.round(skill(p,0)*100)+'% · Engineering '+Math.round(skill(p,1)*100)+'% · Repairs '+Math.round(skill(p,2)*100)+'%'

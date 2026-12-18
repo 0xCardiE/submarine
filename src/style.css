@@ -364,3 +364,21 @@ header nav button.on,header nav button:hover,.controls button:hover,.wing button
 #skipPen:focus{outline:none}
 #skipPen:hover,#skipPen:focus-visible{background:#ffcf80;color:#142126}
 #fromPen{margin-top:12px;color:#ffcf80}
+.briefMap{width:100%;margin:12px 0 2px;box-shadow:0 3px 12px #0005}
+#serviceAct,#extraAct{pointer-events:auto;font-size:15px;margin-top:5px;color:var(--gold)}
+.scenic main{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scenic header,.scenic footer,.scenic main>:not(#sea),.scenic main:before,.scenic main:after{display:none!important}
+.scenic main #sea{display:block!important;clip-path:none!important;visibility:visible!important;filter:none}
+.scenic #title{background:linear-gradient(90deg,#02131cf5, #03131d99 30%, transparent 76%),linear-gradient(0deg,#03131dbb,transparent 30%)}
+dialog.yardView{margin:auto auto 4vh 3vw;width:min(410px,94vw);background:#091c24e8;padding:18px}
+dialog.yardView::backdrop{background:transparent;backdrop-filter:none}
+#rooms,#story{display:flex;flex-wrap:wrap;gap:4px;padding-top:12px}
+#rooms button,#story button{font-size:15px;padding:7px 10px}
+#story p{width:100%;margin:3px 0}
+#story.gazette{background:#ebd7b4;color:#252928;font:16px/1.3 Georgia,serif;padding:16px;margin-top:12px}
+#story.gazette p:nth-child(2){font:bold 23px Georgia;border-block:2px solid;padding:7px 0}
+#story.film{animation:roll 6.5s ease both}
+@keyframes roll{0%{opacity:0;transform:translateY(12px)}18%,100%{opacity:1;transform:none}}
+#departure{touch-action:none}
+#photoSave{margin-left:auto}
+#task #deepView{pointer-events:auto;font:14px B;color:#e0c58f;margin:6px 0;padding:5px 8px}
