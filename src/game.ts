@@ -437,7 +437,7 @@ function enter(){
  drift=0
  held=0;turnHold=null;deckLook=null;priorView='scope';stern=false
  p.runs=p.runs||[];if(p.shot){p.runs.push(p.shot);p.shot=null}
- orbit=-.98;orbitRise=.34
+ exteriorZoom=1;$('outLens').disabled=$('inLens').disabled=false;orbit=-.98;orbitRise=.34
  if(p.splash&&(!Number.isFinite(p.splash.time)||!Number.isFinite(p.splash.x)||!Number.isFinite(p.splash.z)))p.splash=null
  if(p.escort&&!p.ships[p.guard])recall(p)
  $('date').textContent=dateTime().toUTCString().slice(5,16).toUpperCase()
@@ -628,7 +628,7 @@ function glass(){
  drift=0;stamp=0;cue(480,250,.1,.1)
 }
 $('deckLabel').onclick=glass
-let queue=false,panel=false,orbit=-.98,orbitRise=.34,weather:any,thunderAt=12,flashAt=-30,priorView='scope',stern=false
+let exteriorZoom=1,queue=false,panel=false,orbit=-.98,orbitRise=.34,weather:any,thunderAt=12,flashAt=-30,priorView='scope',stern=false
 function drawer(show=false){
  $('locker').hidden=!show;$('stations').setAttribute('aria-expanded',String(show))
 }
@@ -885,6 +885,12 @@ function throttle(v){
  else reply(p.throttle?'Ahead, aye.':'All stop.')
 }
 function depthLimit(){return Math.max(0,Math.floor(Math.min(testDepth(),underHull(p,p.heading)-draft-.25)))}
+function pilotOrder(drive){
+ if(!p.way)return drive
+ if(p.depth>p.dive)return 0
+ const slow=p.shallow||p.way.port&&dist(p,p.way)<340
+ return autoSpeed(p,slow?Math.min(4,drive):drive)
+}
 function orders(){return [wrap(Math.round(p.course)),Math.min(p.throttle,speedLimit()),Math.round(p.dive),wrap(Math.round(p.bearing))]}
 function editOrder(i){
  if(!active||p.end)return
@@ -907,6 +913,24 @@ $('astern').onclick=()=>throttle(-3);$('stop').onclick=()=>throttle(0);$('cruise
 $('surface').onclick=()=>dive(0);$('glass').onclick=()=>dive(8);$('deep').onclick=()=>dive(36)
 $('shaft').innerHTML='<i></i>'.repeat(12)
 $('queue').onclick=()=>{queue=!queue;$('queue').classList.toggle('on',queue);toast(queue?'Route mode · tap water to add legs':'Direct course mode')}
+// Merchants use the offshore shipping lane. The submarine moors in the inner roadstead.
+const approaches={...docks,pula:{x:-263100,z:213750}}
+function nearestPort(){
+ let pick=null,best=Infinity
+ for(const port of ports){
+ const q=approaches[port.id]
+ if(q&&dist(p,q)<best){best=dist(p,q);pick={...q,port:port.name}}
+ }
+ return pick
+}
+const endpoint=()=>p.route.at(-1)||p.way
+const destination=()=>endpoint()?.port==='Rendezvous'?'Home base':endpoint()?.port||'Waypoint'
+$('moor').onclick=()=>{
+ if(p.way){halt();toast('Route stopped');return}
+ if(home()&&!p.assignment?.intro&&!['battle','training'].includes(p.mode))return sailBase()
+ const q=nearestPort()
+ if(q&&plot([q])){focus=null;scale=Math.max(1800,dist(p,q)*2.5)}
+}
 function routeDistance(){
  let prev=p,total=0
  for(const q of [p.way,...p.route]){total+=dist(prev,q);prev=q}
@@ -956,7 +980,7 @@ function tick(dt){
  let b=boat(),lastDepth=p.depth
  const lastHeading=p.heading
  const limit=speedLimit(),drive=clamp(p.throttle,-Math.min(5,limit),limit)
- const desired=p.way?(p.depth>p.dive?0:autoSpeed(p,drive)):drive
+ const desired=pilotOrder(drive)
  maneuver(p,b,dt,delta(p.course-p.heading),!p.depth&&!p.fuel?0:desired,weather.storm)
  p.propPhase=((p.propPhase||0)+dt*p.speed*.78)%(Math.PI*200)
  if(stationName==='bridge'&&!p.fixedLook)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
@@ -1324,10 +1348,37 @@ for(const [id,sign] of [['left',-1],['right',1]] as const){
  b.onpointercancel=b.onpointerup=b.onlostpointercapture=release
  b.onclick=e=>{if(!e.detail)rotate(sign/zoom)}
 }
-$('all').onclick=()=>{scale=Math.max(1020000,810000*h/w);focus={x:-35000,z:-142000}}
+const overviewScale=()=>Math.max(944300,760320*h/w)*1.015
+function fitChart(){
+ scale=clamp(scale,950,overviewScale())
+ if(scale>=overviewScale())focus={x:-34560,z:-142250}
+ else if(focus){
+ focus.x=clamp(focus.x,-414720,345600)
+ focus.z=clamp(focus.z,-614400,329900)
+ }
+}
+function chartZoom(mult,e=null){
+ const old=scale,next=clamp(old*mult,950,overviewScale())
+ if(next===old)return
+ if(e){
+ const box=main.getBoundingClientRect(),dx=e.clientX-box.left-w/2,dz=h/2-e.clientY+box.top
+ const center=focus||p
+ const lock=Math.hypot(dx-(p.x-center.x)*h/old,dz-(p.z-center.z)*h/old)<48
+ focus=lock?null:{x:center.x+dx*(old-next)/h,z:center.z+dz*(old-next)/h}
+ }
+ scale=next;fitChart()
+}
+function adjustLens(mult){
+ exteriorZoom=clamp(exteriorZoom*mult,.55,4)
+ $('outLens').disabled=exteriorZoom<=.55;$('inLens').disabled=exteriorZoom>=4
+ toast('Zoom · '+exteriorZoom.toFixed(2)+'×')
+}
+$('outLens').onclick=()=>adjustLens(.8)
+$('inLens').onclick=()=>adjustLens(1.25)
+$('all').onclick=()=>{scale=overviewScale();fitChart()}
 $('center').onclick=()=>{focus=null;scale=6500}
-$('minus').onclick=()=>scale=Math.min(2100000,scale*1.7)
-$('plus').onclick=()=>scale=Math.max(1200,scale/1.7)
+$('minus').onclick=()=>chartZoom(1.7)
+$('plus').onclick=()=>chartZoom(1/1.7)
 main.oncontextmenu=e=>{if(stationName==='deck'&&(e.target===main||e.target===$('sea'))){e.preventDefault();glass()}}
 main.onpointerdown=e=>{
  if(panel||engine||e.target!==main&&e.target!==$('sea'))return
@@ -1351,19 +1402,20 @@ main.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
  if(stationName==='deck'&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=5&&e.pointerType==='mouse'&&e.button===0&&!p.end)action(true)
  if(drag&&!drag.moved&&map){
- let q={x:mid.x+(e.clientX-w/2)/factor,z:mid.z-(e.clientY-main.offsetTop-h/2)/factor}
+ const box=main.getBoundingClientRect()
+ let q={x:mid.x+(e.clientX-box.left-w/2)/factor,z:mid.z-(e.clientY-box.top-h/2)/factor}
  let near=s=>dist(q,s)*factor
  let s=targets.filter(s=>s.visible&&near(s)<17&&scale<65000).sort((a,b)=>near(a)-near(b))[0]
- let port=ports.filter(s=>near(s)<14).sort((a,b)=>near(a)-near(b))[0]
+ let port=ports.filter(s=>near(s)<14||scale<200000&&Math.abs(q.x-s.x)*factor<3.8*s.name.length&&Math.abs((q.z-s.z)*factor-12)<8).sort((a,b)=>near(a)-near(b))[0]
  if(s){p.tilt=0;p.bearing=s.bearing;station('scope')}
  else if((!p.crossing||p.assignment?.intro)&&near(p.base)<15)sailBase()
  else if(p.assignment&&!p.assignment.done&&near(p.assignment.point)<16)castOff()
  else if((queue||e.shiftKey)&&p.way&&!p.way.port){
- const next=port?(docks[port.id]||water(port,10)):q
+ const next=port?(approaches[port.id]||water(port,10)):q
  if(p.route.filter(o=>!o.auto).length>=12||p.route.some(o=>o.port))toast('Route full or ends at port')
  else plot([{...next,port:port?.name||''}],true)
  }
- else if(port)plot([{...(docks[port.id]||water(port,10)),port:port.name}])
+ else if(port)plot([{...(approaches[port.id]||water(port,10)),port:port.name}])
  else plot([q])
  }
  drag=null
@@ -1371,12 +1423,12 @@ main.onpointerup=e=>{
 main.ondblclick=e=>{if((stationName==='scope'||stationName==='bridge')&&(e.target===main||e.target===$('sea')))p.tilt=0}
 main.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 main.onwheel=e=>{
- if(panel||engine||stationName==='view')return
+ if(panel||engine)return
+ if(stationName==='view'){e.preventDefault();adjustLens(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?h:1),-150,150)*.002));return}
  if(stationName==='deck'){e.preventDefault();adjustGun(-Math.sign(e.deltaY)*(zoom===3?5:10));return}
  if(map){
  e.preventDefault()
- $(e.deltaY<0?'plus':'minus').click()
- focus=null
+ chartZoom(Math.exp(clamp(e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?h:1),-160,160)*.0035),e)
  }else magnify(clamp(zoom*(e.deltaY<0?2:.5),1,4))
 }
 window.onkeydown=e=>{
@@ -1505,7 +1557,7 @@ function paintScope(){
 const paper=document.createElement('canvas'),pen=paper.getContext('2d')
 let lastMap=''
 function paintChart(){
- factor=h/scale;mid=focus||p
+ fitChart();factor=h/scale;mid=focus||p
  const f=factor,X=x=>w/2+(x-mid.x)*f,Y=z=>h/2+(mid.z-z)*f
  const tag=[w,h,scale,Math.round(mid.x*f),Math.round(mid.z*f)].join()
  if(tag!==lastMap){
@@ -1560,6 +1612,20 @@ function paintChart(){
  ring(X(to.x),Y(to.z),7,'#ffc56b')
  let prev=to
  for(let q of p.route){line(X(prev.x),Y(prev.z),X(q.x),Y(q.z),'#ffce87');ring(X(q.x),Y(q.z),6,'#ffce87');prev=q}
+ if(prev.port){
+ const a=X(prev.x),b=Y(prev.z),r=prev.port==='Rendezvous'&&home()?220:160
+ c.save()
+ c.fillStyle='#73f7d526';c.strokeStyle='#7ff2d3';c.lineWidth=1.6
+ c.beginPath();c.arc(a,b,Math.max(10,r*f),0,Math.PI*2);c.fill();c.stroke()
+ c.fillStyle='#092225';c.beginPath();c.arc(a,b,10,0,Math.PI*2);c.fill()
+ label('⚓',a,b+5,'#91ffdc',15)
+ const name=destination()+' · '+r+' m radius'
+ const half=c.measureText(name).width/2+9
+ const tx=clamp(a,half+6,w-half-6),ty=clamp(b-Math.max(25,r*f+16),28,h-68)
+ c.fillStyle='#071b20ef';c.fillRect(tx-half,ty-13,half*2,22)
+ label(name,tx,ty+3,'#9bffe4')
+ c.restore()
+ }
  }
  if((!p.crossing||p.assignment?.intro)&&scale<200000){
  let bx=X(p.base.x),by=Y(p.base.z)
@@ -1584,7 +1650,7 @@ function paintChart(){
  c.beginPath();c.moveTo(0,-12);c.lineTo(7,9);c.lineTo(0,6);c.lineTo(-7,9);c.closePath();c.fillStyle='#caffff';c.fill();c.restore()
  line(24,h-33,24+st*f,h-33,'#fff',3);label(distance(st),24+st*f/2,h-48,'#fff')
  label('N ↑',w/2,24,'#fff',16)
- if(w>820)label(p.way?'Destination · '+distance(routeDistance()):'Drag to pan  /  Click water to sail',w/2,h-30,'#d7e8e4')
+ if(w>820)label(p.way?destination()+' · '+distance(routeDistance()):'Drag to pan  /  Click water to sail',w/2,h-30,'#d7e8e4')
 }
 function machinery(){
  let {burn,charge}=power(),b=boat()
@@ -1606,8 +1672,10 @@ function ui(){
  $('place').textContent='KEEL '+Math.max(0,room).toFixed(1)+' M · BOTTOM '+Math.round(room+p.depth+draft)+' M'
  $('distanceLog').textContent='LOG '+Math.floor(p.logMetres||0).toLocaleString('en-US')+' M'
  $('place').style.color=room<2?'#ffb678':''
- $('shoal').hidden=!!p.end||(!p.ground&&room>=2)
- $('soundings').textContent=p.ground?'AGROUND · Hull '+Math.ceil(p.hull)+'%':'SHOAL WATER · '+room.toFixed(1)+' m under keel'
+ $('shoal').hidden=!!p.end||(!p.ground&&(map||room>=2))
+ $('keelNote').hidden=!map||!!p.end||!!p.ground||room>=2
+ $('keelNote').textContent='Afloat · '+room.toFixed(1)+' m clear · '+(p.way?'4 kt limit':'Seek deeper water')
+ $('soundings').textContent=p.ground?'AGROUND · Hull '+Math.ceil(p.hull)+'%':'AFLOAT · '+room.toFixed(1)+' m under keel · '+(p.way?'Pilot limit 4 kt':'Keep to deep water')
  $('recover').hidden=!p.ground
  $('recover').disabled=!!p.ground?.working
  $('recover').textContent=p.ground?.working?'Backing off…':'Refloat & back off'
@@ -1615,6 +1683,7 @@ function ui(){
  $('goal').textContent=p.end||(p.assignment&&!home()?assignments[p.assignment.task]:p.escort>0?'Escort · '+Math.ceil(p.escort)+' s':p.free?'Free cruise':home()&&['battle','training'].includes(p.mode)?'Mission complete':p.mode==='training'?'Practice ships':home()?'Return to base':'Sink rival ships')
  $('detail').textContent=p.way?distance(routeDistance())+' to destination':home()&&['battle','training'].includes(p.mode)?'Stay or finish':home()?distance(dist(p,p.base))+' to base':p.assignment&&!home()?distance(dist(p,p.assignment.point))+' · '+p.assignment.port:p.free?clock():p.kills+' / '+p.quota+' sunk'
  const ordered=orders()
+ if(p.way)ordered[1]=Math.round(pilotOrder(ordered[1])*10)/10
  const offset=Math.round(delta(p.bearing-p.heading))
  $('scopeAngle').textContent=deg(p.bearing)
  $('offset').textContent=(offset<0?'−':offset>0?'+':'')+Math.abs(offset)+'°'
@@ -1641,7 +1710,7 @@ function ui(){
  const key=n+'|'+ordered[i];if(lastGauge[i]!==key){gauge(i,n,ordered[i]);$('v'+i).innerHTML=i===0?deg(n):(i===1||n%1?n.toFixed(1):n)+'<span>'+units[i]+'</span>';lastGauge[i]=key}
  const moving=i===2?p.depth!==p.dive:Math.abs(i===0?delta(p.heading-p.course):n-ordered[i])>.05
  $('order'+i).classList.toggle('pending',moving)
- $('order'+i).textContent=i===1&&ordered[1]<0?'Astern '+(-ordered[1])+' kt':(moving&&i===2?(p.depth<p.dive?'↓ ':'↑ '):'Set ')+[deg(p.course),ordered[1]+' kt',ordered[2]+' m'][i]
+ $('order'+i).textContent=i===1&&p.way?'Auto '+ordered[1]+' kt':i===1&&ordered[1]<0?'Astern '+(-ordered[1])+' kt':(moving&&i===2?(p.depth<p.dive?'↓ ':'↑ '):'Set ')+[deg(p.course),ordered[1]+' kt',ordered[2]+' m'][i]
  })
  for(let k of stats){$(k).textContent=Math.ceil(p[k])+'%';$('p'+k).value=p[k]}
  $('type').textContent=home()&&map&&p.crossing?'Mission':home()&&map?'Rendezvous':!optical()?'Ship time':nearest?(nearest.flee>p.time?'Breaking away':'Rival fleet'):surfaced()?'Bridge':'Periscope'
@@ -1698,6 +1767,18 @@ function ui(){
  if(!home()&&!nearest&&p.crossing){
  const next=Math.ceil(p.crossing.at+285/(p.crossing.knots*knot)-p.time)
  if(next>0)$('detail').textContent='Next crossing · '+next+' s'
+ }
+ }
+ const navigating=map&&!p.end&&!p.ground
+ $('moor').hidden=!navigating
+ $('pilot').hidden=!navigating||!p.way
+ if(navigating){
+ const base=home()&&!p.assignment?.intro&&!['battle','training'].includes(p.mode)
+ $('moor').textContent=p.way?'Stop route':base?'Return to base':'Dock at '+nearestPort()?.port
+ if(p.way){
+ const turning=Math.abs(delta(p.course-p.heading))>8
+ $('detail').textContent=destination()+' · '+distance(routeDistance())
+ $('pilot').textContent=(p.depth>p.dive?'Surfacing':turning?'Turning':'Steering')+' · '+deg(p.course)+' · '+distance(dist(p,p.way))+(p.route.length?' to turn':p.way.port?' · Auto dock':' to stop')
  }
  }
  if(nearest&&deck&&nearest.sunk!==null)$('type').textContent='Sinking'
@@ -1894,7 +1975,7 @@ function frame(now){
  if(stationName==='deck')spread=Math.max(1.05,w/h*.49)/zoom
  if(stationName==='bridge')spread=Math.max(1.23,w/h*.55)/zoom
  if(stationName==='scope')spread*=Math.max(1,Math.min(1.75,w/(lens*3.1)))
- const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom,wide,enhanced,null,hullPoses)
+ const muzzle=render(w,h,p,targets.map(s=>({...s,visible:s.visible&&s.d<6000-2400*weather.rain-1700*(1-weather.day)-1900*weather.fog})),spread,t,weather,stationName,orbit,orbitRise,stern,zoom,wide,enhanced,null,hullPoses,exteriorZoom)
  c.save()
  if(stationName==='scope'&&!wide){c.beginPath();c.arc(w/2,h/2,lens,0,Math.PI*2);c.clip()}
  effects(muzzle)
@@ -1983,10 +2064,9 @@ function startExercise(index){
  }
  atDepth(0);chart()
  if(name==='Port approach'){
- const a=sector(p.zone)
- const q=lineAt(a.index,a.offset+180)
- p.x=q.x;p.z=q.z;face(az(p,p.base));drive(6)
- plot([{...p.base,port:a.name}]);setRate(5)
+ Object.assign(p,{x:-262935,z:213415,shallow:true,coolOff:p.time+900,crossing:null})
+ face(177);drive(.2);scale=2200
+ plot([{...approaches.pula,port:'Pula'}]);setRate(5)
  }
  return
  }
@@ -2052,7 +2132,8 @@ function startExercise(index){
  if(name==='Lost on shoal')p.hull=1.5
  }
  }
- if(is('Bridge lookout','Binoculars','Touch controls')){atDepth(0);station('bridge');if(name==='Binoculars')$('binocs').click()}
+ if(is('Bridge lookout','Binoculars','Touch controls')){atDepth(0);station('bridge');if(name==='Bridge lookout'){p.bearing=wrap(p.heading+180);p.tilt=-.14;drive(14)}
+ if(name==='Binoculars')$('binocs').click()}
  if(name==='Periscope sweep')p.bearing=355
  if(name==='Magnification')drive(7)
  if(name==='Focus'){p.glass=9;menu()}

@@ -73,8 +73,8 @@
 - [ ] 46. **Plot passage** (live exercise) — Select open water beyond a headland. Check all legs for land clearance.
 - [ ] 47. **Queue legs** (live exercise) — Append waypoints and check each active leg advances.
 - [ ] 48. **Cancel passage** (live exercise) — Issue a manual helm order. Check that steering passes back to you.
-- [ ] 49. **Port approach** (live exercise) — Check automatic slowdown and stop at the berth.
-- [ ] 50. **Chart scale** (live exercise) — Zoom around the boat and check route, traffic and labels stay registered.
+- [ ] 49. **Port approach** (live exercise) — Watch the pilot turn in shoal water and moor inside the green circle at Pula.
+- [ ] 50. **Chart scale** (live exercise) — Wheel over open water, then near the boat. Check pointer focus, boat lock and the full chart limit.
 - [ ] 51. **Chart contacts** (live exercise) — Select a vessel and verify the glass turns to its bearing.
 - [ ] 52. **Time compression** (live exercise) — Cycle rates on chart. Return to optics and check normal speed.
 - [ ] 53. **Shallow water** (live exercise) — Watch keel clearance and the warning before bottom contact.
@@ -85,7 +85,7 @@
 
 ## Watch and traffic
 
-- [ ] 58. **Bridge lookout** (live exercise) — Pan, then look ahead. Check the horizon moves with the heading.
+- [ ] 58. **Bridge lookout** (live exercise) — Inspect the bridge fittings and wake, then look ahead. Use the camera button to try Orbit and Stern zoom.
 - [ ] 59. **Binoculars** (live exercise) — Toggle the mask and compare bow and bearing marks.
 - [ ] 60. **Periscope sweep** (live exercise) — Rotate continuously across north and verify the compass wraps.
 - [ ] 61. **Magnification** (live exercise) — Compare moving water at 1×, 2× and 4×.

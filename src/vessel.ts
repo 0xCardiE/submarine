@@ -130,11 +130,25 @@ export function vessel(){
  rod(point(j,4.97),point(j+1,4.97),.042,edge)
  if(j%2===0)rod(point(j,4.97),point(j,4.75),.038,metal)
  }
- disc(.92*side,6.52,.27,.078,.66,edge)
- disc(.92*side,6.9,.27,.17,.19,shade)
- for(const dx of [-.105,.105]){
- rod(vec(.92*side+dx,6.99,.48),vec(.92*side+dx,7.04,.02),.085,black)
- rod(vec(.92*side+dx,7.04,.02),vec(.92*side+dx,7.05,-.06),.099,brass)
+ // Pedestal-mounted binoculars with recessed coated objectives.
+ const bx=.92*side
+ flange(bx,.27,.167)
+ disc(bx,6.54,.27,.069,.55,metal)
+ for(const y of [6.36,6.71,6.79])disc(bx,y,.27,.087,.033,brass)
+ disc(bx,6.87,.27,.12,.15,shade)
+ box(bx,6.96,.27,.44,.074,.105,edge)
+ for(const dx of [-.115,.115]){
+ const x=bx+dx
+ const tube=(a,b,r,c)=>rod(vec(x,7.04-a*.1,a),vec(x,7.04-b*.1,b),r,c,24)
+ tube(.51,.36,.046,black);tube(.45,.42,.055,brass)
+ tube(.36,.09,.087,shade);tube(.32,.28,.094,metal)
+ tube(.1,-.04,.101,black);tube(.064,.046,.103,brass)
+ tube(-.04,-.048,.095,edge);tube(-.048,-.051,.088,black)
+ tube(-.051,-.054,.073,0x184558)
+ rod(vec(x-.033,7.074,-.056),vec(x-.014,7.09,-.056),.007,0x81b3bc)
+ const handle=x+Math.sign(dx)*.115
+ rod(vec(x,6.96,.26),vec(handle,6.96,.26),.018,metal)
+ rod(vec(handle,6.96,.26),vec(handle,6.8,.22),.027,0x643e27)
  }
  for(const j of [-19,18]){
  const x=side*1.74
@@ -143,7 +157,49 @@ export function vessel(){
  disc(x,2.2,j,.26,.12,edge)
  }
  }
- disc(0,7.36,-.8,.185,2.4,metal)
+ // Slatted bridge grating with a curved toe rail and a continuous handhold.
+ for(let i=-12;i<=12;i++){
+ const x=i*.113,d=4*Math.sqrt(1-(Math.abs(x)+.053)**2/2.1)
+ box(x,6.255,.7,.104,.035,2*d,[0x826145,0x755338,0x906b4a,0x674c36][(i+12)%4])
+ for(const z of [-2,-.55,1.35,2.7])if(Math.abs(z-.7)<d)disc(x,6.275,z,.009,.006,shade,6)
+ }
+ const lip=(k,y)=>vec(1.47*Math.sin(k*Math.PI/28),y,.7+4.08*Math.cos(k*Math.PI/28))
+ for(let i=0;i<56;i++){
+ for(const [y,r,c] of [[6.28,.053,shade],[6.46,.014,edge],[6.67,.026,metal]])
+ rod(lip(i,y),lip(i+1,y),r,c,9)
+ if(i%4===0){
+ rod(lip(i,6.24),lip(i,6.68),.024,metal)
+ rod(lip(i,6.61),lip(i,6.69),.033,brass)
+ }
+ }
+ function flange(x,z,r){
+ disc(x,6.29,z,r,.043,shade,32)
+ disc(x,6.32,z,r*.72,.034,edge)
+ for(let j=0;j<10;j++)disc(x+Math.sin(j*.628)*r*.85,6.322,z+Math.cos(j*.628)*r*.85,.014,.026,brass,6)
+ }
+ flange(0,-.8,.36)
+ for(const y of [6.39,6.68,7.2,7.26,8.48]){
+ disc(0,y,-.8,.208,.052,shade,40)
+ ring(0,y+.024,-.8,.205,.008,brass)
+ }
+ for(const side of [-1,1]){
+ const x=side*.28
+ rod(vec(x,6.69,-.8),vec(0,6.69,-.8),.022,brass)
+ rod(vec(x,6.69,-.8),vec(x,6.48,-.8),.031,black)
+ rod(vec(x,6.48,-.8),vec(x,6.45,-.8),.036,brass)
+ }
+ // Dogged access hatch and wheel.
+ disc(0,6.31,-2.14,.47,.093,shade,40)
+ disc(0,6.368,-2.14,.415,.04,metal,40)
+ ring(0,6.387,-2.14,.39,.014,edge)
+ disc(0,6.43,-2.14,.048,.12,brass)
+ ring(0,6.488,-2.14,.21,.019,rust)
+ for(let j=0;j<6;j++){
+ const x=Math.sin(j*Math.PI/3),z=Math.cos(j*Math.PI/3)
+ rod(vec(0,6.49,-2.14),vec(x*.21,6.49,-2.14+z*.21),.012,metal)
+ box(x*.438,6.39,-2.14+z*.438,.056,.055,.067,edge)
+ }
+ disc(0,7.36,-.8,.185,2.4,metal,48)
  disc(0,9.52,-.8,.122,2.25,edge)
  disc(0,10.52,-.8,.163,.51,black)
  disc(0,10.8,-.8,.17,.08,brass)
@@ -199,9 +255,9 @@ export function vessel(){
  vane.rotation.z=j*Math.PI/2+.24*sign;rotor.add(vane)
  }
  }
- const bubbles=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(360*3),3)
+ const bubbles=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(740*3),3)
  bubbles.setAttribute('position',positions)
- const foam=new T.Points(bubbles,new T.PointsMaterial({color:0xd7f9ff,size:.043,transparent:true,opacity:.43,depthWrite:false}))
+ const foam=new T.Points(bubbles,new T.PointsMaterial({color:0xd7f9ff,size:.081,transparent:true,opacity:.43,depthWrite:false}))
  foam.material.onBeforeCompile=shader=>{
  shader.vertexShader=shader.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize, 6.0);\n#include <logdepthbuf_vertex>')
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a*=1.-smoothstep(.2,.5,length(gl_PointCoord-.5));\n#include <opaque_fragment>')
@@ -291,7 +347,7 @@ export function vessel(){
  const strength=Math.min(1,Math.max(0,(speed-3)/12+storm*.33))*Math.max(0,Math.min(1,1-depth/2))
  spray.visible=!below&&strength>.05
  if(spray.visible){
- const pulse=Math.min(1,.17+Math.max(0,clearance)*1.5)
+ const pulse=Math.min(1,.34+.14*Math.sin(t*3.1)+Math.max(0,clearance)*1.5)
  const count=Math.floor(430*strength*pulse)
  sprayGeo.setDrawRange(0,count);spray.material.opacity=.29+.38*pulse
  for(let j=0;j<count;j++){
@@ -308,18 +364,18 @@ export function vessel(){
  aerials.position.y=-Math.min(1,depth/1.6)*5.7
  screws.visible=below
  wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
- foam.visible=Math.abs(speed)>.1||vertical>.08
- if(foam.visible&&below){
+ foam.visible=below&&(Math.abs(speed)>.1||vertical>.08)
+ if(foam.visible){
  foam.material.opacity=Math.min(.57,Math.abs(speed)*.08+Math.abs(vertical)*.28)
  for(let i=0;i<positions.count;i++){
- let k=(i*.61803398875+Math.sign(speed)*phase*.10+100)%1
+ let k=(i*.61803398875+Math.sign(speed)*phase*.04+100)%1
  let a=i*11.3+phase*.32,r=.4+.53*Math.cos(i*3.1)+k*1.45
  if(vertical>.08&&i<132){
  const f=(t*.36+i*.75488)%1
  positions.setXYZ(i,(i%2?1:-1)*(3.02+f+Math.sin(i)*.35),-1+f*10,Math.sin(i*37)*26+f*speed*.6)
  continue
  }
- positions.setXYZ(i,(i%2?3.22:-3.22)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,35.1+Math.sign(speed)*k*12)
+ positions.setXYZ(i,(i%2?3.22:-3.22)+Math.sin(a)*r,-2.69+Math.cos(a)*r+k*k*1.2,35.1+Math.sign(speed)*k*19)
  }
  positions.needsUpdate=true
  }

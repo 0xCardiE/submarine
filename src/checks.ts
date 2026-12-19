@@ -15,8 +15,8 @@ Surface|Check the ascent, water crossing, bridge and deck access.
 Plot passage|Select open water beyond a headland. Check all legs for land clearance.
 Queue legs|Append waypoints and check each active leg advances.
 Cancel passage|Issue a manual helm order. Check that steering passes back to you.
-Port approach|Check automatic slowdown and stop at the berth.
-Chart scale|Zoom around the boat and check route, traffic and labels stay registered.
+Port approach|Watch the pilot turn in shoal water and moor inside the green circle at Pula.
+Chart scale|Wheel over open water, then near the boat. Check pointer focus, boat lock and the full chart limit.
 Chart contacts|Select a vessel and verify the glass turns to its bearing.
 Time compression|Cycle rates on chart. Return to optics and check normal speed.
 Shallow water|Watch keel clearance and the warning before bottom contact.
@@ -25,7 +25,7 @@ Grounding|Touch bottom. Check speed zero, damage and the recovery prompt.
 Refloat|Back off and verify the hull returns to clear water.
 Lost on shoal|Check the loss report following fatal grounding.
 #Watch and traffic
-Bridge lookout|Pan, then look ahead. Check the horizon moves with the heading.
+Bridge lookout|Inspect the bridge fittings and wake, then look ahead. Use the camera button to try Orbit and Stern zoom.
 Binoculars|Toggle the mask and compare bow and bearing marks.
 Periscope sweep|Rotate continuously across north and verify the compass wraps.
 Magnification|Compare moving water at 1×, 2× and 4×.

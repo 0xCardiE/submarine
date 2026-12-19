@@ -440,3 +440,8 @@ main #reach{position:static;background:none;border:none;padding:0}
 #gunState{font:11px M;color:#a6e2d4;text-transform:uppercase;letter-spacing:.5px}
 @media(max-width:670px){main #arcBox{right:8px;bottom:54px;padding:5px 8px;min-width:113px}#gunState{font-size:10px}main #arcBox #reachNow{font-size:15px}}
 @media(min-width:700px){main[data-mode=deck] #turn{left:2.4vw;transform:none;bottom:57px}}
+
+#task #moor{display:block;pointer-events:auto;font:15px B;letter-spacing:.6px;padding:5px 9px;margin-top:6px;border-color:#76b9ad;color:#adf9dc}
+#keelNote{color:#ffd595;font:11px M;margin-top:4px}
+#pilot{color:#a6e6db;font:11px M;margin-top:4px;max-width:225px}
+@media(max-width:520px){#orbitPanel{gap:2px}#orbitPanel button{padding:7px}main[data-mode=chart] #shoal{top:36%}}

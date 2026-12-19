@@ -109,19 +109,28 @@ const surfaceEffects=`
  float stern=(1.-smoothstep(2.,11.,off))*(1.-smoothstep(-39.,-25.,station)) * smoothstep(-132.,-40.,station);
  float ripple=abs(off-flow*.17);
  float curl=(1.-smoothstep(.4,2.1,ripple))*smoothstep(1.,16.,flow)*(1.-smoothstep(22.,104.,flow));
- float turbulence=f(vpos*.68+forward*t*(1.+boat.w*5.));
+ float slip=station+t*(.65+boat.w*7.9);
+ float lateral=dot(vpos,vec2(forward.y,-forward.x));
+ float laceNoise=f(vec2(lateral*1.8,slip*.53)+yy2);
+ float turbulence=.53*f(vpos*.71+forward*t*(.5+boat.w*5.8))+.47*laceNoise;
  float bow=(1.-smoothstep(.05,1.3,abs(off-edge-.5)))*smoothstep(20.,34.,station)*(1.-smoothstep(34.,37.,station));
  float froth=(1.-smoothstep(.35,2.7,abs(off-3.2-.027*max(0.,-station-35.))))*smoothstep(-143.,-48.,station)*(1.-smoothstep(-36.,-30.,station));
  float age=max(0.,-station-33.);
  float twist=sin(age*.94-t*4.2)*.37;
  float jet=abs(off-2.22-twist);
  float screws=(1.-smoothstep(.3,1.4+.081*age,jet))*smoothstep(0.,3.,age)*(1.-smoothstep(6.,62.,age));
- float trail=(side*1.12+.53*stern+.93*curl+bow*2.4+froth*1.1+screws*1.36);
+ float ridge=off-flow*.245+.62*(laceNoise-.5);
+ float fan=smoothstep(3.,21.,flow)*(1.-smoothstep(42.,152.,flow));
+ float crestLine=fan*(1.-smoothstep(.1,2.4,abs(ridge)))*(.4+laceNoise);
+ float waves=fan*smoothstep(.72,1.,sin(ridge*2.4+slip*.22+yy))*smoothstep(-6.,0.,ridge)*(1.-smoothstep(0.,8.,ridge));
+ float fringe=(1.-smoothstep(.1,3.4,abs(off-edge-.9)))*(1.-smoothstep(25.,37.,abs(station)));
+ float trail=(side*.76+.38*stern+.52*curl+bow*1.65+froth*.73+screws*1.23+crestLine+.48*waves+fringe*laceNoise);
+ c=mix(c,vec3(.11,.52,.52)*(.3+.7*day),boat.w*.46*min(1.,trail)*(1.-smoothstep(.3,2.,immersion)));
  float aft=.8-station;
  float feather=(1.-smoothstep(.02,.38+.025*abs(aft),abs(off-.15-.19*aft)))*smoothstep(-.4,.4,aft)*(1.-smoothstep(1.,17.,aft));
  trail=mix(trail,feather*2.6,smoothstep(.15,2.,immersion));
  c+=vec3(.012,.43,.58)*(1.-day)*boat.w*min(trail,1.)*smoothstep(.49,.76,turbulence);
- c=mix(c,vec3(.76,.92,.92)*(.32+.68*day),clamp(trail*smoothstep(.23,.76,turbulence+.38*(yy2-.5))*boat.w,0.,.92));
+ c=mix(c,vec3(.76,.92,.92)*(.32+.68*day),clamp(trail*smoothstep(.31,.77,turbulence+.38*(yy2-.5))*boat.w,0.,.92));
  }
  for(int id=0;id<5;id++){
  vec4 trail=wakes[id],track=courses[id];
@@ -754,13 +763,13 @@ export function createView(canvas,height){
  }
  return pool.get(key)
  }
- return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true,launch=null,poses=null)=>{
+ return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true,launch=null,poses=null,lens=1)=>{
  poses?.clear()
  const follow=station==='view'&&p.follow!=null?targets.find(s=>s.i===p.follow&&s.visible&&s.sunk!==null):null
  const deep=!!(p.deepWatch&&follow)
  if(deep)p={...p,x:follow.x,z:follow.z,depth:Math.max(4,Math.min(bottom(follow.x,follow.z)-3,12+40*T.MathUtils.smoothstep((p.time-follow.sunk)/duration(follow),.41,.92)))}
- const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(rear||p.depth>10.55||!!p.projectile)
- const waterline=outside&&!rear&&!follow&&!p.projectile?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
+ const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(p.depth>10.55||!!p.projectile)
+ const waterline=outside&&!follow&&!p.projectile?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
  const fired=p.gunReady-3.6
  if(lastBoat!==p){
  ride=undefined
@@ -786,10 +795,11 @@ export function createView(canvas,height){
  const focusX=follow?T.MathUtils.lerp(follow.x,focus.x,rescueZoom)-p.x:0
  const focusZ=follow?T.MathUtils.lerp(follow.z,focus.z,rescueZoom)-p.z:0
  const radiusBoat=deep?96:launch?launch.radius:follow?T.MathUtils.lerp(165*sizeOf[follow.type]+60,15,rescueZoom):rear?15.8+Math.max(0,.95-close)*52:T.MathUtils.lerp(Math.max(68,80/spread*1.15),21,waterline)
+ if(outside)spread/=lens
  // Allow room to see the breech and ejected brass on wide screens.
  const setback=deck&&zoom===3?1.2:3.92+2.05*T.MathUtils.smoothstep(w/h,.83,1.8)
- const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-setback*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw):0
- const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-setback*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw):0
+ const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-setback*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw)+.43*Math.cos(yaw):0
+ const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-setback*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw)-.43*Math.sin(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
  surface.position.set(ox-p.x,0,p.z-oz);surface.material.uniforms.modelOffset.value.set(ox-p.x,p.z-oz);surface.visible=p.depth<=12
@@ -866,7 +876,7 @@ export function createView(canvas,height){
  const coupling=1-.86*T.MathUtils.smoothstep(p.depth,1,11)
  const wave=trim.rise*coupling
  const lift=outside?radiusBoat*rise*h/w*spread:0
- let eye=rear?lift-3.02:outside?lift+1:bridge?(deck?3.5:6.58)+wave:1.65+Math.max(0,1-p.depth/8)*4
+ let eye=rear&&below?lift-3.02:outside?lift+1:bridge?(deck?3.5:7.32)+wave:1.65+Math.max(0,1-p.depth/8)*4
  if(activeOcean&&scope){
  eye+=wave*.48-Math.max(0,p.depth-8)*.375
  eye=Math.max(.24,eye)
@@ -885,9 +895,11 @@ export function createView(canvas,height){
  }
  if(outside){
  const crest=activeOcean?ocean.height(p.x+east,p.z+north):0
+ if(rear&&!below)eye=Math.max(crest+1.6,3.8+lift)
  if(!below)eye=follow?Math.max(1.7,crest+1.25,6+lift-4.45*rescueZoom):T.MathUtils.lerp(eye,Math.max(crest+1.6,3.8+rise*10+storm*1.15),waterline)
  bob=follow?T.MathUtils.lerp(rise-.03,(eye-.29)/(radiusBoat*spread*h/w)+.053,rescueZoom):T.MathUtils.lerp(rise-.045,(eye-(10-p.depth))/(radiusBoat*spread*h/w)+.05,waterline)
  }
+ if(rear&&!below)bob=(eye-(2.3-Math.min(1,p.depth)))/((radiusBoat+close*32)*spread*h/w)-.04
  mount.base.visible=p.depth<1.6&&!(deck&&zoom===3)
  mount.pose(yaw-(deck?p.bearing:p.mountLook??p.heading)*rad,p.arc??30,age)
  own.group.visible=!deep&&(outside||bridge)&&!launch?.remote
@@ -904,7 +916,12 @@ export function createView(canvas,height){
  eye=Math.max(0,p.depth+bed(p.x+east,p.z+north)+4)
  bob=(eye+3)/(radiusBoat*spread*h/w)-.035
  }
- else if(!rear&&!p.projectile){
+ else if(rear){
+ const bed=p.depth-bottom(p.x+east,p.z+north)
+ eye=T.MathUtils.clamp(eye,bed+1.1,p.depth-1)
+ bob=(eye+2.7)/(radiusBoat*spread*h/w)-.045
+ }
+ else if(!p.projectile){
  eye=T.MathUtils.lerp(eye,p.depth-1.25,waterline)
  bob=T.MathUtils.lerp(rise-.045,(eye-2)/(radiusBoat*spread*h/w)+.05,waterline)
  const bed=p.depth-bottom(p.x+east,p.z+north)
@@ -919,7 +936,7 @@ export function createView(canvas,height){
  cam.projectionMatrix.elements[9]=.106-2*bob
  cam.position.set(east,eye,-north);cam.rotation.y=-a
  sun.position.set(Math.sin(u.sun.value),Math.max(.18,sunHeight),-Math.cos(u.sun.value))
- ambient.intensity=rear?3.5:below?2.45:1.32*light;sun.intensity=rear?3.15:below?2.45:3.2*light*(1-.64*storm)
+ ambient.intensity=rear&&below?3.5:below?2.45:1.32*light;sun.intensity=rear&&below?3.15:below?2.45:3.2*light*(1-.64*storm)
  ambient.color.setHex(below?0x8be4f3:day<.5?0x94b9ed:0xe6efff)
  if(!below&&day<.5)ambient.intensity+=.29*(1-day)
  sun.color.setHex(below?0xb5e7ee:day<.5?0xa9d2ff:storm>.3?0xddedfb:sunHeight<.3?0xffbe80:0xffebcc)
