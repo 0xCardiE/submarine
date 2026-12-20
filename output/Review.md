@@ -32,7 +32,7 @@
 ## Effects
 
 - [ ] 19. **Fire and smoke** (20 s clip) — Watch the forward mast and aft derricks fall, followed by a funnel collapse. Check that the fires stay separate.
-- [ ] 20. **Hull strike** (8 s clip) — Look for a brief flash, loose plating, fading smoke and a persistent tear without ignition.
+- [ ] 20. **Hull strike** (8 s clip) — Watch the shell burst at 1 s, sparks, falling plates and smoke. The torn hull should remain without a lasting fire.
 - [ ] 21. **Shell splash** (4 s clip) — Check spray height, falling droplets and the fading foam ring.
 - [ ] 22. **Torpedo splash** (4 s clip) — Compare the wider spray with the shell splash.
 - [ ] 23. **Outgoing wake** (10 s clip) — Watch the track grow from the bow along a single heading.
@@ -120,7 +120,7 @@
 - [ ] 87. **Deck interlock** (live exercise) — Check that diving closes gun access.
 - [ ] 88. **Traverse** (live exercise) — Drag right and left. The gun follows the drag without firing. Right-click or tap Sight for 3×.
 - [ ] 89. **Elevation** (live exercise) — Drag up to increase range. Check 10 m wheel steps, then 5 m in the 3× sight.
-- [ ] 90. **Gun discharge** (live exercise) — Check flash, recoil, sound, smoke and projectile travel together.
+- [ ] 90. **Gun discharge** (live exercise) — Fire at the crossing liner. Listen for the shell strike and falling metal. Follow the stern fire as the ship passes.
 - [ ] 91. **Near hull interception** (live exercise) — Fire once at the weakened ship, then again after reload. Both hits should land on exposed steel. Only the first scores a sinking.
 - [ ] 92. **Gun reload** (live exercise) — Check the sliding breech, ejected brass and locking sound. Only one round should be spent during reload.
 - [ ] 93. **Spotting** (live exercise) — Compare short, long and lateral misses against the selected vessel.

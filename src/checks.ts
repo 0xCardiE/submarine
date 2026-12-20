@@ -58,7 +58,7 @@ Dud on legacy save|With unreliability enabled in an old save, check small splash
 Deck interlock|Check that diving closes gun access.
 Traverse|Drag right and left. The gun follows the drag without firing. Right-click or tap Sight for 3×.
 Elevation|Drag up to increase range. Check 10 m wheel steps, then 5 m in the 3× sight.
-Gun discharge|Check flash, recoil, sound, smoke and projectile travel together.
+Gun discharge|Fire at the crossing liner. Listen for the shell strike and falling metal. Follow the stern fire as the ship passes.
 Near hull interception|Fire once at the weakened ship, then again after reload. Both hits should land on exposed steel. Only the first scores a sinking.
 Gun reload|Check the sliding breech, ejected brass and locking sound. Only one round should be spent during reload.
 Spotting|Compare short, long and lateral misses against the selected vessel.

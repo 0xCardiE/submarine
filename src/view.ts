@@ -1016,7 +1016,7 @@ export function createView(canvas,height){
  const tiny=ahead*spread>profile.range*.57*sizeOf[i]&&s.sunk===null
  g.userData.fullHull??=g.children[0].geometry
   const damaged=!!s.breakage?.length
- g.children[0].geometry=damaged?damagedMesh(g,s,p.time):tiny?distantHull(i):g.userData.fullHull
+ g.children[0].geometry=damaged?damagedMesh(g,s,p.time):tiny&&!s.fires?.some(m=>m.anchor)&&!s.scars?.some(m=>m.anchor)?distantHull(i):g.userData.fullHull
  if(g.userData.half)g.userData.half.geometry=damaged?g.children[0].geometry:g.userData.fullHull
  const sinking=s.sunk!==null
  let sink=sinking?Math.min(1,(p.time-s.sunk)/duration(s)):0
@@ -1089,7 +1089,7 @@ export function createView(canvas,height){
  g.visible=deep||p.depth<=12&&s.visible
  core.visible=g.visible&&hit>=0&&hit<(explosion?1.15:.32)
  if(core.visible){
- const mark=explosion?{x:0,y:8,z:0}:latest
+ const mark=explosion?{x:0,y:8,z:0}:latest&&(attached(bow.geometry,latest)??latest)
  g.updateMatrixWorld(true)
  if(mark)core.position.set(mark.x,mark.y,mark.z??mark.side*8).applyMatrix4(mark.x>0&&g.userData.half?.visible?g.userData.half.matrixWorld:bow.matrixWorld)
  else core.position.copy(g.position)
@@ -1101,7 +1101,7 @@ export function createView(canvas,height){
  if(sinking||s.burning||scars.length||hit<14){
  if(!actor.fx){actor.fx=shipEffects(core.material.map);scene.add(actor.fx.group)}
  g.updateMatrixWorld(true)
- actor.fx.update(g,s,p,t,storm,span,sink,hit,day,activeOcean?ocean.height:undefined,a)
+ actor.fx.update(g,s,p,t,storm,span,sink,hit,day,activeOcean?ocean.height:undefined,a,speed)
  if(actor.fx.radiance.w>0&&fireIndex<3){
  const v=u.hearth.value[fireIndex++].copy(actor.fx.radiance)
  v.x-=east;v.y-=north

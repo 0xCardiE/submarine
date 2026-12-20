@@ -160,13 +160,62 @@ export function depthSound(down){
 }
 export function breach(){playEffect('breach',.88)}
 export function boom(){soundEvent('hit')}
-export function soundEvent(kind,d=0,pan=0){
+// A short, inharmonic resonance makes steel distinguishable from the
+// filtered noise of the gun report. Schedule on the audio clock.
+function ringSteel(hz,level,delay,decay,pan){
+ if(!ac||!audible)return
+ const start=ac.currentTime+delay,lr=ac.createStereoPanner()
+ lr.pan.value=pan;lr.connect(ambience);lr.connect(room)
+ for(const ratio of [1,1.53,2.71,4.23]){
+ const tone=ac.createOscillator(),amp=ac.createGain()
+ const life=decay/Math.sqrt(ratio)
+ tone.frequency.setValueAtTime(hz*ratio,start)
+ tone.frequency.exponentialRampToValueAtTime(hz*ratio*.93,start+life)
+ amp.gain.setValueAtTime(.00001,start)
+ amp.gain.linearRampToValueAtTime(level/ratio,start+.004)
+ amp.gain.exponentialRampToValueAtTime(.00001,start+life)
+ tone.connect(amp);amp.connect(lr);tone.start(start);tone.stop(start+life+.01)
+ }
+}
+export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
+ if(!ac||!audible)return
  const a=1/(1+d/1600),lag=Math.min(3.2,d/510)
  const place=offset=>Math.max(-1,Math.min(1,pan+offset*(1-Math.abs(pan))))
+ // Compress the acoustic delay for the visual impact, leaving a later echo.
+ const strike=Math.min(.18,d/2600)
+ if(kind==='shell'){
+ const pitch=.88+.24*Math.random()
+ layer(2940*pitch,.84,1.62*a,.001,.16,strike,pan,.51)
+ layer(540*pitch,.61,3.8*a,.003,.48,strike+.006,pan,.48)
+ layer(136,1.15,7*a,.009,1.21,strike+.018,pan,.44)
+ layer(68,1.2,6*a,.031,1.97,strike+.032,pan,.66)
+ ringSteel(354*pitch,.23*a,strike+.022,1.08,pan)
+ layer(238,.71,2.3*a,.05,1.46,strike+.23+lag*.17,place(-.24),.53)
+ for(let j=0;j<4;j++)layer(1100+Math.random()*2400,4,.93*a,.002,.22,strike+.09+j*.076,place((j-2)*.09))
+ return
+ }
  if(kind==='collapse'){
- layer(275,5,1.8*a,.04,1.1,lag+.16,pan,.41)
- layer(1020,15,.8*a,.03,.87,lag+.24,pan,.52)
- for(let j=0;j<5;j++)layer(190+173*j,3,a*.83,.004,.58,lag+.74+.13*j,pan)
+ const tall=parts.some(k=>['mast','funnel','derrick'].includes(k))
+ const heavy=tall||parts.some(k=>['mount','house','hatch'].includes(k))
+ const delay=strike+.075,landing=delay+(tall?1.32:heavy?.89:.39)
+ if(heavy){
+ layer(tall?690:338,13,2.8*a,.07,1.36,delay,pan,.32)
+ layer(178,4,3.3*a,.16,1.35,delay+.04,pan,.48)
+ layer(1510,7,1.2*a,.02,.72,delay+.21,pan,.49)
+ layer(96,.84,5.4*a,.008,1.32,landing,pan)
+ ringSteel(tall?174:236,.19*a,landing,1.83,pan)
+ }
+ const count=heavy?8:4
+ for(let j=0;j<count;j++){
+ const at=delay+.08+j*(heavy?.16:.085)+Math.random()*.07
+ const side=place((Math.random()-.5)*.49)
+ layer(480+Math.random()*1850,3.4,1.46*a,.003,.37,at,side,.67)
+ if(j%3===0)ringSteel(520+Math.random()*470,.081*a,at,.53,side)
+ }
+ if(tall||parts.includes('boat')||parts.includes('plate')){
+ layer(387,.61,1.62*a,.04,.86,landing+.14,pan)
+ layer(1950,.74,.65*a,.11,1.12,landing+.23,pan)
+ }
  return
  }
  if(kind==='hit'||kind==='deck'){
@@ -191,7 +240,8 @@ export function soundEvent(kind,d=0,pan=0){
  layer(73,1.6,3.8,.008,.53,.018)
  layer(315,1.1,.94,.045,1.05,.26,-.46)
  layer(188,1.3,1.18,.065,1.43,.47,.54)
- layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54);return}
+ layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54)}
+ return
  }
  if(kind==='dud'){layer(240,9,1.8*a,.007,.73,lag,pan);layer(900,.8,.58*a,.03,.35,lag,pan);return}
  if(kind==='launch'){

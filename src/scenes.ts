@@ -21,7 +21,7 @@ export const scenes=[
  ['Abandon ship','Under the surface','Watch the low end touch sand first, then the other end settle without passing through.',62],
  ['Abandon ship','Survivors','Watch lifebelts and hands track the moving surface after the ship disappears.',18],
  ['Effects','Fire and smoke','Watch the forward mast and aft derricks fall, followed by a funnel collapse. Check that the fires stay separate.',20],
- ['Effects','Hull strike','Look for a brief flash, loose plating, fading smoke and a persistent tear without ignition.',8],
+ ['Effects','Hull strike','Watch the shell burst at 1 s, sparks, falling plates and smoke. The torn hull should remain without a lasting fire.',8],
  ['Effects','Shell splash','Check spray height, falling droplets and the fading foam ring.',4],
  ['Effects','Torpedo splash','Compare the wider spray with the shell splash.',4],
  ['Effects','Outgoing wake','Watch the track grow from the bow along a single heading.',10],
@@ -104,7 +104,10 @@ export function clip(i,render){
  s.flash=s.scars.at(-1)?.time??-20
  spread=.64
  }
- if(i===19){s.burning=false;s.scars[0].time=350;s.scars[0].z=-8.9;s.flash=350;spread=.18;s.x=p.x-27*span+u*.28}
+ if(i===19){
+ s.burning=false;s.scars=u<1?[]:[{time:351,x:-27,y:5,z:-8.9,side:-1,r:2.65}]
+ s.flash=u<1?-20:351;spread=.18;s.x=p.x-27*span+u*.28
+ }
  if(i===18||i===19){
  s.breakage=[]
  for(const m of s.scars)fracture(s,m)

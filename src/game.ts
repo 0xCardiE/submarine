@@ -1,4 +1,4 @@
-import {fracture,weaken} from './breakage'
+import {fracture,weaken,plan as componentPlan} from './breakage'
 import {estimateRange,reticle,barrelReach} from './gunner'
 import {storage as localStorage,trial} from './sandbox'
 import {recorder} from './reel'
@@ -1025,6 +1025,11 @@ function tick(dt){
  if(p.mode==='career'&&dateTime().getTime()>=Date.UTC(1945,4,8))return finish('War ended')
  const prior=p.runs.some(q=>q.gun)?new Map(p.ships.map(s=>[s,{x:s.x,z:s.z}])):null
  advanceTraffic(p,dt,record)
+ // Only the isolated gun exercise has a moving practice target.
+ if(trial&&p.practiceLiner){
+ const liner=p.ships[2]
+ if(liner.sunk===null)Object.assign(liner,move(liner,liner.course,liner.pace*dt))
+ }
  if(p.fade&&p.time-p.fade.time>4)p.fade=null
  if(p.runs.length)p.runs=p.runs.filter(q=>{
  const result=sweep(q,p,dt,prior,hullPoses)
@@ -1034,14 +1039,24 @@ function tick(dt){
  for(const s of p.ships){
  if(weaken(s,p.time)){
  if(s.sunk!==null)updateWreck(s)
- if(dist(s,p)<1600)soundEvent('collapse',dist(p,s),Math.sin((az(p,s)-p.bearing)*rad))
+ if(dist(s,p)<2400){
+ const {sections}=componentPlan(s.type)
+ const kinds=s.breakage.at(-1).ids.map(id=>sections[id].kind)
+ soundEvent('collapse',dist(p,s),Math.sin((az(p,s)-p.bearing)*rad),kinds)
+ }
  }
  if(s.sunk===null||!s.people)continue
  const age=p.time-s.sunk
  if(s.oil&&!s.blast&&age>=s.blastAt){
  s.blast=true;s.flash=p.time
  const burst={x:0,y:8,z:0,side:1,time:p.time,r:7}
- ignite(s,burst);fracture(s,burst,-1,true);updateWreck(s);boom();soundEvent('deck',dist(p,s));record('Oil cargo ignited · '+identity(s))
+ ignite(s,burst)
+ const wreckage=fracture(s,burst,-1,true)
+ updateWreck(s)
+ const pan=Math.sin((az(p,s)-p.bearing)*rad)
+ soundEvent('hit',dist(p,s),pan)
+ if(wreckage.length)soundEvent('collapse',dist(p,s),pan,wreckage)
+ record('Oil cargo ignited · '+identity(s))
  }
  if(!s.rescued&&age>12&&age<sceneTime(s)&&dist(p,s)<1100&&(!s.call||p.time>s.call+19)){
  if(!s.call)record('Survivors calling · '+identity(s)+' · '+deg(az(p,s)))
@@ -1200,9 +1215,11 @@ function resolve(shot,{x,z,ship:s,reason,local=null,face=-1}){
  const mark=scar(s,x,z,shot.gun,p.time,local)
  const parts=fracture(s,mark,face)
  const failure=parts.find(k=>['mast','funnel','derrick','mount','house','boat','hatch'].includes(k))
- if(failure)soundEvent('collapse',dist(p,s),pan)
+ const range=dist(p,p.splash)
+ soundEvent(shot.gun?'shell':'hit',range,pan)
+ if(parts.length)soundEvent('collapse',range,pan,parts)
  if(s.sunk!==null)updateWreck(s)
- s.flash=p.time;soundEvent('hit',dist(p,s),pan)
+ s.flash=p.time
  if(s.sunk!==null){record(identity(s)+' · Hit while sinking');return}
  s.hp=Math.max(0,s.hp-shot.damage)
  if(p.mode==='career'&&s.destination&&s.hp>0&&!s.distress){
@@ -1839,7 +1856,7 @@ function office(ended){
  shoreOffice(p,open,report,save,assignments,dispatch,d=>walk=d,ended)
 }
 dlg.addEventListener('close',()=>{if(!dlg.open&&dlg.classList.contains('yardView'))report()})
-document.addEventListener('pointerdown',()=>{if(!active){startSound();overture(true)}},{once:true})
+document.addEventListener('pointerdown',()=>{startSound();if(!active)overture(true)},{once:true})
 const overlay=$('departure')
 function cut(){
  if(!film)return
@@ -2166,6 +2183,14 @@ function startExercise(index){
  atDepth(0);face(0);station('deck')
  Object.assign(target,move(p,0,name==='Near hull interception'?100:598),{course:90})
  if(name==='Near hull interception'){drive(0);target.hp=1;p.arc=0}
+ if(name==='Gun discharge'){
+ Object.assign(p,{practiceLiner:true,start:32400,front:1,arc:19,x:-83130,z:13000})
+ drive(0)
+ const liner=p.ships[2]
+ Object.assign(liner,move(p,0,398),{course:90,pace:2.4,x:p.x-30})
+ const stern={x:74,y:10,z:-2,side:-1,time:p.time-6,r:3}
+ liner.scars=[stern];ignite(liner,stern)
+ }
  if(name==='Deck interlock')dive(8)
  if(name==='Gun reload')action(true)
  }

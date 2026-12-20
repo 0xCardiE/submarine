@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {layouts,shipModel} from './fleet'
+import {layouts,shipModel,hullWidth,deckHeight} from './fleet'
 
 // Damage records contain section IDs and onset times only. The shared class
 // geometry is immutable. Replay and save files never carry triangle buffers.
@@ -174,6 +174,22 @@ export function attached(geometry,mark){
  const z=a*p.getZ(i)+b*p.getZ(i+1)+c*p.getZ(i+2)
  if(x===0&&y===0&&z===0)return null
  return {...mark,x,y,z}
+}
+
+// Separate a lasting seat of fire from flying debris. Keep fixed and
+// hinged structures tied to their deformed triangle, including after reload.
+export function fireRoot(s,geometry,site){
+ if(site.anchor){
+ const layout=plan(s.type)
+ const kind=layout.sections[layout.ids[site.anchor[0]]]?.kind
+ if(heavy.has(kind)||tower.has(kind))return attached(geometry,site)
+ }
+ const x=T.MathUtils.clamp(site.x,-69,69)
+ const deck=deckHeight(s.type,x)
+ const rim=Math.max(.2,hullWidth(s.type,x)-.22)
+ const z=T.MathUtils.clamp(site.z??site.side*rim,-rim,rim)
+ const y=site.y>=deck-1?deck:site.y
+ return {...site,x,y,z}
 }
 
 // Sustained heat can undermine the adjacent deck once per fire. The delay

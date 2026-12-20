@@ -10,6 +10,14 @@ const sides=[-1,1]
 export const sizeOf=classes.map(c=>c.span)
 export const funnel=[[10,31],[51,30],[14,38],[10,27],[47,26],[8,30]]
 export const layouts=new Map()
+export function hullWidth(kind,x){
+ const u=Math.min(1,Math.abs(x)/75)
+ return classes[kind].beam*Math.pow(Math.max(.00002,1-Math.pow(u,x<0?2.75:3.85)),x<0?1.06:.58)
+}
+export function deckHeight(kind,x){
+ const raised=kind===0||kind===4||kind===5
+ return (kind===1?7:9)+(raised?(x<=-57?1.55:x>=55?1.12:0):0)+(x<-44?Math.pow((-x-44)/31,2)*(kind===3?5:3.2):x>50?1.4*((x-50)/25)**2:0)
+}
 export function shipModel(kind:number){
  if(cache.has(kind))return cache.get(kind).clone()
  const pieces:T.BufferGeometry[]=[]
@@ -54,8 +62,8 @@ export function shipModel(kind:number){
  }
  const cargo=kind===0,coaster=kind===4,liberty=kind===5
  const extent=classes[kind].beam
- const width=x=>extent*Math.pow(Math.max(.00002,1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85)),x<0?1.06:.58)
- const height=x=>(tanker?7:9)+(cargo||liberty||coaster?(x<=-57?1.55:x>=55?1.12:0):0)+(x<-44?Math.pow((-x-44)/31,2)*(escort?5:3.2):x>50?1.4*((x-50)/25)**2:0)
+ const width=x=>hullWidth(kind,x)
+ const height=x=>deckHeight(kind,x)
  // Loft the flared stem, bilge and cruiser stern from successive moulded sections.
  const bands=[[-7,.49,.82],[-4,.86,.89],[-1,.938,.94],[.27,.96,.951],[1.05,.975,.963],[6,1,.995],[9,1,1]]
  const at=(x,k,side)=>{

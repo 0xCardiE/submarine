@@ -19,6 +19,14 @@ for(const arc of [0,20,50,80,100]){
 for(let type=0;type<6;type++){
  const {geometry,sections,ids}=plan(type)
  const s={type}
+ // An edge fire must stay above the tapered deck, even from a legacy hit
+ // recorded against the full beam. Check both sides at the bow and stern.
+ for(const side of [-1,1])for(const end of [-1,1]){
+ const root=api.exports.fireRoot(s,geometry,{x:74*end,y:12,z:side*10,side})
+ const down=new Raycaster(new Vector3(root.x,root.y+1,root.z),new Vector3(0,-1,0))
+ const deck=down.intersectObject(new Mesh(geometry,new MeshBasicMaterial({side:DoubleSide})),false)
+ assert(deck.some(h=>Math.abs(h.point.y-root.y)<.25),'unsupported fire '+type)
+ }
  const hot={type,fires:[{time:5,x:-25,y:5,z:7,side:1}]}
  assert(!weaken(hot,10))
  assert(weaken(hot,30))
@@ -48,6 +56,9 @@ for(let type=0;type<6;type++){
  assert(lost(s,'mast'))
  const plate=sections.find(v=>v.kind==='plate'&&v.center.x>9&&v.center.x<12&&v.center.z<0&&v.center.y>4)
  const kinds=fracture(s,{...plate.center,r:3,side:-1,time:15})
+ const site={...plate.center,side:-1,anchor:[plate.runs[0][0]/3,1,0,0]}
+ const root=api.exports.fireRoot(s,geometry,site)
+ assert.deepEqual(api.exports.fireRoot(s,damagedMesh(body,s,19),site),root)
  assert(kinds.includes('plate'))
  const actual=plate.center
  const hole=new Raycaster(new Vector3(actual.x,actual.y,-32),new Vector3(0,0,1))

@@ -1,9 +1,9 @@
-import {attached} from './breakage'
+import {attached,fireRoot} from './breakage'
 import {casualty,fireSites} from './damage'
 import {batch} from './life'
 import {castaways} from './rescue'
 import * as T from 'three'
-import {swell} from './fleet'
+import {swell,hullWidth,deckHeight} from './fleet'
 const smooth=T.MathUtils.smoothstep
 export function descent(f,side){
  // Flooding, bow plunge, stern lift and final slide. Leave the last seconds for the wash.
@@ -123,6 +123,16 @@ export function shipEffects(map){
  const sparks=new T.BufferAttribute(new Float32Array(290*3),3)
  const embers=new T.Points(new T.BufferGeometry().setAttribute('position',sparks),new T.PointsMaterial({color:0xff9a34,size:.149,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}))
  embers.layers.set(1);embers.frustumCulled=false;group.add(embers)
+ // A brief hot burst is independent of whether the damaged section ignites.
+ const burst=Array.from({length:10},(_,i)=>{
+ const v=sprite(map,i%3===0?0xffe6a0:0xff681b)
+ v.material.blending=T.AdditiveBlending
+ return v
+ })
+ const streaks=new T.BufferAttribute(new Float32Array(54*6),3)
+ const tracers=new T.LineSegments(new T.BufferGeometry().setAttribute('position',streaks),
+ new T.LineBasicMaterial({color:0xffbd60,transparent:true,blending:T.AdditiveBlending,depthWrite:false,clippingPlanes:[waterline]}))
+ tracers.frustumCulled=false;tracers.layers.set(1);group.add(tracers)
  const glow=new T.PointLight(0xff8423,0,76,2)
  group.add(glow)
  const smoke=[]
@@ -151,7 +161,7 @@ export function shipEffects(map){
  v.layers.set(1);v.frustumCulled=false;group.add(v);return v
  })
  wave.dispose()
- function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm),angle=0){
+ function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm),angle=0,speed=0){
  group.visible=!!(s.burning||s.scars?.length||hit<14||f>0)
  if(!group.visible)return
  swimmers(s,p,t,sample,g)
@@ -244,7 +254,46 @@ export function shipEffects(map){
  for(;cloudIndex<dust.length;cloudIndex++)dust[cloudIndex].visible=false
  const blast=s.blast?Math.exp(-Math.max(0,p.time-s.sunk-s.blastAt)*.71):0
  const mark=casualty(s),sites=fireSites(s)
+ const latest=s.scars?.at(-1)
+ const ageShot=latest?p.time-latest.time:Infinity
+ const shell=latest&&latest.r<4&&ageShot>=0&&ageShot<1.16
+ for(const v of burst)v.visible=false
+ tracers.visible=false
  glow.intensity=0;radiance.w=0;embers.visible=false
+ if(shell){
+ const m=attached(g.children[0].geometry,latest)??latest
+ const plane=anchorAt(g,m)
+ const z=m.z??m.side*7,u=ageShot
+ anchor.set(m.x,m.y,z+m.side*.28).applyMatrix4(plane)
+ const level=sample(p.x+anchor.x,p.z-anchor.z)
+ if(anchor.y>level-.15){
+ const flash=1-smooth(u,0,.72)
+ glow.position.copy(anchor);glow.position.y+=1
+ glow.intensity=flash*2600
+ radiance.set(anchor.x,-anchor.z,8*span,flash)
+ for(let j=0;j<burst.length;j++){
+ const v=burst[j],a=j*2.4+m.x,k=u-j*.012
+ if(k<0||k>.68)continue
+ v.visible=true
+ const r=Math.sqrt(k)*(2+3*Math.sin(j)**2)
+ v.position.set(m.x+Math.sin(a)*r,m.y,z+m.side*(.7+r*(.25+.73*Math.cos(a)**2))).applyMatrix4(plane)
+ v.position.y+=k*(3.4+5*Math.sin(j*3.1)**2)
+ v.material.opacity=(1-smooth(k,.04,.68))*.87
+ v.scale.setScalar(span*(1.4+Math.sqrt(k)*6.8))
+ }
+ tracers.visible=true;tracers.material.opacity=1-smooth(u,.14,1.14)
+ for(let j=0;j<54;j++){
+ const a=j*7.19+m.x,power=5+16*Math.sin(j*7.7)**2
+ for(let end=0;end<2;end++){
+ const t=Math.max(0,u-end*.056)
+ chip.set(m.x+t*power*Math.sin(a),m.y,z+m.side*(.4+t*power*(.35+.56*Math.cos(a)**2))).applyMatrix4(plane)
+ chip.y=Math.max(level,chip.y+t*(power*Math.cos(j*2.3)+4-8*t))
+ streaks.setXYZ(2*j+end,chip.x,chip.y,chip.z)
+ }
+ }
+ streaks.needsUpdate=true
+ }
+ }
  while(flames.length<sites.length*3){
  const v=flame(flames.length);flames.push(v);group.add(v)
  for(let j=0;j<3;j++){const b=billow();smoke.push(b);group.add(b)}
@@ -252,7 +301,7 @@ export function shipEffects(map){
  for(let i=sites.length*3;i<flames.length;i++)flames[i].visible=false
  for(let i=sites.length*9;i<smoke.length;i++)smoke[i].visible=false
  for(let k=0;k<sites.length;k++){
- const site=attached(g.children[0].geometry,sites[k])
+ const site=fireRoot(s,g.children[0].geometry,sites[k])
  if(!site){
  for(let j=0;j<3;j++)flames[k*3+j].visible=false
  for(let j=0;j<9;j++)smoke[k*9+j].visible=false
@@ -265,7 +314,7 @@ export function shipEffects(map){
  const spread=smooth(age,0,1.8)
  const heat=exposure*spread
  if(!embers.visible&&heat>0){
- glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)
+ if(glow.intensity<heat*760){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)}
  radiance.set(anchor.x,-anchor.z,7*span,heat*(.69+.14*Math.sin(t*7)))
  embers.visible=true;embers.material.opacity=heat*.84
  for(let j=0;j<sparks.count;j++){
@@ -280,8 +329,16 @@ export function shipEffects(map){
  v.visible=heat>0
  if(!v.visible)continue
  const h=(.46+.47*smooth(age,0,12)+.13*Math.sin(site.x))*(12+Math.sin(a)*1.6+Math.cos(j*11+t*5)*1.3)*span*(1+blast*3.3+(s.oil?.4:0))
- v.position.set(anchor.x+span*(i-1)*3.2+wind.x*h*.09,anchor.y+.5*h,anchor.z+span*(i-1)*2.1+wind.z*h*.09)
- v.scale.set(h*(.84+.12*Math.sin(a*.67)),h,1)
+ // Place each tongue on the ship before applying yaw, list and split.
+ // The lower edge overlaps the steel. Wind bends only the growing tip.
+ const assembly=!!sites[k].anchor&&site.y>deckHeight(s.type,site.x)+.05
+ const x=site.x+(i-1)*(assembly?.42:2.22)
+ const rim=Math.max(.12,hullWidth(s.type,x)-.14)
+ const z=site.z??site.side*6
+ v.position.set(x,assembly?site.y:Math.min(site.y,deckHeight(s.type,x)),assembly?z:T.MathUtils.clamp(z,-rim,rim)).applyMatrix4(anchorAt(g,site))
+ const base=Math.max(level+.04,v.position.y-.085*h)
+ v.position.y=base+.5*h
+ v.scale.set(Math.min(assembly?4.8:8.4,h*(.58+.08*Math.sin(a*.67))),h,1)
  const uniforms=v.material.uniforms
  uniforms.phase.value=j*9.7+t*2.55;uniforms.wind.value=.82*(wind.x*Math.cos(angle)+wind.z*Math.sin(angle));uniforms.heat.value=.81*heat
  }
@@ -291,7 +348,8 @@ export function shipEffects(map){
  v.visible=residual>0||heat>0
  if(!v.visible)continue
  const drift=span*u*(13+44*u),curl=2.1*span*Math.sin(14*u+k+t*.63)
- v.position.set(anchor.x+wind.x*drift+curl,anchor.y+span*(6+u*50),anchor.z+wind.z*drift+span*3*Math.cos(11*u+k))
+ const trail=Math.min(46,speed*5.5)*u*u,course=s.course*Math.PI/180
+ v.position.set(anchor.x+wind.x*drift+curl-trail*Math.sin(course),anchor.y+span*(6+u*50),anchor.z+wind.z*drift+trail*Math.cos(course)+span*3*Math.cos(11*u+k))
  v.scale.setScalar(span*(13+35*u)*(s.oil?1.32:1))
  const uniforms=v.material.uniforms
  uniforms.time.value=t+.71*i+k*8
