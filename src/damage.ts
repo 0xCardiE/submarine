@@ -50,3 +50,65 @@ export function flooding(s,f){
  const drop=4.2*early+(capsize?11:16)*late+85*slide
  return {pitch,roll,drop}
 }
+
+// Persistent damage control on surface ships. Breaches compete with fire
+// for the same repair capacity. All rates are per simulation second.
+export function breachShip(s,mark){
+ const c=s.control??={leak:0,water:0,work:0,patch:0,side:mark.side}
+ // A high strike can start a fire but only a low opening admits water.
+ const opening=clamp((mark.r+.7-mark.y)/mark.r,0,1)
+ const leak=opening*(mark.r/5.7)**2
+ if(leak>0){
+ if(leak>=c.leak*.5)c.side=mark.side
+ c.leak+=leak
+ }
+ c.patch=Math.min(.75,c.patch+.23+leak*.28)
+ c.ready=mark.time+8
+}
+
+export function damageStatus(s){
+ const c=s.control
+ if(!c)return s.burning?'Fire':'Damage'
+ if(c.leak>.01)return s.burning?'Fire + flooding':'Flooding'
+ if(s.burning)return 'Fire'
+ if(c.water>0)return 'Pumping'
+ return c.patch>0?'Repairs':'Stabilized'
+}
+
+export function controlDamage(s,time,dt){
+ if(s.sunk!==null||s.hp<=0)return
+ if(!s.control){
+ if(!s.scars?.length&&!s.burning)return
+ for(const m of s.scars||[])breachShip(s,m)
+ if(!s.control)breachShip(s,casualty(s))
+ }
+ const c=s.control
+ if(!c.leak&&!c.water&&!s.burning&&!c.patch)return
+ const max=s.maxHp||classes[s.type].hp
+ const crew=(time>=c.ready?1:0)*(.36+.64*s.hp/max)*(s.bridgeDamage?.75:1)
+ const sites=fireSites(s)
+ const pumps=crew*(sites.length&&c.leak?.58:1)
+ c.leak=Math.max(0,c.leak-dt*.032*pumps)
+ c.water=clamp(c.water+dt*(.013*c.leak-.009*pumps),0,1)
+ let heat=0
+ if(sites.length){
+ c.work+=dt*crew*(c.leak?.42:1)
+ const effort=17+(s.type===1?10:0)
+ const left=clamp(1-c.work/effort,0,1)
+ heat=sites.length-1+Math.min(1,left*3)
+ if(!left){
+ s.fires=sites.slice(1);s.heated=(s.heated||0)>>>1;c.work=0
+ s.burning=!!s.fires.length
+ if(!s.burning)delete s.ignition
+ }
+ }
+ if(c.leak||c.water||heat){
+ const loss=.029*c.leak+.065*c.water+.027*heat*(s.type===1?1.42:1)
+ s.hp=c.water>=1?0:Math.max(0,s.hp-dt*loss)
+ }else if(c.patch>0){
+ // Temporary plates recover a fraction of lost strength, never rebuild
+ // broken assemblies or refill the hull to factory condition.
+ const gain=Math.min(c.patch,dt*crew*.034,Math.max(0,max*.90-s.hp))
+ s.hp+=gain;c.patch=s.hp>=max*.90?0:c.patch-gain
+ }
+}

@@ -16,6 +16,18 @@ window.ramCheck=(id,depth=null,reverse=false)=>{
  }
  return {id,warning,impacts,hull:p.hull,kills:p.kills,wrecks:p.wrecks.length,tonnage:p.tonnage,hp:s.hp,speed:p.speed,depth:p.depth,contact:s.touching,end:p.end,incoming:p.incoming?.kind,closest}
 }
+window.damageRun=id=>{
+ window.exercise(id)
+ const s=p.ships[0]
+ if(id===168)action()
+ let low=s.hp,peak=0,first=null
+ for(let i=0;i<480;i++){
+ tick(.25)
+ low=Math.min(low,s.hp);peak=Math.max(peak,s.control?.water||0)
+ if(s.sunk!==null&&first===null)first=s.sunk
+ }
+ return {id,first,low,peak,hp:s.hp,burning:s.burning,status:damageStatus(s),kills:p.kills,wrecks:p.wrecks.length,tonnage:p.tonnage,scars:s.scars.length}
+}
 window.doubleHit=()=>{
  window.exercise(91)
  const s=p.ships[0]
@@ -60,12 +72,18 @@ window.exercise=n=>{
  assert.ok(escort.impacts===1&&escort.hull<50&&escort.hp<9)
  assert.ok(!dive.impacts&&dive.closest<3&&dive.hp===9)
  assert.ok(astern.speed<0&&!astern.contact&&astern.impacts===1)
+ const damage=await page.evaluate(()=>[168,169,170].map(damageRun))
+ console.table(damage)
+ const [follow,loss,repair]=damage
+ assert.deepEqual([follow.scars,follow.kills,follow.wrecks,follow.tonnage],[2,1,1,6200])
+ assert.ok(loss.first>12&&loss.kills===1&&loss.wrecks===1&&loss.hp===0)
+ assert.ok(repair.first===null&&repair.peak>0&&!repair.burning&&repair.hp>repair.low&&repair.hp<11&&repair.status==='Stabilized')
  const [first,second]=await page.evaluate(()=>window.doubleHit())
  console.log('Repeated hits',first,second)
  assert.equal(first[0],1)
  assert.equal(first[4],1)
  assert.deepEqual(second,[...first.slice(0,4),2,false])
- assert.equal(rows.length,130)
+ assert.equal(rows.length,133)
  assert.equal(rows.find(r=>r[1]==='Night ferry')[3],'Board evacuees')
  for(const r of rows)console.log(r.join(' | '))
  require('node:assert/strict').equal(rows.filter(r=>r.includes('ERROR')).length,0)

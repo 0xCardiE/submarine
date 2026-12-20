@@ -141,3 +141,7 @@ checks.push(
  ['Hull contact','Under the keel','Watch the freighter pass overhead. Ascend into the keel or hold depth to clear it.',0],
  ['Hull contact','Last resort','No ammunition. Close on the damaged steamer and check both hulls after contact.',0],
  ['Hull contact','Sinking alongside','Follow the sinking hull in Orbit, then select Watch sinking for a close view.',0])
+checks.push(
+ ['Ship damage','Follow-up torpedo','Fire straight ahead at the sinking steamer. The wake should stop at the hull. Check for new damage and only one sinking credit.',0],
+ ['Ship damage','Uncontrolled flooding','Hold fire. Watch the damaged ship list and sink as its pumps fall behind.',0],
+ ['Ship damage','Emergency repairs','Hold fire. Watch the crew suppress the fire, pump out water and patch part of the damage. Broken fittings stay broken.',0])

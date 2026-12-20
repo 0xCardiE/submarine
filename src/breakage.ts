@@ -17,7 +17,7 @@ export function fracture(s,mark,face=-1,blast=false){
  const direct=ids[face]
  // Closely spaced strikes progressively undermine the fittings above them.
  const repeated=(s.scars||[]).filter(m=>m.time<mark.time&&Math.abs(m.x-point.x)<9).length
- const power=blast?16:mark.r>4?9:4.7+Math.min(3,repeated*1.35)
+ const power=blast?16:mark.r>4?mark.r*1.85:4.7+Math.min(3,repeated*1.35)
  const add=v=>{if(!prior.has(v.id))broken.add(v.id)}
  for(const v of sections){
  const {kind,bounds,center,size}=v
@@ -25,7 +25,7 @@ export function fracture(s,mark,face=-1,blast=false){
  if(v.id===direct){add(v);continue}
  const d=bounds.distanceToPoint(point)
  if(kind==='plate'||kind==='deck'){
- if(center.y> -3&&center.distanceTo(point)<mark.r*(blast?1.6:.74))add(v)
+ if((center.y> -3||mark.r>4)&&center.distanceTo(point)<mark.r*(blast?1.6:mark.r>4?1.16:.74))add(v)
  continue
  }
  // Tall assemblies give way at their feet. Do not select a whole derrick

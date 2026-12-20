@@ -87,6 +87,10 @@ export function hullPose(s,time,sink,bob=0,waveRoll=0,wavePitch=0){
  const stay=1-smooth(sink,0,.35)
  pose.roll+=wound.side*.135*flood*stay;pose.drop+=1.55*flood*stay;pose.pitch-=wound.x*.00062*flood*stay
  }
+ if(s.control){
+ const low=s.control.water*(1-smooth(sink,0,.4))
+ pose.drop+=low*3.4;pose.roll+=s.control.side*low*.21
+ }
  const split=s.split&&s.blast?smooth(time-s.sunk-s.blastAt,0,18):0
  if(split){
  pose.pitch*=1-split

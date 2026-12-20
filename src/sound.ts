@@ -177,6 +177,26 @@ function ringSteel(hz,level,delay,decay,pan){
  tone.connect(amp);amp.connect(lr);tone.start(start);tone.stop(start+life+.01)
  }
 }
+// A struck plate has several closely spaced bending modes. Paired modes
+// beat against each other while the high edge chatter dies out first.
+function plateStrike(delay,pan,level,pitch){
+ const start=ac.currentTime+delay,lr=ac.createStereoPanner()
+ lr.pan.value=pan;lr.connect(ambience);lr.connect(room)
+ for(const [hz,amp,tail] of [
+ [174,.17,1.22],[312,.12,1.68],[511,.105,1.98],[517,.066,1.68],
+ [866,.12,2.25],[875,.076,1.95],[1327,.11,1.75],[1673,.086,1.22],
+ [2134,.099,1.34],[2151,.065,.97],[3089,.067,.83],[3992,.052,.59],[5321,.041,.37]
+ ]){
+ const tone=ac.createOscillator(),v=ac.createGain()
+ const t=start+Math.random()*.004,peak=amp*level*(.79+.41*Math.random())
+ tone.frequency.value=hz*pitch
+ v.gain.setValueAtTime(0,t)
+ v.gain.linearRampToValueAtTime(peak,t+.001)
+ v.gain.exponentialRampToValueAtTime(peak*.26,t+tail*.145)
+ v.gain.exponentialRampToValueAtTime(peak*.001,t+tail)
+ tone.connect(v);v.connect(lr);tone.start(t);tone.stop(t+tail)
+ }
+}
 export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  if(!ac||!audible)return
  const a=1/(1+d/1600),lag=Math.min(3.2,d/510)
@@ -191,14 +211,15 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  return
  }
  if(kind==='shell'){
- const pitch=.88+.24*Math.random()
- layer(2940*pitch,.84,1.62*a,.001,.16,strike,pan,.51)
- layer(540*pitch,.61,3.8*a,.003,.48,strike+.006,pan,.48)
- layer(136,1.15,7*a,.009,1.21,strike+.018,pan,.44)
- layer(68,1.2,6*a,.031,1.97,strike+.032,pan,.66)
- ringSteel(354*pitch,.23*a,strike+.022,1.08,pan)
- layer(238,.71,2.3*a,.05,1.46,strike+.23+lag*.17,place(-.24),.53)
- for(let j=0;j<4;j++)layer(1100+Math.random()*2400,4,.93*a,.002,.22,strike+.09+j*.076,place((j-2)*.09))
+ const pitch=.87+.25*Math.random()
+ layer(4380*pitch,.92,1.93*a,.0006,.135,strike,pan,.83)
+ layer(1910*pitch,2.9,1.83*a,.002,.32,strike+.003,pan,.67)
+ plateStrike(strike+.003,pan,1.52*a,pitch)
+ layer(129,1.1,5.6*a,.008,1.06,strike+.013,pan,.51)
+ layer(65,1.4,4.6*a,.024,1.67,strike+.027,pan,.63)
+ // Steel tearing away and the reflection from the rest of the ship.
+ layer(3340*pitch,15,1.3*a,.033,.69,strike+.035,place(.13),.42)
+ layer(683,1.3,1.04*a,.04,.89,strike+.16+lag*.14,place(-.24),.83)
  return
  }
  if(kind==='collapse'){
@@ -216,8 +237,8 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  for(let j=0;j<count;j++){
  const at=delay+.08+j*(heavy?.16:.085)+Math.random()*.07
  const side=place((Math.random()-.5)*.49)
- layer(480+Math.random()*1850,3.4,1.46*a,.003,.37,at,side,.67)
- if(j%3===0)ringSteel(520+Math.random()*470,.081*a,at,.53,side)
+ layer(1400+Math.random()*3100,6.4,.84*a,.001,.31,at,side,.67)
+ if(j%3===0)ringSteel(780+Math.random()*960,.067*a,at,.91,side)
  }
  if(tall||parts.includes('boat')||parts.includes('plate')){
  layer(387,.61,1.62*a,.04,.86,landing+.14,pan)

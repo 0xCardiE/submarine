@@ -312,7 +312,8 @@ export function shipEffects(map){
  const level=sample(p.x+anchor.x,p.z-anchor.z)
  const exposure=smooth(anchor.y-level,.22,2.4*span)
  const spread=smooth(age,0,1.8)
- const heat=exposure*spread
+ const extinguish=k===0&&s.sunk===null?smooth((s.control?.work||0)/(s.type===1?27:17),.64,1):0
+ const heat=exposure*spread*(1-extinguish)
  if(!embers.visible&&heat>0){
  if(glow.intensity<heat*760){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)}
  radiance.set(anchor.x,-anchor.z,7*span,heat*(.69+.14*Math.sin(t*7)))
@@ -344,7 +345,7 @@ export function shipEffects(map){
  }
  for(let i=0;i<9;i++){
  const v=smoke[9*k+i],u=(i/9+t*.137+k*.37)%1
- const residual=spread*smooth(anchor.y-level+u*6,.3,3)
+ const residual=spread*smooth(anchor.y-level+u*6,.3,3)*(1-extinguish**3)
  v.visible=residual>0||heat>0
  if(!v.visible)continue
  const drift=span*u*(13+44*u),curl=2.1*span*Math.sin(14*u+k+t*.63)

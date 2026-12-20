@@ -87,7 +87,9 @@ Rain beads and runs down the glass. Moonlight glitters on clear nights. In heavy
 Use Sound to record a report. A ring shows where each vessel was at the time of the report. The label is its age in minutes. Reports disappear from the chart after fifteen minutes. Wreck crosses remain for two game hours.`],
 ['Status lights','Reading the four lamps',`The four strips above the action buttons show the game’s automatic loading cycle. Green means ready. Amber fills while the timer runs. An empty strip with no timer means that position is out of stock. The chart keeps the same readout.
 |
-A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A damaged ship can limp away, trailing smoke. A sinking ship settles and rolls over about a minute.
+A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A torpedo stops at the first hull it meets, even during a sinking. A section below its path lets it pass. Additional hits can break more of the ship. Only the first sinking earns credit.
+|
+Watch the hull percentage. Low breaches admit water and fires weaken the ship. Crews divide their efforts between sealing holes and fighting fires. Pumping removes water, then temporary repairs recover some hull strength. Scars and broken equipment remain. If the crew falls behind, the ship can sink without another hit. A sinking ship settles and rolls over about a minute.
 |
 <strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. Drag in the direction you want the mount to turn. Drag up to increase range or down to decrease it. The wheel or ↑ / ↓ adjusts the setting by 10 m. Right-click, press Z or tap Sight for a 3× view with 5 m steps. Click the scene, press Space or tap Fire. On touchscreens a tap on the sea never fires.
 |

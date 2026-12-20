@@ -1,5 +1,5 @@
 import {barrelReach} from './gunner'
-import {shellSweep} from './shell'
+export {projectileSweep as sweep} from './shell'
 import {classes,cruise,knot} from './ships'
 import {dist,move,az,land,clamp,delta,wrap} from './world'
 export const hearts=classes.map(c=>c.hp)
@@ -45,23 +45,6 @@ export const fraction=(q,time)=>clamp((time-q.start)/(q.when-q.start),0,1)
 export function at(q,time){
  const f=fraction(q,time)
  return {x:q.from.x+(q.to.x-q.from.x)*f,z:q.from.z+(q.to.z-q.from.z)*f}
-}
-// Sweep in small steps even on the fast chart clock, using the silhouette of each game piece.
-export function sweep(q,p,dt,previous=null,poses=null){
- if(q.gun)return shellSweep(q,p,dt,previous,poses)
- const a=at(q,p.time-dt),b=at(q,p.time)
- const steps=Math.max(1,Math.ceil(dist(a,b)/9))
- const actors=p.ships.filter(s=>s.sunk===null&&Math.abs(s.x-b.x)+Math.abs(s.z-b.z)<660)
- for(let i=1;i<=steps;i++){
- const x=a.x+(b.x-a.x)*i/steps,z=a.z+(b.z-a.z)*i/steps
- if(land(x,z))return {x:a.x+(b.x-a.x)*(i-1)/steps,z:a.z+(b.z-a.z)*(i-1)/steps,reason:'Shore'}
- for(const s of actors){
- const size=classes[s.type].span/.92,angle=s.course*Math.PI/180
- const dx=x-s.x,dz=z-s.z,along=dx*Math.sin(angle)+dz*Math.cos(angle),side=dx*Math.cos(angle)-dz*Math.sin(angle)
- if(Math.hypot(Math.max(0,Math.abs(along)-56*size),side)<17*size+5)return {x,z,ship:s,reason:q.dud?'Dud':''}
- }
- }
- return p.time>=q.when?{...b,reason:'Open water'}:null
 }
 // Escort characters take a turn, then retrace their excursion to the route.
 export function alertGroup(p,s){

@@ -1,6 +1,6 @@
 # Adriatic Watch • Simulation review
 
-167 checks, including 37 silent 3D clips and 130 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
+170 checks, including 37 silent 3D clips and 133 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
 
 ## Below water
 
@@ -216,3 +216,9 @@
 - [ ] 165. **Under the keel** (live exercise) — Watch the freighter pass overhead. Ascend into the keel or hold depth to clear it.
 - [ ] 166. **Last resort** (live exercise) — No ammunition. Close on the damaged steamer and check both hulls after contact.
 - [ ] 167. **Sinking alongside** (live exercise) — Follow the sinking hull in Orbit, then select Watch sinking for a close view.
+
+## Ship damage
+
+- [ ] 168. **Follow-up torpedo** (live exercise) — Fire straight ahead at the sinking steamer. The wake should stop at the hull. Check for new damage and only one sinking credit.
+- [ ] 169. **Uncontrolled flooding** (live exercise) — Hold fire. Watch the damaged ship list and sink as its pumps fall behind.
+- [ ] 170. **Emergency repairs** (live exercise) — Hold fire. Watch the crew suppress the fire, pump out water and patch part of the damage. Broken fittings stay broken.
