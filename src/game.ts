@@ -2132,10 +2132,19 @@ function startExercise(index){
  if(name==='Lost on shoal')p.hull=1.5
  }
  }
- if(is('Bridge lookout','Binoculars','Touch controls')){atDepth(0);station('bridge');if(name==='Bridge lookout'){p.bearing=wrap(p.heading+180);p.tilt=-.14;drive(14)}
- if(name==='Binoculars')$('binocs').click()}
+ if(is('Bridge lookout','Touch controls')){
+ atDepth(0);station('bridge')
+ if(name==='Bridge lookout'){p.bearing=wrap(p.heading+180);p.tilt=-.14;drive(14)}
+ }
+ if(is('Binoculars','Magnification')){
+ // Identical open-water approach in both optics, with the liner sailing away.
+ const surfaced=name==='Binoculars'
+ Object.assign(p,{x:-83130,z:13000,climateX:-83130,climateZ:13000,start:32400,front:1})
+ face(0);atDepth(surfaced?0:8);drive(surfaced?15:9)
+ p.ships.forEach((s,i)=>Object.assign(s,move(p,[321,27,0,66][i],3300+Math.abs(i-2)*180),{course:0,goal:0,pace:i===2?2.2*knot:s.pace}))
+ station(surfaced?'bridge':'scope');magnify(4)
+ }
  if(name==='Periscope sweep')p.bearing=355
- if(name==='Magnification')drive(7)
  if(name==='Focus'){p.glass=9;menu()}
  if(is('Lens wash','Rain on glass','Lightning')){p.gale=true;thunderAt=2;drive(7)}
  if(name==='Submerged glass')dive(15)

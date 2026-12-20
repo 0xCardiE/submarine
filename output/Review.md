@@ -86,9 +86,9 @@
 ## Watch and traffic
 
 - [ ] 58. **Bridge lookout** (live exercise) — Inspect the bridge fittings and wake, then look ahead. Use the camera button to try Orbit and Stern zoom.
-- [ ] 59. **Binoculars** (live exercise) — Toggle the mask and compare bow and bearing marks.
+- [ ] 59. **Binoculars** (live exercise) — At 15 kt, follow foam past the bow at 4× and 2×. Look abeam, then lower the binoculars.
 - [ ] 60. **Periscope sweep** (live exercise) — Rotate continuously across north and verify the compass wraps.
-- [ ] 61. **Magnification** (live exercise) — Compare moving water at 1×, 2× and 4×.
+- [ ] 61. **Magnification** (live exercise) — Compare the approach at 9 kt at 4×, 2× and 1×. Stop and compare wave drift with forward motion.
 - [ ] 62. **Focus** (live exercise) — Change lens range then return to automatic focus.
 - [ ] 63. **Lens wash** (live exercise) — Watch high crests cross the glass and clear.
 - [ ] 64. **Submerged glass** (live exercise) — Dive past viewing depth and verify contacts disappear.

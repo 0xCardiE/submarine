@@ -26,9 +26,9 @@ Refloat|Back off and verify the hull returns to clear water.
 Lost on shoal|Check the loss report following fatal grounding.
 #Watch and traffic
 Bridge lookout|Inspect the bridge fittings and wake, then look ahead. Use the camera button to try Orbit and Stern zoom.
-Binoculars|Toggle the mask and compare bow and bearing marks.
+Binoculars|At 15 kt, follow foam past the bow at 4× and 2×. Look abeam, then lower the binoculars.
 Periscope sweep|Rotate continuously across north and verify the compass wraps.
-Magnification|Compare moving water at 1×, 2× and 4×.
+Magnification|Compare the approach at 9 kt at 4×, 2× and 1×. Stop and compare wave drift with forward motion.
 Focus|Change lens range then return to automatic focus.
 Lens wash|Watch high crests cross the glass and clear.
 Submerged glass|Dive past viewing depth and verify contacts disappear.

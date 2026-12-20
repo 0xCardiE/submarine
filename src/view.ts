@@ -25,6 +25,35 @@ import * as T from 'three'
 import {distantHull,shipModel,sizeOf,funnel,floatShip,settleHull} from './fleet'
 export const rad=Math.PI/180
 const surfaceEffects=`
+ // Small remnants of breakers sit in the water after their crests pass.
+ // Keep the patch centres in chart space. Local coordinates preserve
+ // centimetre detail even hundreds of kilometres from the map origin.
+ if(sightSea>.5&&z<310.){
+ vec2 metre=direction*z;
+ vec2 wind=mat2(.8,-.6,.6,.8)*metre+driftOrigin;
+ float footprint=max(length(dFdx(metre)),length(dFdy(metre)));
+ float resolveFoam=(1.-smoothstep(.26,1.6,footprint))*(1.-smoothstep(80.,310.,z));
+ vec2 patchCoord=wind*vec2(.5,.25);
+ float swath=n(patchCoord*.5);
+ float bend=n(patchCoord+swath*1.7);
+ vec2 strand=wind*vec2(2.,.5)+vec2(1.7*bend,swath);
+ float veil=n(strand);
+ float wash=n(wind*vec2(4.,2.)+bend*2.);
+ float pores=mix(n(wind*vec2(16.,8.)+vec2(bend,veil)),.5,smoothstep(.04,.23,footprint));
+ float drift=swath*.34+bend*.29+veil*.37;
+ // Residual foam collects in branching ribbons. Break up each
+ // ribbon without sliding its silhouette along with the wave phase.
+ float line=abs(bend-.56+.13*(veil-.5)+.07*(wash-.5));
+ float seam=(1.-smoothstep(.012,.097,line))*smoothstep(.52,.81,swath);
+ float film=smoothstep(.57,.81,drift+.04*storm);
+ float froth=smoothstep(.46,.79,wash*.6+pores*.4+.17*(veil-.5));
+ float lace=film*(.18+.82*froth)+seam*(.31+.51*froth);
+ float beads=smoothstep(.73,.92,pores*.64+wash*.36)*smoothstep(.51,.68,drift);
+ vec3 silver=vec3(.78,.89,.91)*(.18+.82*day)*(1.-storm*.22);
+ c*=1.+resolveFoam*(.19*(swath-.5)+.12*(bend-.5));
+ c=mix(c,silver,resolveFoam*min(.88,lace+.53*beads));
+ }
+
  for(int j=0;j<3;j++){
  vec4 size=extent[j];
  if(size.w<=0.)break;
@@ -185,7 +214,7 @@ const shared=`
 uniform float spectral;
 uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
 uniform sampler2D tex,mirror;
-uniform float mist,immersion,optics;
+uniform float mist,immersion,optics,sightSea;uniform vec2 driftOrigin;
 uniform float exterior;uniform vec4 courses[5],wakes[5];
 uniform vec4 hearth[3];
 uniform vec4 foundering[3],extent[3];
@@ -278,10 +307,11 @@ void main(){
  float crest=sin(dot(sea,vec2(.38,.57))-t*1.9+sin(swell3)*.9)+.55*sin(dot(sea,vec2(-1.22,.96))+t*2.52);
  // Favour coherent wave faces over unresolved ripples in the distance.
  float resolve=optics*(1.-smoothstep(80.,290.,z));
+ float irregular=n(sea*.105+vec2(.016,-.026)*t)+.53*n(sea*.29);
  vec2 patchUV=sea*.31+vec2(.04,-.07)*t;
  float chop=n(patchUV)+.44*n(patchUV*2.45);
- float roll=dot(sea,vec2(.36,.76))-2.62*t+1.23*sin(dot(sea,vec2(.37,-.084))+.45*t)+chop*1.14;
- float crossSea=dot(sea,vec2(-.66,.35))+.91*t+.8*sin(swell3);
+ float roll=dot(sea,vec2(.36,.76))-2.62*t+1.23*sin(dot(sea,vec2(.37,-.084))+.45*t)+chop*1.14+irregular*4.2;
+ float crossSea=dot(sea,vec2(-.66,.35))+.91*t+.8*sin(swell3)+irregular*3.;
  float face=sin(roll)+.45*sin(crossSea)+.5*(chop-.7);
  float breaking=smoothstep(.72,1.42,face);
 
@@ -304,7 +334,7 @@ void main(){
  slope+=(vec2(n(pp*.12+t*.12),n(pp*.21-t*.18))-.5)*.17;
  slope+=(.11+.69*storm)*(vec2(.034,.021)*cos(longA)+.56*vec2(.017,-.057)*cos(longB)-.27*vec2(.09,.016)*sin(longC))*(1.-smoothstep(180.,850.,z));
  slope*=1.-.24*resolve;
- slope+=resolve*(.114+.07*storm)*(vec2(.36,.76)*cos(roll)+vec2(-.34,.19)*cos(crossSea));
+ slope+=resolve*(.065+.06*storm)*(vec2(.36,.76)*cos(roll)+vec2(-.34,.19)*cos(crossSea));
  slope+=storm*vec2(.085*sin(swell2),.125*crest)*calm;
  slope+=calm*(.055+.12*storm)*(vec2(.51,.21)*cos(swell1)+vec2(-.11,.48)*cos(swell2)+vec2(.37,-.07)*cos(swell3));
  vec3 N=normalize(vec3(slope.x,1.,slope.y));
@@ -328,10 +358,10 @@ void main(){
  float lace=n(sea*vec2(2.6,.93)+vec2(.05,-.09)*t);
  float spindrift=f(sea*vec2(4.6,2.7)+vec2(.22,-.4)*t);
  float whitecap=smoothstep(.71,.95,spindrift+.33*chop)*smoothstep(.2,.82,face);
- c=mix(c,vec3(.76,.87,.91),resolve*.81*whitecap);
+ c=mix(c,vec3(.76,.87,.91),resolve*.51*whitecap);
  float cap=breaking*smoothstep(.49,.85,.67*lace+.29*chop+.14*yy);
  c*=1.+resolve*(.16*face-.05);
- c=mix(c,vec3(.75,.875,.91),resolve*(.07*breaking+.88*cap));
+ c=mix(c,vec3(.75,.875,.91),resolve*(.04*breaking+.49*cap));
  float foam=smoothstep(1.02,1.52,crest+.43*(yy2-.5))*smoothstep(.38,.96,storm)*calm;
  c=mix(c,vec3(.7,.82,.84),foam*.75);
  c=mix(c*.28+vec3(.005,.028,.052)+vec3(.18,.29,.45)*gold*br,c,day);
@@ -344,7 +374,7 @@ void main(){
  c=mix(c,pow(max(mirrored.rgb,vec3(0.)),vec3(.455)),weight);
 ${surfaceEffects}
  }
- c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.));
+ c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.)*smoothstep(.0,560.,eye/max(.0001,-h)));
  c+=vec3(.44,.55,.69)*swell;
  c+=.038*(n(gl_FragCoord.xy)-.5);
  if(sub>0.) {
@@ -388,14 +418,23 @@ const waves=shared+oceanglsl+`
  float h=(crestHeight-eye)/z;
  vec4 a=texture2D(band0,origins[0]+localSea/233.);
  vec4 b=texture2D(band1,origins[1]+localSea/47.);
- vec4 d=texture2D(band2,origins[2]+localSea/9.,-.65*optics);
- vec4 e=texture2D(band3,origins[3]+localSea/1.73,-1.15*optics);
+ vec4 d=texture2D(band2,origins[2]+localSea/9.,-.42*optics);
+ vec4 e=texture2D(band3,origins[3]+localSea/1.73,-.56*optics);
  float distanceFade=1.-smoothstep(80.,750.,z);
  vec2 slope=((a.gb+b.gb+d.gb+e.gb)*255.-512.)/300.;
  // Short ripples break up reflections, including under magnification.
  vec2 ripples=(localSea+mod(worldEye,256.))*vec2(5.,9.)+vec2(.51,-1.34)*t;
+ float pixelSpan=max(length(dFdx(localSea)),length(dFdy(localSea)));
+ float capillary=1.-smoothstep(.07,.38,pixelSpan);
  float micro=n(ripples);
- slope+=vec2(micro-.5,n(ripples+3.)-.5)*(.064+.062*optics)*(1.-smoothstep(10.,94.+80.*optics,z));
+ // Short crossing wavelets vary in steepness across wind lanes.
+ vec2 fetch=mat2(.8,-.6,.6,.8)*localSea+driftOrigin;
+ float gust=n(fetch*vec2(.25,.125));
+ vec2 wavelet=fetch*vec2(1.,.25)+vec2(t*.67,.13*t)+gust;
+ float flank=n(wavelet);
+ vec2 facets=vec2(n(wavelet+vec2(.39,0.)),n(wavelet+vec2(0.,.39)))-flank;
+ slope+=facets*(.12+.16*gust)*(1.-smoothstep(.25,1.65,pixelSpan))*sightSea;
+ slope+=vec2(micro-.5,n(ripples+3.)-.5)*(.056+.038*optics)*capillary*(1.-smoothstep(10.,94.+80.*optics,z));
  vec2 chart=(worldEye-shoreOrigin+localSea)/2048.;
  vec2 sound=texture2D(shoreTex,.5+chart).rg*255.;
  float edge=1.-smoothstep(.42,.495,max(abs(chart.x),abs(chart.y)));
@@ -429,10 +468,10 @@ const waves=shared+oceanglsl+`
  sky+=vec3(.16,.29,.43)*(1.-day);
  sky=mix(sky,vec3(.54,.62,.68)-.25*high,storm);
  sky*=mix(.74,.48,optics)+mix(.26,.52,optics)*smoothstep(-.035,.035,R.y);
- float transmission=smoothstep(.21,.98,crestHeight/max(.019,scales.x))*max(.0,dot(-I,L));
+ float transmission=smoothstep(.42,1.65,crestHeight/max(.019,scales.x))*max(.0,dot(-I,L));
  float back=clamp(crestHeight/(scales.x*3.)+.39,0.,1.);
  vec3 deep=mix(vec3(.014,.064,.097),vec3(.047,.245,.292),back*(.4+.6*glow));
- deep+=vec3(.048,.36,.29)*transmission*(.6+.7*day);
+ deep+=vec3(.061,.191,.178)*transmission*(.6+.7*day);
  if(shoal>.001){
  vec2 sand=coastPoint*.62+slope*1.8;
  float laceLight=pow(1.-min(1.,abs(sin(sand.x+sin(sand.y+t*.68))+cos(sand.y+cos(sand.x-t*.45)))),5.);
@@ -457,10 +496,10 @@ const waves=shared+oceanglsl+`
  }
  float broken=smoothstep(.64,1.66,crestHeight/max(.019,scales.x)+length(slope)*.77);
  float foam=max(max(max(a.a,b.a),d.a*.76),broken*storm);
- float lace=smoothstep(.23,.79,yy2*.58+yy*.42+.26*(micro-.5));
+ float lace=smoothstep(.23,.79,yy2*.58+yy*.42+.26*(micro-.5)*capillary);
  c=mix(c,vec3(.82,.93,.97)*(.22+.78*day),foam*lace*(.29+.70*storm)*distanceFade);
  ${surfaceEffects}
- c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.));
+ c=mix(c,vec3(.67,.75,.80)*(.26+.74*day),mist*exp(-abs(h)*6.)*smoothstep(.0,560.,z));
  gl_FragColor=vec4(c+vec3(.44,.55,.69)*swell,1.);
  }`
 // Shared, feathered patches of spray. Break up the edge into small droplets.
@@ -557,7 +596,7 @@ export function createView(canvas,height){
  }`
  })))
  const shore=littoral()
- let u:any={hearth:{value:Array.from({length:3},()=>new T.Vector4())},foundering:{value:Array.from({length:3},()=>new T.Vector4())},extent:{value:Array.from({length:3},()=>new T.Vector4())},shoreTex:{value:shore.map},shoreOrigin:{value:shore.center},worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},exterior:{value:0},courses:{value:Array.from({length:5},()=>new T.Vector4())},wakes:{value:Array.from({length:5},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
+ let u:any={sightSea:{value:0},driftOrigin:{value:new T.Vector2()},hearth:{value:Array.from({length:3},()=>new T.Vector4())},foundering:{value:Array.from({length:3},()=>new T.Vector4())},extent:{value:Array.from({length:3},()=>new T.Vector4())},shoreTex:{value:shore.map},shoreOrigin:{value:shore.center},worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},exterior:{value:0},courses:{value:Array.from({length:5},()=>new T.Vector4())},wakes:{value:Array.from({length:5},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
  u.oil={value:new T.Vector4()}
  u.pen={value:new T.Vector4()}
@@ -853,7 +892,10 @@ export function createView(canvas,height){
  }
  u.worldEye.value.set(p.x+east,p.z+north)
  u.immersion.value=p.depth
- u.optics.value=scope?Math.log2(zoom)*.5:0
+ u.sightSea.value=+(scope||bridge&&!deck)
+ const cx=p.x+east,cz=p.z+north
+ u.driftOrigin.value.set((.8*cx+.6*cz-t*.19)%2048,(-.6*cx+.8*cz+t*.055)%2048)
+ u.optics.value=scope||bridge&&!deck?Math.log2(zoom)*.5:0
  const {phase,day,sunHeight,storm,flash}=weather
  u.mist.value=weather.fog
  shelters(p,t,east,north,below,day)
@@ -877,6 +919,12 @@ export function createView(canvas,height){
  const wave=trim.rise*coupling
  const lift=outside?radiusBoat*rise*h/w*spread:0
  let eye=rear&&below?lift-3.02:outside?lift+1:bridge?(deck?3.5:7.32)+wave:1.65+Math.max(0,1-p.depth/8)*4
+ if(scope||bridge&&!deck){
+ // The observer rides the settled hull. Keep the angular sight independent
+ // of magnification and use lens height for near-water parallax.
+ const running=Math.min(1,Math.abs(p.speed)/15)
+ eye+=coupling*running*(4.16*trim.pitch+.43*trim.roll)
+ }
  if(activeOcean&&scope){
  eye+=wave*.48-Math.max(0,p.depth-8)*.375
  eye=Math.max(.24,eye)
