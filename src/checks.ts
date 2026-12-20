@@ -145,3 +145,8 @@ checks.push(
  ['Ship damage','Follow-up torpedo','Fire straight ahead at the sinking steamer. The wake should stop at the hull. Check for new damage and only one sinking credit.',0],
  ['Ship damage','Uncontrolled flooding','Hold fire. Watch the damaged ship list and sink as its pumps fall behind.',0],
  ['Ship damage','Emergency repairs','Hold fire. Watch the crew suppress the fire, pump out water and patch part of the damage. Broken fittings stay broken.',0])
+checks.push(
+ ['Propulsion','Steamer screw','Inspect the turning bronze blades, shaft and rudder from below the stern.',16],
+ ['Propulsion','Twin screws','Watch the liner’s two shafts turn in opposite directions.',16],
+ ['Propulsion','Power loss','Watch the screws coast to a stop as the bow goes under.',28],
+ ['Propulsion','Turning wake','Watch foam pass the bow during alternating turns through north.',20])

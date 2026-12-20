@@ -8,7 +8,7 @@ A single-player submarine game set in the Adriatic. Choose one of three boats, e
 
 ## Play
 
-Choose **Simulation review** to inspect 37 silent clips or run 133 interactive exercises from the [full checklist](output/Review.md). Search by action, slow down or scrub a clip, and record notes. Each interactive exercise uses a temporary save. Expand it for more room or restart to try again.
+Choose **Simulation review** to inspect 41 silent clips or run 133 interactive exercises from the [full checklist](output/Review.md). Search by action, slow down or scrub a clip, and record notes. Each interactive exercise uses a temporary save. Expand it for more room or restart to try again.
 
 Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
 

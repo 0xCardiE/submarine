@@ -1,3 +1,4 @@
+import {drive as advanceShaft} from './propulsion'
 import {runDepth} from './shell'
 import {forecast,contact,damage as crashDamage,overlap,shape} from './collision'
 import {fracture,weaken,plan as componentPlan} from './breakage'
@@ -1038,6 +1039,7 @@ function tick(dt){
  const limit=speedLimit(),drive=clamp(p.throttle,-Math.min(5,limit),limit)
  const desired=pilotOrder(drive)
  maneuver(p,b,dt,delta(p.course-p.heading),!p.depth&&!p.fuel?0:desired,weather.storm)
+ p.foamTravel=(p.foamTravel||0)+dt*(.65+Math.min(1,Math.abs(p.speed)*.088)*7.9)
  p.propPhase=((p.propPhase||0)+dt*p.speed*.78)%(Math.PI*200)
  if(stationName==='bridge'&&!p.fixedLook)p.bearing=wrap(p.bearing+delta(p.heading-lastHeading))
 
@@ -1079,7 +1081,7 @@ function tick(dt){
  }
  }
  if(p.mode==='career'&&dateTime().getTime()>=Date.UTC(1945,4,8))return finish('War ended')
- const prior=p.runs.length?new Map(p.ships.map(s=>[s,{x:s.x,z:s.z}])):null
+ const prior=new Map(p.ships.map(s=>[s,{x:s.x,z:s.z}]))
  const near=[]
  for(const s of p.ships){
  if(Math.abs(s.x-p.x)<190&&Math.abs(s.z-p.z)<190){
@@ -1092,6 +1094,7 @@ function tick(dt){
  const liner=p.ships[2]
  if(liner.sunk===null)Object.assign(liner,move(liner,liner.course,liner.pace*dt))
  }
+ for(const s of p.ships)if(s.sunk===null)advanceShaft(s,prior.get(s)??s,dt)
  if(near.length){collisions(prev,near,dt);if(p.end)return}else p.risk=null
  if(p.fade&&p.time-p.fade.time>4)p.fade=null
  if(p.runs.length)p.runs=p.runs.filter(q=>{

@@ -1,3 +1,4 @@
+import {propulsion,screwAngle} from './propulsion'
 import {damagedMesh,lost,attached} from './breakage'
 import {barrelReach} from './gunner'
 import {swimmer} from './rescue'
@@ -138,10 +139,10 @@ const surfaceEffects=`
  float stern=(1.-smoothstep(2.,11.,off))*(1.-smoothstep(-39.,-25.,station)) * smoothstep(-132.,-40.,station);
  float ripple=abs(off-flow*.17);
  float curl=(1.-smoothstep(.4,2.1,ripple))*smoothstep(1.,16.,flow)*(1.-smoothstep(22.,104.,flow));
- float slip=station+t*(.65+boat.w*7.9);
+ float slip=station+foamTravel;
  float lateral=dot(vpos,vec2(forward.y,-forward.x));
  float laceNoise=f(vec2(lateral*1.8,slip*.53)+yy2);
- float turbulence=.53*f(vpos*.71+forward*t*(.5+boat.w*5.8))+.47*laceNoise;
+ float turbulence=.53*f(vec2(lateral,slip)*.71)+.47*laceNoise;
  float bow=(1.-smoothstep(.05,1.3,abs(off-edge-.5)))*smoothstep(20.,34.,station)*(1.-smoothstep(34.,37.,station));
  float froth=(1.-smoothstep(.35,2.7,abs(off-3.2-.027*max(0.,-station-35.))))*smoothstep(-143.,-48.,station)*(1.-smoothstep(-36.,-30.,station));
  float age=max(0.,-station-33.);
@@ -218,7 +219,7 @@ uniform float mist,immersion,optics,sightSea;uniform vec2 driftOrigin;
 uniform float exterior;uniform vec4 courses[5],wakes[5];
 uniform vec4 hearth[3];
 uniform vec4 foundering[3],extent[3];
-uniform vec4 boat,rollers[4],pen;
+uniform float foamTravel;uniform vec4 boat,rollers[4],pen;
 
 
 uniform vec3 splash;uniform vec4 oil;
@@ -597,7 +598,7 @@ export function createView(canvas,height){
  }`
  })))
  const shore=littoral()
- let u:any={sightSea:{value:0},driftOrigin:{value:new T.Vector2()},hearth:{value:Array.from({length:3},()=>new T.Vector4())},foundering:{value:Array.from({length:3},()=>new T.Vector4())},extent:{value:Array.from({length:3},()=>new T.Vector4())},shoreTex:{value:shore.map},shoreOrigin:{value:shore.center},worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},exterior:{value:0},courses:{value:Array.from({length:5},()=>new T.Vector4())},wakes:{value:Array.from({length:5},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
+ let u:any={foamTravel:{value:0},sightSea:{value:0},driftOrigin:{value:new T.Vector2()},hearth:{value:Array.from({length:3},()=>new T.Vector4())},foundering:{value:Array.from({length:3},()=>new T.Vector4())},extent:{value:Array.from({length:3},()=>new T.Vector4())},shoreTex:{value:shore.map},shoreOrigin:{value:shore.center},worldEye:{value:new T.Vector2()},rollers:{value:Array.from({length:4},()=>new T.Vector4())},boat:{value:new T.Vector4()},exterior:{value:0},courses:{value:Array.from({length:5},()=>new T.Vector4())},wakes:{value:Array.from({length:5},()=>new T.Vector4())},splash:{value:new T.Vector3()},mirror:{value:mirror.texture},mist:{value:0},tex:{value:noise}}
  for(let name of 'optics immersion t ar angle spread sun light offset sub elevation eye storm day swell'.split(' '))u[name]={value:0}
  u.oil={value:new T.Vector4()}
  u.pen={value:new T.Vector4()}
@@ -808,7 +809,9 @@ export function createView(canvas,height){
  half.material.customProgramCacheKey=wet.customProgramCacheKey
  half.visible=false;g.add(half);g.userData.half=half
  }
- scene.add(core,g);pool.set(key,{g,core,update})
+ const drive=propulsion(s.type)
+ body.add(drive.group)
+ scene.add(core,g);pool.set(key,{g,core,update,drive})
  }
  return pool.get(key)
  }
@@ -824,8 +827,8 @@ export function createView(canvas,height){
  focusDepth=-pose.parts.reduce((sum,v)=>sum+v.y,0)/pose.parts.length
  p={...p,x:follow.x,z:follow.z,depth:Math.max(4,Math.min(bottom(follow.x,follow.z)-3,focusDepth+6))}
  }
- const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(p.depth>10.55||!!p.projectile)
- const waterline=outside&&!follow&&!p.projectile?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
+ const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(p.depth>10.55||!!p.projectile||!!launch?.keel)
+ const waterline=outside&&!follow&&!p.projectile&&!launch?.keel?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
  const fired=p.gunReady-3.6
  if(lastBoat!==boat){
  ride=undefined
@@ -907,6 +910,7 @@ export function createView(canvas,height){
  }
  dots.needsUpdate=true;particles.setDrawRange(0,total)
  }
+ u.foamTravel.value=p.foamTravel??t*(.65+u.boat.value.w*7.9)
  u.worldEye.value.set(p.x+east,p.z+north)
  u.immersion.value=p.depth
  u.sightSea.value=+(scope||bridge&&!deck)
@@ -987,7 +991,7 @@ export function createView(canvas,height){
  eye=T.MathUtils.clamp(eye,bed+1.1,p.depth-1)
  bob=(eye+2.7)/(radiusBoat*spread*h/w)-.045
  }
- else if(!p.projectile){
+ else if(!p.projectile&&!launch?.keel){
  eye=T.MathUtils.lerp(eye,p.depth-1.25,waterline)
  bob=T.MathUtils.lerp(rise-.045,(eye-2)/(radiusBoat*spread*h/w)+.05,waterline)
  const bed=p.depth-bottom(p.x+east,p.z+north)
@@ -1081,9 +1085,9 @@ export function createView(canvas,height){
  // Measure travel in simulation time so a limping convoy shares a slow wake.
  const old=g.userData.track
  const dt=old?p.time-old.time:0
- const moving=!s.docked&&!sinking&&p.mode!=='training'
+ const moving=!s.docked&&!sinking
  const actual=dt>0&&dt<6?Math.hypot(s.x-old.x,s.z-old.z)/dt:dt===0?old?.speed:undefined
- const speed=moving?Math.min(20,actual??shipSpeed(s,s.pace)):0
+ const speed=moving?Math.min(20,Math.abs(s.lastDrive??actual??shipSpeed(s,s.pace))):0
  g.userData.track={x:s.x,z:s.z,time:p.time,speed}
  const strength=Math.min(1.17,speed/6)
  if(strength>.01&&u.hullCount.value<6){
@@ -1109,6 +1113,11 @@ export function createView(canvas,height){
  mesh.position.set(0,(part.y-pose.rise)/span,0).applyQuaternion(g.quaternion.clone().invert())
  mesh.position.x+=part.side*16*pose.split
  }
+ const sternMesh=pose.split?g.userData.half:bow
+ const drive=actor.drive
+ if(drive.group.parent!==sternMesh)sternMesh.add(drive.group)
+ drive.group.visible=below||sinking
+ drive.update(screwAngle(s,p.time,speed),below,p.depth)
  poses?.set(s.i,pose)
  let hit=p.time-s.flash;update(s,t,day,hit,p.time)
  const explosion=s.blast&&Math.abs(s.flash-s.sunk-s.blastAt)<.5
@@ -1159,7 +1168,7 @@ export function createView(canvas,height){
  }
 
  const wash=g.userData.wake
- wash.visible=(s.d??0)<(level+1)*800&&!s.docked&&p.mode!=='training'&&!sinking
+ wash.visible=(s.d??0)<(level+1)*800&&strength>.01&&!sinking
  if(wash.visible)wash.children.forEach((v,j)=>{
  const u=((j>>1)/16+t*.088)%1
  const swift=strength>.86&&(s.flee>p.time||s.excursion)
@@ -1189,7 +1198,7 @@ export function createView(canvas,height){
  b.position.set(x,.39+Math.sin(k+t*3)*.17-bob/span-motion.pitch*x,side*beam)
  const bow=1-T.MathUtils.smoothstep(x,-66,-44)
  b.scale.set(15+4*Math.abs(facing),1.8+bow*(4+storm*1.7)*strength,1)
- b.material.opacity=s.docked||p.mode==='training'||sinking?0:strength*fade*(.21+.53*T.MathUtils.smoothstep(facing,-.28,.28))
+ b.material.opacity=s.docked||sinking?0:strength*fade*(.21+.53*T.MathUtils.smoothstep(facing,-.28,.28))
  }
  })
  })

@@ -512,12 +512,23 @@ export function shipModel(kind:number){
  panel([x,y,z],[x+.49,y-.095,Z],[x+.49,y-2.1,Z],[x,y-2,z],j<2?canvas:0x9d372b)
  }
  tag=''
- box(68,-3,0,3.8,7.2,.46,0x773023)
- add(new T.CylinderGeometry(.39,.48,10,12).rotateZ(pi/2),60,-4,0,iron)
- for(let k=0;k<4;k++){
- const angle=k*pi/2
- const blade=new T.SphereGeometry(1,10,6).scale(.24,1.31,.61).rotateY(.6).rotateX(angle)
- add(blade,64.7,-4+1.27*Math.cos(angle),1.27*Math.sin(angle),0x966737)
+ // The propeller disc clears the tapered stern at every blade angle.
+ const twins=liner||escort
+ const post=twins?72:74
+ const foil=new T.Shape()
+ foil.moveTo(-1.66,2.95);foil.lineTo(1.13,2.95);foil.lineTo(1.68,-2.14)
+ foil.quadraticCurveTo(1.68,-2.91,1,-2.91);foil.lineTo(-1.39,-2.91);foil.closePath()
+ add(new T.ExtrudeGeometry(foil,{depth:.19,bevelSegments:3,bevelSize:.09,bevelThickness:.08}),post,-3.82,-.095,0x773023)
+ for(const y of [-1.6,-3.7,-5.83]){
+ round(post-1,y,0,.33,.31,iron)
+ box(post+.12,y,0,2.12,.16,.395,0x582b24)
+ }
+ add(new T.CylinderGeometry(.27,.29,5,16),post-1,-1.98,0,iron)
+ for(const z of twins?[-3.35,3.35]:[0]){
+ const end=twins?69:71
+ add(new T.CylinderGeometry(.24,.32,end-52,20).rotateZ(pi/2),(end+52)/2,-4.25,z,iron)
+ add(new T.CylinderGeometry(.42,.39,.86,20).rotateZ(pi/2),end-1.07,-4.25,z,0x514b39)
+ if(twins)box(end-2,-2.61,z,.72,3.4,.28,iron)
  }
  // Mooring gear, vents and raised ends.
  for(const x of [-61,61]){

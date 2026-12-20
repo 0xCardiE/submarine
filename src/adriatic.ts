@@ -57,11 +57,6 @@ export function crossings(scene){
  const u=(t*2+j*.618)%1,r=.07+.44*u,k=.013+u*.026
  shape(0,r*Math.sin(j),r*Math.cos(j)+u*.28,3+u*6,k,k,k*2,0x93bdbe)
  }
- for(const s of p.ships){
- if(s.sunk!==null||dist(p,s)>200)continue
- at(s,4.7,s.course*rad)
- shape(0,0,0,0,7,6,47,0x402324)
- }
  return parts.finish()
  }
  const job=p.assignment

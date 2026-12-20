@@ -43,11 +43,11 @@ export const scenes=[
 
 // Scripted states feed the same renderer as a patrol. Times are local to each clip.
 export function clip(i,render){
- const p:any={x:-83130,z:11970,mode:'career',heading:0,bearing:0,pitch:0,depth:0,hull:100,start:43200,front:0,time:350,speed:0,runs:[],gunReady:0}
+ const p:any={x:-83130,z:11970,mode:'career',heading:0,bearing:0,pitch:0,depth:0,hull:100,start:43200,front:0,time:350,speed:0,ships:[],runs:[],gunReady:0}
  const s:any={i:0,type:i>=4&&i<10?i-4:i===15?1:i===14||i===23?3:0,hp:10,maxHp:10,flash:-20,visible:true,sunk:null,seed:8,course:90,pace:4,bearing:0}
  s.maxHp=s.hp=classes[s.type].hp
  s.pace=classes[s.type].min*knot
- const pen=i>=35?departure(berth(i===35?'Komiža':'Pula'),p):null
+ const pen=i>=35&&i<=36?departure(berth(i===35?'Komiža':'Pula'),p):null
  if(i===34){
  const q=waterfront(ports.find(v=>v.id==='komiza'))
  Object.assign(p,move(q,180-q.angle*180/Math.PI,330));p.bearing=az(p,q)
@@ -56,6 +56,25 @@ export function clip(i,render){
  let station='scope',angle=0,rise=.16,rear=false,spread=.55,targets=[]
  const t=19+u
  p.time=350+u
+ if(i===173){
+ const a=.52*Math.sin(u*Math.PI/10)
+ p.heading=p.bearing=(360+a*180/Math.PI)%360
+ p.speed=14;p.tilt=-.21;p.foamTravel=8.55*u
+ p.x=-83130+11.5*(1-Math.cos(u*Math.PI/10));p.z=11970+6.6*u
+ return render(w,h,p,[],1.32/zoom,t+900,{...conditions(p),flash:0,storm:.12},'bridge',0,0,false,1,true,true)
+ }
+ if(i>=170){
+ const type=i===170?0:2,span=classes[type].span
+ const sinking=i===172,speed=type===0?3.5:7
+ const a=.62*Math.cos(u*.28)
+ const age=Math.max(0,u-4),run=u-age
+ p.depth=5
+ p.z=11970+(sinking?run:u)*speed
+ Object.assign(s,{type,course:0,x:p.x,z:p.z+(type===0?71:69)*span,pace:speed,
+ lastDrive:speed,shaftPhase:(sinking?run:u)*speed*1.04,sunk:sinking&&u>=4?354:null,duration:140,
+ lossMark:{x:-35,y:1,side:1,time:354},d:80})
+ return render(w,h,p,[s],1.22/zoom,t,{...conditions(p),flash:0,storm:.09},'view',a,-.06,false,1,true,true,{radius:(type===0?12:19)+age*.83,remote:true,keel:true})
+ }
  if(pen){
  const q=pen(u,w/h)
  return render(w,h,q.boat,[],q.spread/zoom,u,{...conditions(q.boat),flash:0,storm:.1},'view',q.orbit,q.rise,false,1,true,true,q)

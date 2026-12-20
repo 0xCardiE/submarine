@@ -1,6 +1,6 @@
 # Adriatic Watch • Simulation review
 
-170 checks, including 37 silent 3D clips and 133 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
+174 checks, including 41 silent 3D clips and 133 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
 
 ## Below water
 
@@ -222,3 +222,10 @@
 - [ ] 168. **Follow-up torpedo** (live exercise) — Fire straight ahead at the sinking steamer. The wake should stop at the hull. Check for new damage and only one sinking credit.
 - [ ] 169. **Uncontrolled flooding** (live exercise) — Hold fire. Watch the damaged ship list and sink as its pumps fall behind.
 - [ ] 170. **Emergency repairs** (live exercise) — Hold fire. Watch the crew suppress the fire, pump out water and patch part of the damage. Broken fittings stay broken.
+
+## Propulsion
+
+- [ ] 171. **Steamer screw** (16 s clip) — Inspect the turning bronze blades, shaft and rudder from below the stern.
+- [ ] 172. **Twin screws** (16 s clip) — Watch the liner’s two shafts turn in opposite directions.
+- [ ] 173. **Power loss** (28 s clip) — Watch the screws coast to a stop as the bow goes under.
+- [ ] 174. **Turning wake** (20 s clip) — Watch foam pass the bow during alternating turns through north.
