@@ -87,15 +87,15 @@ export function deckModel(){
  turn.rotation.y=angle
  wheels[0].rotation.x=elevation(arc)*54
  wheels[1].rotation.x=angle*5
- const kick=Math.exp(-age*5.7)*Math.min(1,age*36)
+ const kick=smooth(age,0,.052)*(1-smooth(age,.075,.53))
  tilt.rotation.x=elevation(arc)+kick*.05
- slide.position.z=.61*kick
+ slide.position.z=.53*kick
  gate.position.y=-.35*(smooth(age,.28,.54)-smooth(age,3.05,3.42))
  shell.visible=age>.5&&age<3.6
  if(shell.visible){
  const u=Math.min(.67,age-.5),bounce=Math.max(0,age-1.17)
- shell.position.set(u*1.36+.19*(1-Math.exp(-bounce*4)),1.16+1.79*u-5.06*u*u+.12*Math.abs(Math.sin(bounce*16))*Math.exp(-bounce*5),.72+u*1.07)
- shell.rotation.set(.32*Math.sin(9*u),u*2.7+bounce*.39,u*6)
+ shell.position.set(u*1.36+.19*(1-Math.exp(-bounce*4)),1.16+1.79*u-4.9*u*u+.22*Math.abs(Math.sin(bounce*13))*Math.exp(-bounce*3.8),.72+u*1.07)
+ shell.rotation.set(.32*Math.sin(9*u),u*2.7+.44*(1-Math.exp(-bounce*3)),u*6+.68*(1-Math.exp(-bounce*2)))
  }
  flash.intensity=290*Math.exp(-age*14)
  }}

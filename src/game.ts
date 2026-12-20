@@ -1,4 +1,5 @@
-import {drive as advanceShaft} from './propulsion'
+import {leakOil,lightOil,advanceOil} from './spill'
+import {drive as advanceShaft,trail,machinery} from './propulsion'
 import {runDepth} from './shell'
 import {forecast,contact,damage as crashDamage,overlap,shape} from './collision'
 import {fracture,weaken,plan as componentPlan} from './breakage'
@@ -491,6 +492,8 @@ function restore(q){
  if(q.debris===false&&q.decoys===2)q.decoys=0
  if(!Number.isInteger(q.mark)||!q.ships[q.mark])q.mark=-1
  if(!Array.isArray(q.leaks)||q.leaks.length!==5||!q.ships.every(s=>Number.isInteger(s.type)&&s.type>=0&&s.type<classes.length&&typeof s.name==='string'&&Number.isInteger(s.line)&&s.line>=0&&s.line<48&&finite(s.progress)))return open('Invalid save','Missing compartment or traffic data.')
+ if(q.prisoners!=null&&(!Array.isArray(q.prisoners)||q.prisoners.length>100||!q.prisoners.every(g=>g&&typeof g.name==='string'&&Number.isInteger(g.count)&&g.count>0&&g.count<=8)))return open('Invalid save','Survivor roster incomplete.')
+ for(const key of ['slicks','launches','washTrack'])if(q[key]!=null&&(!Array.isArray(q[key])||!q[key].every(v=>v&&point(v)&&finite(v.time))))return open('Invalid save','Surface positions incomplete.')
  if(q.crossing&&(!point(q.crossing)||!finite(q.crossing.at)||typeof q.crossing.route!=='string'))q.crossing=null
  if(q.yards&&!Object.values(q.yards).every((j:any)=>j&&[j.at,j.loss,j.days,j.wear].every(finite)&&j.days>0&&j.wear>=0&&j.wear<=1&&j.loss>=0&&j.loss<=100))q.yards={}
  if(q.patch&&(!finite(q.patch.left)||!Number.isInteger(q.patch.room)||!rooms[q.patch.room]))q.patch=null
@@ -533,7 +536,7 @@ function slots(write){
 }
 $('load').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()))}catch{open('Invalid save','Choose an exported game file.')}e.target.value=''}
 function menu(){
- open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><button class="full" id="oceanMode">'+oceanLabel()+'</button><button class="full" id="lensMode">Scope frame · '+(wide?'Panoramic':'Round')+'</button><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
+ open('Watch menu','<div class="row"><button id="returnGame" class="gold">Resume</button><button id="saveGame">Save game</button><button id="loadGame">Load game</button><button id="manual">Captain’s manual</button><button id="home">Main menu</button></div><button class="full" id="oceanMode">'+oceanLabel()+'</button><p>'+(p.mode!=='career'&&read(0)?.mode==='career'?'Career autosave protected. Save this mission to a numbered slot to resume it later.':'Automatic saves are local to this browser. Export a file to keep a separate copy.')+'</p>')
  article.insertAdjacentHTML('beforeend','<div class="row"><button id="photo">Photo mode</button><button id="cinema"></button></div>')
  article.insertAdjacentHTML('beforeend','<button class="full" id="music"></button>')
  const musicLabel=()=>$('music').textContent='Music · '+(scoreEnabled()?'On':'Off')
@@ -554,7 +557,7 @@ function menu(){
  enhanced=!enhanced;$('oceanMode').textContent=oceanLabel()
  try{localStorage.setItem('aw-ocean',enhanced?'spectral':'light')}catch{}
  }
- $('lensMode').onclick=changeFrame;$('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
+ $('returnGame').onclick=()=>dlg.close();$('saveGame').onclick=()=>slots(true);$('loadGame').onclick=()=>slots(false);$('manual').onclick=()=>manual();$('home').onclick=goTitle
 }
 $('menu').onclick=menu
 $('register').onclick=harbourBook
@@ -614,6 +617,7 @@ function offerCompletion(){
  $('endNow').onclick=()=>finish('Patrol complete')
 }
 function finish(msg){if(p.end===msg)return;cut();setRate(0);p.runs=[];p.end=msg;p.speed=0;p.way=null;if(msg==='Patrol complete'){
+ landSurvivors()
  p.score+=Math.round(100*p.kills+p.hull+(p.assignment?220:0)+50*(p.difficulty-1)+(p.unreliable?40:0));p.careerTons+=p.tonnage;if(p.hull>=90)p.medals++;if(p.mode==='career'){bookYard(p);p.bulletin=dispatch();archive(p,dateTime().toISOString().slice(0,10))}if(p.mode!=='training')remember();if(p.mode==='career'){p.receipt='Returned with '+Math.round(p.hull)+'% hull · '+(p.yards[p.model]?.days||0)+' days in the yard. Stores replenished before departure.'}else resupply('Home base')
  try{localStorage.setItem('aw-best',String(Math.max(p.score,Number(localStorage.getItem('aw-best'))||0)))}catch{}
  }record(msg);save();report()}
@@ -732,10 +736,35 @@ $('sceneView').onclick=()=>{
  if(!s)return
  station('view');p.follow=s.i;p.deepWatch=p.depth>10.55;stern=false;orbit=(s.course-p.heading)*rad+1.24;orbitRise=.19
 }
+function aboard(){
+ return (p.prisoners||[]).reduce((n,g)=>n+g.count,0)
+}
+function landSurvivors(){
+ const n=aboard()
+ if(n){p.landed=(p.landed||0)+n;p.prisoners=[];record(n+' survivors transferred ashore')}
+ return n
+}
+$('captives').onclick=()=>{
+ const groups=p.prisoners||[]
+ const safe=p.depth===0&&Math.abs(p.speed)<=3&&!p.end
+ open('Survivors in custody · '+aboard(),'<p>Rescued this patrol · '+(p.saved||0)+' &nbsp; Ashore · '+(p.landed||0)+' &nbsp; Released · '+(p.released||0)+'</p><p>Surface within 180 m of a sinking ship and slow to 3 kt to rescue survivors. Dock to transfer everyone ashore, or release a group in a lifeboat while surfaced at 3 kt or less.</p>'+groups.map((g,i)=>'<div class="row"><strong class="source"></strong><button data-lower="'+i+'" '+(safe?'':'disabled')+'>Release in lifeboat</button></div>').join(''))
+ article.querySelectorAll('.source').forEach((el,i)=>el.textContent=groups[i].name+' · '+groups[i].count)
+ article.querySelectorAll('[data-lower]').forEach((el:any)=>el.onclick=()=>{
+ const i=+el.dataset.lower,g=groups[i]
+ if(!safe||!g)return
+ if(!el.dataset.confirm){el.dataset.confirm='yes';el.textContent='Confirm release · '+g.count;return}
+ const q=[90,-90,65,-65,115,-115].map(a=>move(p,p.heading+a,22)).find(q=>!land(q.x,q.z)&&!p.ships.some(s=>s.sunk===null&&dist(s,q)<76*classes[s.type].span)&&!(p.slicks||[]).some(v=>dist(v,q)<v.limit+5)&&!(p.launches||[]).some(v=>dist(v,q)<6))
+ if(!q){el.textContent='Move to clear water';return}
+ groups.splice(i,1);p.released=(p.released||0)+g.count
+ ;(p.launches??=[]).push({...q,time:p.time,count:g.count,heading:p.heading})
+ dlg.close();station('view');setCamera(false);orbit=(az(p,q)-p.heading)*rad+1.23;orbitRise=.32;record(g.count+' survivors released in a lifeboat');stamp=0
+ })
+}
 $('rescue').onclick=()=>{
  const q=nearbyLoss(),s=q&&p.ships[q.i]
- if(!s?.people||s.rescued||p.time-s.sunk<12)return
+ if(p.end||!s?.people||s.rescued||p.time-s.sunk<12)return
  if(p.depth>0||Math.abs(p.speed)>3||q.d>180)return toast('Rescue · surface within 180 m at 3 kt or less')
+ ;(p.prisoners??=[]).push({name:identity(s),count:s.people})
  s.rescued=true;p.saved=(p.saved||0)+s.people;p.score+=s.people*10
  record(s.people+' survivors aboard · +'+s.people*10+' pts');reply('Survivors aboard.')
 }
@@ -764,8 +793,9 @@ function resupply(port){
  const before=[p.torps,p.rounds,Math.round(p.fuel),Math.round(p.hull)]
  p.torps=Math.max(p.torps,boat().stores-delay);p.rounds=Math.max(p.rounds,24-3*delay);p.air=p.hull=p.battery=p.fuel=100
  p.bank=[Math.ceil(p.torps/2),Math.floor(p.torps/2)];p.racks=[0,0,0,0].map((v,j)=>p.bank[j>>1]>(j%2)?0:-1);p.flood.fill(0);p.closed.fill(false);p.party=p.fire=-1;p.trim=0;p.ready=p.gunReady=0;p.quiet=false
+ const transferred=landSurvivors()
  record('Resupplied · '+port);cue(340,750,.7)
- p.receipt='Fuel '+before[2]+'% → 100% · Hull '+before[3]+'% → 100% · Torpedoes '+before[0]+' → '+p.torps+' · Shells '+before[1]+' → '+p.rounds+(delay?' · Local shortage from shipping losses':'')
+ p.receipt=(transferred?transferred+' survivors ashore · ':'')+'Fuel '+before[2]+'% → 100% · Hull '+before[3]+'% → 100% · Torpedoes '+before[0]+' → '+p.torps+' · Shells '+before[1]+' → '+p.rounds+(delay?' · Local shortage from shipping losses':'')
  save()
 }
 function dock(port){
@@ -843,15 +873,7 @@ const binoculars=()=>stationName==='bridge'&&zoom>1
 let enhanced=true
 try{enhanced=localStorage.getItem('aw-ocean')!=='light'}catch{}
 const oceanLabel=()=>enhanced?'Ocean · Spectral':'Ocean · Lightweight'
-let wide=true
-try{wide=localStorage.getItem('aw-panorama')!=='off'}catch{}
-main.classList.toggle('wide',wide)
-function changeFrame(){
- wide=!wide
- main.classList.toggle('wide',wide)
- $('lensMode').textContent='Scope frame · '+(wide?'Panoramic':'Round')
- try{localStorage.setItem('aw-panorama',wide?'on':'off')}catch{}
-}
+const wide=false
 const powers=Array.from($('zoom').querySelectorAll('button:not(#binocs)')) as HTMLButtonElement[]
 function magnify(z){
  const bridge=stationName==='bridge',was=binoculars()
@@ -1008,15 +1030,17 @@ function collisions(prev,near,dt){
  const loss=crashDamage(closing,s.type)
  const name=identity(s)
  p.hull=Math.max(0,p.hull-loss.sub)
+ s.scrape={...hit,time:p.time,force:closing,above:p.depth<6}
  p.impact={kind:'Collision',x:s.x,z:s.z,name,time:p.time,loss:loss.sub}
  if(loss.sub>=10)casualty(hit.d>10?0:hit.d< -10?4:2)
  const pan=Math.sin((az(p,s)-p.bearing)*rad)
  soundEvent('collision',0,pan)
  if(s.sunk===null&&loss.ship){
- const mark={x:hit.x,y:hit.y,z:hit.z,r:Math.min(5,1.7+.17*closing),side:Math.sign(hit.z)||1,time:p.time,collision:true}
+ const mark={x:hit.x,y:p.depth<6?Math.max(.45,hit.y):hit.y,z:hit.z,r:Math.min(5,1.7+.17*closing),side:Math.sign(hit.z)||1,time:p.time,collision:true}
  s.scars=[...(s.scars||[]).slice(-15),mark]
  const parts=fracture(s,mark)
  if(parts.length)soundEvent('collapse',0,pan,parts)
+ leakOil(p,s,mark,NaN,NaN)
  damageShip(s,mark,loss.ship)
  }
  record((ram?'Rammed by ':'Collision · ')+name+' · '+(s.sunk!==null?'Sinking':Math.ceil(vitality(s)*100)+'% hull')+' · '+(loss.sub?'Own hull −'+loss.sub+'%':'Engines stopped'))
@@ -1027,7 +1051,7 @@ function collisions(prev,near,dt){
 const hullPoses=new Map()
 function tick(dt){
  const prev={x:p.x,z:p.z,heading:p.heading,depth:p.depth}
- p.time+=dt;systemsTick(dt);if(p.end)return
+ p.time+=dt;advanceOil(p);if(p.launches?.length)p.launches=p.launches.filter(v=>p.time-v.time<900);systemsTick(dt);if(p.end)return
  if(p.ground){
  if(refloat(p,dt,weather.storm)){record('Afloat · engines stopped');cue(340,750,.7)}
  if(!p.hull)return finish('Lost on the shoal')
@@ -1081,7 +1105,7 @@ function tick(dt){
  }
  }
  if(p.mode==='career'&&dateTime().getTime()>=Date.UTC(1945,4,8))return finish('War ended')
- const prior=new Map(p.ships.map(s=>[s,{x:s.x,z:s.z}]))
+ const prior=new Map(p.ships.map(s=>[s,{x:s.x,z:s.z,course:s.course}]))
  const near=[]
  for(const s of p.ships){
  if(Math.abs(s.x-p.x)<190&&Math.abs(s.z-p.z)<190){
@@ -1092,9 +1116,13 @@ function tick(dt){
  // Only the isolated gun exercise has a moving practice target.
  if(trial&&p.practiceLiner){
  const liner=p.ships[2]
- if(liner.sunk===null)Object.assign(liner,move(liner,liner.course,liner.pace*dt))
+ if(liner.sunk===null&&!liner.disabled)Object.assign(liner,move(liner,liner.course,liner.pace*dt))
  }
- for(const s of p.ships)if(s.sunk===null)advanceShaft(s,prior.get(s)??s,dt)
+ trail(p,p.time,p.speed*.51444,35)
+ for(const s of p.ships)if(s.sunk===null){
+ advanceShaft(s,prior.get(s)??s,dt)
+ if(dist(p,s)<900)trail(s,p.time,s.lastDrive,classes[s.type].span*72)
+ }
  if(near.length){collisions(prev,near,dt);if(p.end)return}else p.risk=null
  if(p.fade&&p.time-p.fade.time>4)p.fade=null
  if(p.runs.length)p.runs=p.runs.filter(q=>{
@@ -1122,7 +1150,7 @@ function tick(dt){
  if(s.oil&&!s.blast&&age>=s.blastAt){
  s.blast=true;s.flash=p.time
  const burst={x:0,y:8,z:0,side:1,time:p.time,r:7}
- ignite(s,burst)
+ ignite(s,burst);leakOil(p,s,burst,s.x,s.z);lightOil(p,s)
  const wreckage=fracture(s,burst,-1,true)
  updateWreck(s)
  const pan=Math.sin((az(p,s)-p.bearing)*rad)
@@ -1279,6 +1307,10 @@ function resolve(shot,{x,z,ship:s,reason,local=null,face=-1}){
  if(!shot.gun)p.fade={...shot,time:p.time,to:{x,z}}
  p.splash={x,z,time:p.time,miss:!!reason,gun:shot.gun,dud:reason==='Dud'}
  const pan=Math.sin((az(p,p.splash)-p.bearing)*rad)
+ if(shot.gun&&reason!=='Shore'&&lightOil(p,{x,z})){
+ soundEvent('hit',dist(p,p.splash),pan);record('Oil slick ignited')
+ if(reason)return
+ }
  if(shot.gun&&reason==='Open water'){
  const spot=splashReport(p,shot,p.splash)
  if(spot&&p.difficulty!==3){soundEvent('splash',dist(p,p.splash),pan);record(p.difficulty>=2?spot.along:spot.message);reply(spot.along+'.');return}
@@ -1289,6 +1321,8 @@ function resolve(shot,{x,z,ship:s,reason,local=null,face=-1}){
  const repeated=s.scars.some(m=>m!==mark&&m.r>4&&Math.hypot(m.x-mark.x,m.y-mark.y,m.z-mark.z)<12)
  mark.r+=Math.min(3,((shot.count||1)-1)*1.25+(repeated?1.75:0))
  }
+ const oil=leakOil(p,s,mark,x,z)
+ if(oil)record(oil.lit!=null?'Oil burning on the water':'Oil leaking · slick forming')
  const parts=fracture(s,mark,face)
  const failure=parts.find(k=>['mast','funnel','derrick','mount','house','boat','hatch'].includes(k))
  const range=dist(p,p.splash)
@@ -1300,6 +1334,7 @@ function resolve(shot,{x,z,ship:s,reason,local=null,face=-1}){
  damageShip(s,mark,shot.damage,failure)
 }
 function damageShip(s,mark,amount,failure=''){
+ machinery(s,mark)
  s.hp=Math.max(0,s.hp-amount)
  if(p.mode==='career'&&s.destination&&s.hp>0&&!s.distress){
  s.distress=true
@@ -1803,6 +1838,7 @@ function ui(){
  $('deepView').textContent=p.deepWatch?'Waterline':'Below water'
  $('sceneView').hidden=(!wreck&&!watch)||!optical()||p.end!==''
  $('sceneView').textContent=watch?'Back to boat':wreck&&p.time-wreck.sunk>duration(wreck)?'View survivors':'Watch sinking'
+ $('captives').textContent='Survivors in custody · '+aboard()
  $('rescue').hidden=!wreck?.people||wreck.rescued||p.time-wreck.sunk<12||!optical()||p.depth>12
  $('rescue').textContent='Rescue · '+(wreck?.people||0)
  if(wreck&&optical())$('task').hidden=false
@@ -2315,10 +2351,14 @@ function startExercise(index){
  }
  if(is('Tanker slick','Watch sinking','Rescue')){
  atDepth(0);p.time=name==='Rescue'?111:31
- Object.assign(target,move(p,0,133),{course:90,type:name==='Tanker slick'?1:0,hp:0,sunk:1,burning:true,people:7,duration:100,oil:name==='Tanker slick',blast:true,seed:42})
+ Object.assign(target,move(p,0,name==='Tanker slick'?300:133),{course:90,type:name==='Tanker slick'?1:0,hp:0,sunk:1,burning:name!=='Tanker slick',people:7,duration:100,oil:false,blast:true,seed:42})
  p.wrecks=[{...target,time:1}];p.kills=1;p.bearing=0
  station('bridge')
- if(name!=='Rescue'){station('view');p.follow=0}
+ if(name==='Tanker slick'){
+ face(0);drive(0);target.people=0
+ p.slicks=[{...move(p,0,203),time:1,limit:88,owner:0}]
+ p.arc=0;station('deck')
+ }else if(name!=='Rescue'){station('view');p.follow=0}
  }
  if(group==='Machinery and damage'){
  if(is('Diesel burn','Recharge','Power lost'))atDepth(0)

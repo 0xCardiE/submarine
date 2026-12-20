@@ -1,6 +1,6 @@
 # Adriatic Watch • Simulation review
 
-174 checks, including 41 silent 3D clips and 133 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
+178 checks, including 45 silent 3D clips and 133 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
 
 ## Below water
 
@@ -128,9 +128,9 @@
 - [ ] 95. **Incoming miss** (live exercise) — Check splash and absence of hull loss.
 - [ ] 96. **Ramming** (live exercise) — Watch an escort close, make contact or miss, and turn away.
 - [ ] 97. **Decoy** (live exercise) — Release during a pursuit. Check the count, redirected wake and withdrawal.
-- [ ] 98. **Tanker slick** (live exercise) — Look for oil spreading and fading at the wreck position.
+- [ ] 98. **Tanker slick** (live exercise) — Fire at the preset 180 m setting. Check the cold slick catches fire where the shell lands.
 - [ ] 99. **Watch sinking** (live exercise) — Select a loss, change camera and return to the boat.
-- [ ] 100. **Rescue** (live exercise) — Approach survivors on the surface at low speed. Check recovery and score once.
+- [ ] 100. **Rescue** (live exercise) — Approach survivors on the surface at low speed. Collect the seven survivors. Open Stations, check the count and release the group in a lifeboat.
 
 ## Machinery and damage
 
@@ -229,3 +229,10 @@
 - [ ] 172. **Twin screws** (16 s clip) — Watch the liner’s two shafts turn in opposite directions.
 - [ ] 173. **Power loss** (28 s clip) — Watch the screws coast to a stop as the bow goes under.
 - [ ] 174. **Turning wake** (20 s clip) — Watch foam pass the bow during alternating turns through north.
+
+## Ship detail
+
+- [ ] 175. **Shaft failure** (16 s clip) — One shaft seizes after four seconds. Check wash on the working side and rudder motion.
+- [ ] 176. **Curved wake** (24 s clip) — Follow the stern through the turn. The old wake should remain behind on the water.
+- [ ] 177. **Power failure** (32 s clip) — Watch the lights flicker and go out as water climbs the hull. Check the flag and stays.
+- [ ] 178. **Seabed impact** (34 s clip) — Check for suspended sediment and trapped air as the wreck settles.

@@ -9,6 +9,7 @@ const pi=Math.PI
 const sides=[-1,1]
 export const sizeOf=classes.map(c=>c.span)
 export const funnel=[[10,31],[51,30],[14,38],[10,27],[47,26],[8,30]]
+export const stays=new Map()
 export const layouts=new Map()
 export function hullWidth(kind,x){
  const u=Math.min(1,Math.abs(x)/75)
@@ -20,6 +21,7 @@ export function deckHeight(kind,x){
 }
 export function shipModel(kind:number){
  if(cache.has(kind))return cache.get(kind).clone()
+ stays.set(kind,[])
  const pieces:T.BufferGeometry[]=[]
  // Preserve assembly boundaries while batching the intact ship in a single draw.
  const sections=[],byName=new Map()
@@ -179,7 +181,7 @@ export function shipModel(kind:number){
  round(x,h-9,0,1.18,.97,rail)
  for(const sign of sides){
  const end=x+sign*(x>45?10:16)
- wire(x,h-2,0,end,height(end),sign*Math.min(6,width(end)*.82))
+ stays.get(kind).push([x,h-2,end,height(end),sign*Math.min(6,width(end)*.82)])
  wire(x,h-3,sign*5,x,h,0)
  wire(x,h-7,sign*5,x,h-3,sign*5)
  }

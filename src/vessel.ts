@@ -218,7 +218,8 @@ export function vessel(){
  for(let sign of [-1,1]){
  box(sign*2.7,-2.14,31,5.2,.23,2.72,shade)
  }
- box(0,-1.75,32,.34,6.1,3.4,metal)
+ const rudder=new T.Mesh(new T.BoxGeometry(.34,6.1,3.4).translate(0,0,1.3),new T.MeshStandardMaterial({color:metal}))
+ rudder.position.set(0,-1.75,30.7);group.add(rudder)
  const screws=new T.Group()
  group.add(screws)
  const brassBlade=new T.MeshStandardMaterial({color:0xd9a45b,roughness:.36,metalness:.31,side:T.DoubleSide})
@@ -332,7 +333,7 @@ export function vessel(){
  runoff.geometry.setAttribute('position',beads);runoff.layers.set(1);runoff.frustumCulled=false;group.add(runoff)
  let wetUntil=-10
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0)=>{
+ return {group,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0,yaw=0)=>{
  if(vertical<-.025&&depth>0&&depth<2.1||clearance>1.3)wetUntil=t+4
  const wet=Math.min(1,Math.max(0,(wetUntil-t)/3))
  runoff.visible=!below&&depth<1.8&&wet>0
@@ -362,6 +363,7 @@ export function vessel(){
  wear.value=1-hull/100
  aerials.visible=depth<1.6
  aerials.position.y=-Math.min(1,depth/1.6)*5.7
+ rudder.visible=below;rudder.rotation.y=T.MathUtils.clamp(yaw*.13,-.54,.54)
  screws.visible=below
  wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
  foam.visible=below&&(Math.abs(speed)>.1||vertical>.08)

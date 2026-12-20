@@ -125,7 +125,7 @@ export function populate(p,prev=null){
 export function convoyLimits(ships){
  const caps=new Map()
  for(const s of ships){
- if(s.sunk!==null||s.excursion||s.returning||s.breakAt||s.docked)continue
+ if(s.sunk!==null||s.disabled||s.excursion||s.returning||s.breakAt||s.docked)continue
  caps.set(s.convoy,Math.min(caps.get(s.convoy)??Infinity,shipSpeed(s,s.pace)))
  }
  return caps
@@ -134,7 +134,7 @@ export function advanceTraffic(p,dt,record){
  if(p.mode==='training')return
  const caps=convoyLimits(p.ships)
  for(let s of p.ships){
- if(s.sunk!==null)continue
+ if(s.sunk!==null||s.disabled)continue
  // During an excursion the rendezvous must move slower than the ship.
  const offRoute=s.excursion||s.returning||s.breakAt
  const cruise=Math.min(shipSpeed(s,s.pace),caps.get(s.convoy)??Infinity)
@@ -164,7 +164,7 @@ function transition(s,caps){
 export function portNotice(p){
  if(p.mode!=='career')return ''
  const caps=convoyLimits(p.ships)
- const report=p.ships.filter(s=>s.convoy>0&&s.sunk===null&&!s.excursion&&!s.returning&&!s.breakAt)
+ const report=p.ships.filter(s=>s.convoy>0&&s.sunk===null&&!s.disabled&&!s.excursion&&!s.returning&&!s.breakAt)
  .map(s=>({s,...transition(s,caps)}))
  .sort((a,b)=>a.seconds+dist(p,a.s)/6-b.seconds-dist(p,b.s)/6)[0]
  if(!report)return ''
@@ -176,6 +176,7 @@ export function shippingBoard(p){
  const caps=convoyLimits(p.ships)
  return p.ships.filter(s=>s.line!=null&&s.sunk===null&&(s.known||s.docked)).slice(0,12).map(s=>{
  const {seconds}=transition(s,caps)
+ if(s.disabled)return [identity(s),'Disabled',s.destination,'Stopped']
  if(s.excursion||s.breakAt||s.returning)return [identity(s),'Diverted',s.destination,'Delayed']
  return [identity(s),s.docked?'Departs':'Arrives',s.destination,Math.ceil(seconds/60)]
  })

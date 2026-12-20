@@ -7,7 +7,7 @@ For a shorter session, choose <strong>Missions</strong> on the title screen. Eac
 |
 In the watch menu, Ocean switches between Spectral and Lightweight. Spectral moves the sea surface and rocks the ships with the waves. Choose Lightweight for slower devices.
 |
-The scope shows the direction you are looking. Select Scope frame in the watch menu to switch between panoramic and round views. Your choice is saved on this device. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
+The scope shows the direction you are looking. The round frame limits the view to the lens. Select <strong>Align</strong> to turn the boat toward that bearing. The offset decreases as the boat turns.`],
 ['Boat selection','Three hulls, three voyages',`The boats and flotillas are fictional. Their gauges use knots, metres and a simulated clock. Their performance is tuned for the game.
 |
 <strong>Petrel</strong> is a quick coastal boat. She changes direction and depth rapidly but carries the smallest reserve. Take her for island passages and short sorties.
@@ -89,7 +89,7 @@ Use Sound to record a report. A ring shows where each vessel was at the time of 
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A torpedo stops at the first hull it meets, even during a sinking. A section below its path lets it pass. Additional hits can break more of the ship. Only the first sinking earns credit.
 |
-Watch the hull percentage. Low breaches admit water and fires weaken the ship. Crews divide their efforts between sealing holes and fighting fires. Pumping removes water, then temporary repairs recover some hull strength. Scars and broken equipment remain. If the crew falls behind, the ship can sink without another hit. A sinking ship settles and rolls over about a minute.
+A tanker hit or a breach near a ship’s fuel stores can leave an iridescent slick. A shell landing in the slick can ignite it. Keep lifeboats clear of spilled oil. Watch the hull percentage. Low breaches admit water and fires weaken the ship. Crews divide their efforts between sealing holes and fighting fires. Pumping removes water, then temporary repairs recover some hull strength. Scars and broken equipment remain. If the crew falls behind, the ship can sink without another hit. A sinking ship settles and rolls over about a minute.
 |
 <strong>Gun Deck</strong> opens an outdoor view once the boat surfaces. The camera follows the rotating mount. A flash lights the deck, the barrel kicks back and the glowing shot fades into the distance. Drag in the direction you want the mount to turn. Drag up to increase range or down to decrease it. The wheel or ↑ / ↓ adjusts the setting by 10 m. Right-click, press Z or tap Sight for a 3× view with 5 m steps. Click the scene, press Space or tap Fire. On touchscreens a tap on the sea never fires.
 |
@@ -113,7 +113,7 @@ An escort can break formation to pursue you. A banner shows the range of a rammi
 |
 When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. When submerged, look for the button within 220 m and switch between <strong>Below water</strong> and <strong>Waterline</strong>. Drag to orbit. The watch continues while you look around. Some oil cargoes ignite and can break a tanker in two.
 |
-Listen for survivors and look for orange lifebelts. Select <strong>Back to boat</strong> to return to your station. Surface within 180 m of the wreck and slow to 3 kt or less. Select <strong>Rescue</strong> to take the group aboard for ten points each. Survivors remain for about two and a half minutes after the ship disappears.`],
+Listen for survivors and look for orange lifebelts. Select <strong>Back to boat</strong> to return to your station. Surface within 180 m of the wreck and slow to 3 kt or less. Select <strong>Rescue</strong> to take the group aboard for ten points each. Open Stations and select Survivors in custody to review groups or release them into lifeboats. Docking transfers everyone ashore. Survivors in the water remain for about two and a half minutes after the ship disappears.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Tap the diamond to plot a return passage around the coast. Tap it again to cancel.
 |
 Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have concrete pens. These are fictional bases inspired by Adriatic shelters. The cast-off scene leaves the patrol clock and your plotted course intact.

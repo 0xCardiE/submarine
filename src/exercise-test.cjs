@@ -2,6 +2,27 @@ const {chromium}=require('playwright')
 const fs=require('node:fs')
 const code=require('esbuild').buildSync({stdin:{loader:'ts',resolveDir:process.cwd(),contents:fs.readFileSync('game.ts','utf8').replace('render=createView($(\'sea\'),height)','render=()=>null')+`
 window.cases=checks
+window.survival=()=>{
+ window.exercise(100)
+ const rescue=()=>{$('rescue').click();$('rescue').click();ui()}
+ rescue()
+ const n=aboard(),pts=p.score
+ $('captives').click()
+ const button=article.querySelector('[data-lower]')
+ button.click()
+ const confirm=aboard()
+ button.click()
+ const release=[aboard(),p.released,p.launches?.length,p.score===pts]
+ window.exercise(100)
+ rescue()
+ resupply('Pula')
+ const dock=[aboard(),p.landed]
+ window.exercise(98)
+ const cold=p.slicks[0].lit==null
+ action(true)
+ for(let j=0;j<10;j++)tick(.25)
+ return {n,confirm,release,dock,cold,lit:p.slicks[0]?.lit,splash:p.splash,scope:wide}
+}
 window.ramCheck=(id,depth=null,reverse=false)=>{
  window.exercise(id)
  const s=p.ships[id===96?p.guard:0]
@@ -65,6 +86,13 @@ window.exercise=n=>{
  try{return [[i+1,title,...window.exercise(i+1)]]}catch(e){return [[i+1,title,'ERROR',e.message]]}
  }))
  const assert=require('node:assert/strict')
+ const manifest=await page.evaluate(()=>window.survival())
+ console.log('Rescue and spill',manifest)
+ assert.equal(manifest.n,7)
+ assert.equal(manifest.confirm,7)
+ assert.deepEqual(manifest.release,[0,7,1,true])
+ assert.deepEqual(manifest.dock,[0,7])
+ assert.ok(manifest.cold&&manifest.lit&&!manifest.scope)
  const [pass,ram,escort,dive,astern]=results
  assert.ok(!pass.warning&&pass.closest<1&&pass.hull===100&&!pass.impacts)
  assert.ok(ram.warning&&ram.impacts===1&&ram.hull===79&&ram.speed===0)

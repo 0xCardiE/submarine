@@ -79,7 +79,7 @@ function launch(){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
  return geo
 }
-const launchHull=launch(),hullPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
+export const launchHull=launch(),hullPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
 
 // Boom, hoist and crate share the same slewing pivot.
 export function dockLife(g,x,z,len,ground,secondary,industrial=false){

@@ -9,7 +9,9 @@ export const vitality=s=>s.hp/(s.maxHp||2)
 export function shipSpeed(s,requested){
  const hull=clamp(vitality(s),0,1)
  const speed=hull===1?requested:Math.min(requested,2.4*hull*hull)
- return s.engineDamage?speed*.42:speed
+ if(s.disabled)return 0
+ const pulse=.76+.24*Math.cos((s.progress||0)*.24)
+ return s.engineDamage?speed*(s.failedSide?.32:.54)*pulse:speed
 }
 export function outfit(s){
  if(!s.maxHp){s.maxHp=hearts[s.type];s.hp=Math.ceil(s.hp*s.maxHp/2)}

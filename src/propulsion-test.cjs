@@ -30,3 +30,19 @@ for(let type=0;type<6;type++){
  assert.ok(Math.abs(s.shaftPhase)<1e-8)
 }
 console.log('PASS all six classes, rotation direction, coasting, stop and reverse')
+const {machinery,trail}=api.exports
+const ship={type:2,course:5,x:0,z:0,sunk:null}
+drive(ship,{x:0,z:-1,course:0},.2)
+assert.ok(ship.rudder>0)
+machinery(ship,{x:55,y:0,side:-1,r:5})
+const rig=propulsion(2)
+rig.update(2,true,22,ship)
+const [a,b]=rig.group.children
+rig.update(3,true,22,ship)
+assert.equal(a.rotation.x,-ship.lockAngle)
+assert.equal(b.rotation.x,3)
+machinery(ship,{x:55,y:0,side:1,r:5})
+assert.ok(ship.disabled)
+trail(ship,0,5,71);ship.course=48;trail(ship,1,5,71)
+assert.notEqual(ship.washTrack[0].x,ship.washTrack[1].x)
+console.log('PASS steering, independent shaft failure and curved wash')

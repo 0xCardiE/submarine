@@ -6,8 +6,9 @@ export function recorder(){
  function sample(p,targets,t,weather){
  const last=frames.at(-1)
  if(last&&p.time-last.body.time<.25)return
- const {x,z,time,heading,bearing,hull,vertical,yaw,pitch,depth,propPhase,foamTravel,paint,speed,mode,start,front,splash}=p
- const body={x,z,time,heading,bearing,hull,vertical,yaw,pitch,depth,propPhase,foamTravel,paint,speed,mode,start,front,splash,gunReady:0,runs:p.runs.map(q=>({...q})),wrecks:p.wrecks.slice(-6)}
+ const {x,z,time,heading,bearing,hull,vertical,yaw,pitch,depth,propPhase,foamTravel,washTrack,launches,slicks,paint,speed,mode,start,front,splash}=p
+ const body={x,z,time,heading,bearing,hull,vertical,yaw,pitch,depth,propPhase,foamTravel,washTrack,launches,slicks,paint,speed,mode,start,front,splash,gunReady:0,runs:p.runs.map(q=>({...q})),wrecks:p.wrecks.slice(-6)}
+ body.slicks=slicks?.map(q=>({...q}));body.launches=launches?.slice()
  const ships=targets.filter(s=>s.visible&&s.d<3600).sort((a,b)=>a.d-b.d).slice(0,10).map(s=>s.control?{...s,control:{...s.control}}:s)
  frames.push({body,ships,t,weather})
  while(frames.length>600||time-frames[0].body.time>150)frames.shift()

@@ -1,3 +1,4 @@
+import {trail} from './propulsion'
 import {fracture} from './breakage'
 import {classes,knot} from './ships'
 import {conditions} from './conditions'
@@ -56,6 +57,26 @@ export function clip(i,render){
  let station='scope',angle=0,rise=.16,rear=false,spread=.55,targets=[]
  const t=19+u
  p.time=350+u
+ if(i===175){
+ const turn=u*.079
+ p.x=-83130+116*Math.sin(turn);p.z=11970+116*Math.cos(turn)
+ p.heading=turn*180/Math.PI+90;p.speed=18;p.foamTravel=8.55*u;p.propPhase=u*13
+ p.washTrack=[]
+ for(let j=35;j>=0;j--){
+ const a=turn-j*.75*.079
+ const q={x:-83130+116*Math.sin(a),z:11970+116*Math.cos(a),heading:a*180/Math.PI+90}
+ trail(q,p.time-j*.75,9,35);p.washTrack.push(q.washTrack[0])
+ }
+ return render(w,h,p,[],1.75/zoom,t,{...conditions(p),flash:0,storm:.12},'view',1.04,.63,false,1,true,true,{radius:157,dx:-27*Math.sin(turn),dz:-27*Math.cos(turn)})
+ }
+ if(i===176||i===177){
+ const deep=i===177,age=deep?u+49:Math.max(0,u-8)
+ p.start=deep?43200:79800;p.follow=0;p.deepWatch=deep
+ Object.assign(s,{x:p.x,z:p.z+220,course:90,sunk:p.time-age,hp:deep||age>0?0:11,duration:100,
+ control:{water:deep?0:Math.min(.94,u*.098),side:1},lossMark:{x:-40,y:1,side:1,time:350},lastDrive:3})
+ if(deep)p.wrecks=[{...s,time:s.sunk,span:classes[s.type].span}]
+ return render(w,h,p,[s],(deep?1.95:.86)/zoom,t,{...conditions(p),flash:0,storm:.18},'view',.17,.11,false,1,true,true)
+ }
  if(i===173){
  const a=.52*Math.sin(u*Math.PI/10)
  p.heading=p.bearing=(360+a*180/Math.PI)%360
@@ -73,6 +94,7 @@ export function clip(i,render){
  Object.assign(s,{type,course:0,x:p.x,z:p.z+(type===0?71:69)*span,pace:speed,
  lastDrive:speed,shaftPhase:(sinking?run:u)*speed*1.04,sunk:sinking&&u>=4?354:null,duration:140,
  lossMark:{x:-35,y:1,side:1,time:354},d:80})
+ if(i===174)Object.assign(s,{rudder:.49*Math.sin(u*.87),failedSide:u>4?1:0,lockAngle:4*speed*1.04})
  return render(w,h,p,[s],1.22/zoom,t,{...conditions(p),flash:0,storm:.09},'view',a,-.06,false,1,true,true,{radius:(type===0?12:19)+age*.83,remote:true,keel:true})
  }
  if(pen){

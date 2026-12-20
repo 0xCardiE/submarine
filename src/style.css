@@ -286,7 +286,7 @@ dialog:has(#gallery){width:min(1060px,96vw)}
  #info #date,#info #place{display:none}
 }
 
-#locker #log{grid-column:1/-1}
+#locker #captives{grid-column:1/-1;color:var(--gold)}
 #turn #aheadView{font:15px B;letter-spacing:1px;color:#ffda90;padding:7px 13px}
 #pad .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pad [data-set]{color:#ffc683;justify-content:center}
 

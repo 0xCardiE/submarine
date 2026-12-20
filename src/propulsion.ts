@@ -34,9 +34,9 @@ export function propulsion(type:number){
  rotor.userData.hand=sign
  group.add(rotor)
  }
- return {group,update(phase,below,depth){
+ return {group,update(phase,below,depth,s=null){
  plane.normal.set(0,below?-1:1,0);plane.constant=below?depth:0
- for(const rotor of group.children)rotor.rotation.x=phase*rotor.userData.hand
+ for(const rotor of group.children)rotor.rotation.x=(s?.failedSide===rotor.userData.hand?s.lockAngle:phase)*rotor.userData.hand
  }}
 }
 
@@ -52,6 +52,29 @@ export function screwAngle(s,time,speed){
 export function drive(s,old,dt){
  const dx=s.x-old.x,dz=s.z-old.z,a=s.course*Math.PI/180
  const speed=dt>0?(dx*Math.sin(a)+dz*Math.cos(a))/dt:0
+ const turn=((s.course-(old.course??s.course)+540)%360-180)/Math.max(dt,.001)
+ s.rudder=T.MathUtils.lerp(s.rudder||0,T.MathUtils.clamp(turn*.09,-.55,.55),1-Math.exp(-dt*2))
  s.lastDrive=s.docked||Math.abs(speed)>24?0:speed
  s.shaftPhase=((s.shaftPhase||0)+dt*s.lastDrive*(s.type===3?1.26:1.04))%(2*Math.PI)
+}
+
+export function trail(s,time,speed,length){
+ if(s.washTrack?.length&&time-s.washTrack.at(-1).time>31)delete s.washTrack
+ if(Math.abs(speed)<.45||s.depth>1.5||s.sunk!=null||s.docked)return
+ const last=s.washTrack?.at(-1)
+ if(last&&time-last.time<.72)return
+ const a=(s.heading??s.course)*Math.PI/180+(speed<0?Math.PI:0)
+ const q={x:s.x-length*Math.sin(a),z:s.z-length*Math.cos(a),time,a,force:Math.min(1,Math.abs(speed)/6)}
+ s.washTrack=[...(s.washTrack||[]).slice(-38),q]
+}
+
+export function machinery(s,m){
+ if(m.y>9||Math.abs(m.x-[10,51,14,10,47,8][s.type])>11&&m.x<51)return
+ s.engineDamage=true
+ if(m.x>49||m.r>4){
+ const side=s.type===2||s.type===3?m.side:1
+ if(s.failedSide&&s.failedSide!==side)s.disabled=true
+ else if(!s.failedSide){s.failedSide=side;s.lockAngle=s.shaftPhase||0}
+ if(s.type!==2&&s.type!==3)s.disabled=true
+ }
 }

@@ -17,7 +17,7 @@ const waterline=new T.Plane(new T.Vector3(0,1,0),0)
 const sheet=new T.PlaneGeometry(1,1)
 // Roll soft smoke volumes through a layer of turbulent density. A short
 // front-to-back integration gives each billow a shaded core and lit rim.
-function billow(){
+export function billow(){
  const mat=new T.ShaderMaterial({
  transparent:true,depthWrite:false,
  uniforms:{time:{value:0},opacity:{value:0},ember:{value:0},light:{value:0}},
@@ -69,7 +69,7 @@ export function breeze(t,storm){
  const speed=(.26+storm*.87)*(1+.12*Math.sin(.51*t))
  return {x:speed*Math.cos(yaw),z:speed*Math.sin(yaw)}
 }
-function flame(index){
+export function flame(index){
  const mat=new T.ShaderMaterial({
  uniforms:{phase:{value:index*13.1},heat:{value:0},wind:{value:0}},
  transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -188,7 +188,7 @@ export function shipEffects(map){
  for(let j=0;j<12;j++){
  const u=smooth(f,.055+j*.014,.22+j*.017)
  const side=j%2?1:-1
- anchor.set((j%3===0?37:-33)+5*Math.sin(j*2.7)-7*u,9.7-16*u**4,side*(4+2*Math.cos(j)+11*u)).applyMatrix4(g.matrixWorld)
+ anchor.set((j%3===0?37:-33)+5*Math.sin(j*2.7)-Math.sign(g.rotation.z||1)*8*u,9.7-16*u**4,side*(4+2*Math.cos(j)+11*u)+Math.sign(g.rotation.x)*3*u).applyMatrix4(g.matrixWorld)
  const level=sample(p.x+anchor.x,p.z-anchor.z)
  if(anchor.y<level-.7)continue
  const turn=g.rotation.y+u*j,tilt=g.rotation.z+u*2
@@ -199,7 +199,7 @@ export function shipEffects(map){
  cargo.finish()
  for(let j=0;j<slick.length;j++){
  const v=slick[j],age=p.time-s.sunk
- v.visible=!!s.oil&&f>0&&age>4&&f<.96
+ v.visible=!!s.oil&&!!s.blast&&!p.slicks?.some(q=>q.owner===s.i)&&f>0&&age>4&&f<.96
  if(!v.visible)continue
  const a=j*2.4,r=(10+Math.sqrt(age)*4)*(.65+.32*Math.sin(j*47))
  const x=s.x+r*Math.sin(a),z=s.z+r*Math.cos(a)

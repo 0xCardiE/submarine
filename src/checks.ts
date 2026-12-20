@@ -66,9 +66,9 @@ Incoming hit|Compare the direction cue, flash, damage and log.
 Incoming miss|Check splash and absence of hull loss.
 Ramming|Watch an escort close, make contact or miss, and turn away.
 Decoy|Release during a pursuit. Check the count, redirected wake and withdrawal.
-Tanker slick|Look for oil spreading and fading at the wreck position.
+Tanker slick|Fire at the preset 180 m setting. Check the cold slick catches fire where the shell lands.
 Watch sinking|Select a loss, change camera and return to the boat.
-Rescue|Approach survivors on the surface at low speed. Check recovery and score once.
+Rescue|Approach survivors on the surface at low speed. Collect the seven survivors. Open Stations, check the count and release the group in a lifeboat.
 #Machinery and damage
 Diesel burn|Check fuel use follows engine load on the surface.
 Recharge|Check battery recovery while surfaced with fuel.
@@ -150,3 +150,8 @@ checks.push(
  ['Propulsion','Twin screws','Watch the liner’s two shafts turn in opposite directions.',16],
  ['Propulsion','Power loss','Watch the screws coast to a stop as the bow goes under.',28],
  ['Propulsion','Turning wake','Watch foam pass the bow during alternating turns through north.',20])
+checks.push(
+ ['Ship detail','Shaft failure','One shaft seizes after four seconds. Check wash on the working side and rudder motion.',16],
+ ['Ship detail','Curved wake','Follow the stern through the turn. The old wake should remain behind on the water.',24],
+ ['Ship detail','Power failure','Watch the lights flicker and go out as water climbs the hull. Check the flag and stays.',32],
+ ['Ship detail','Seabed impact','Check for suspended sediment and trapped air as the wreck settles.',34])
