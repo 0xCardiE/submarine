@@ -1,3 +1,4 @@
+import {forecast,contact,damage as crashDamage,overlap,shape} from './collision'
 import {fracture,weaken,plan as componentPlan} from './breakage'
 import {estimateRange,reticle,barrelReach} from './gunner'
 import {storage as localStorage,trial} from './sandbox'
@@ -719,15 +720,15 @@ $('drift').onclick=()=>{
  soundEvent('splash');reply('Decoy away!');record('Decoy away · escort diverted')
 }
 function nearbyLoss(){
- const scenes=targets.filter(s=>s.sunk!==null&&s.visible&&s.d<1600&&p.time-s.sunk<sceneTime(s))
+ const scenes=targets.filter(s=>s.sunk!==null&&s.visible&&s.d<(p.depth>10.55?220:1600)&&p.time-s.sunk<(p.depth>10.55?duration(s):sceneTime(s)))
  return scenes.find(s=>s.i===p.follow)||scenes.sort((a,b)=>Number(!!a.rescued)-Number(!!b.rescued)||a.d-b.d)[0]
 }
 $('deepView').onclick=()=>{p.deepWatch=!p.deepWatch;stamp=0}
 $('sceneView').onclick=()=>{
- if(p.follow!=null){station(returnView());return}
+ if(p.follow!=null){if(p.depth>10.55)setCamera(false);else station(returnView());return}
  const s=nearbyLoss()
  if(!s)return
- station('view');p.follow=s.i;stern=false;orbit=(s.course-p.heading)*rad+1.24;orbitRise=.19
+ station('view');p.follow=s.i;p.deepWatch=p.depth>10.55;stern=false;orbit=(s.course-p.heading)*rad+1.24;orbitRise=.19
 }
 $('rescue').onclick=()=>{
  const q=nearbyLoss(),s=q&&p.ships[q.i]
@@ -968,8 +969,62 @@ function power(){
  const load=Math.min(1,Math.abs(p.speed)/boat().max)**3,under=p.depth>0
  return {burn:under||!p.fuel?0:(.18+1.35*load+(p.battery<100?.2:0))*(p.ships.some(s=>s.flee>p.time)?4:1)/(boat().cap*(p.refit==='tank'?1.3:1)),charge:under?-discharge(boat(),p.speed,p.refit==='cells'):p.fuel&&p.battery<100?22*(1-load)/(boat().cap*(p.refit==='cells'?1.35:1)):0}
 }
+// Keep contact latched across saves. Water has to open between the
+// hulls before another impact can cost hull points.
+function collisions(prev,near,dt){
+ const scan=!p.incoming&&p.time>=(p.scanContactAt||0)
+ const previous=p.risk
+ if(scan){p.risk=null;p.scanContactAt=p.time+.4}
+ for(const [s,old] of near){
+ const strike=contact(p,s,prev,old,dt)
+ if(!strike){
+ if(scan){
+ const eta=forecast(p,s,prev,old,dt)
+ if(eta&&(!p.risk||eta<p.risk.eta))p.risk={i:s.i,eta,name:identity(s)}
+ }
+ if(s.touching&&!overlap(p,s,shape(s,p.time),1.25))delete s.touching
+ continue
+ }
+ const {hit,out,closing}=strike
+ if(out&&!p.ground){
+ if(Math.abs(out.depth-p.depth)>.001){p.vertical=0;p.dive=out.depth}
+ Object.assign(p,out)
+ }else{
+ // No navigable separation against a shoreline. Cancel the last step.
+ Object.assign(p,prev)
+ if(s.sunk===null)Object.assign(s,old)
+ }
+ p.risk=null
+ if(s.touching)continue
+ halt();p.yaw=0;p.course=p.heading
+ s.touching=true
+ const ram=p.guard===s.i&&p.incoming?.kind==='Ram'
+ if(s.excursion){
+ s.backOffUntil=p.time+8
+ if(ram)p.incoming=null
+ }
+ const loss=crashDamage(closing,s.type)
+ const name=identity(s)
+ p.hull=Math.max(0,p.hull-loss.sub)
+ p.impact={kind:'Collision',x:s.x,z:s.z,name,time:p.time,loss:loss.sub}
+ if(loss.sub>=10)casualty(hit.d>10?0:hit.d< -10?4:2)
+ const pan=Math.sin((az(p,s)-p.bearing)*rad)
+ soundEvent('collision',0,pan)
+ if(s.sunk===null&&loss.ship){
+ const mark={x:hit.x,y:hit.y,z:hit.z,r:Math.min(5,1.7+.17*closing),side:Math.sign(hit.z)||1,time:p.time,collision:true}
+ s.scars=[...(s.scars||[]).slice(-15),mark]
+ const parts=fracture(s,mark)
+ if(parts.length)soundEvent('collapse',0,pan,parts)
+ damageShip(s,mark,loss.ship)
+ }
+ record((ram?'Rammed by ':'Collision · ')+name+' · '+(s.sunk!==null?'Sinking':Math.ceil(vitality(s)*100)+'% hull')+' · '+(loss.sub?'Own hull −'+loss.sub+'%':'Engines stopped'))
+ if(!p.hull){finish('Hull breached');return}
+ }
+ if(scan&&p.risk&&!previous){setRate(1);signal('alert')}
+}
 const hullPoses=new Map()
 function tick(dt){
+ const prev={x:p.x,z:p.z,heading:p.heading,depth:p.depth}
  p.time+=dt;systemsTick(dt);if(p.end)return
  if(p.ground){
  if(refloat(p,dt,weather.storm)){record('Afloat · engines stopped');cue(340,750,.7)}
@@ -1024,12 +1079,19 @@ function tick(dt){
  }
  if(p.mode==='career'&&dateTime().getTime()>=Date.UTC(1945,4,8))return finish('War ended')
  const prior=p.runs.some(q=>q.gun)?new Map(p.ships.map(s=>[s,{x:s.x,z:s.z}])):null
+ const near=[]
+ for(const s of p.ships){
+ if(Math.abs(s.x-p.x)<190&&Math.abs(s.z-p.z)<190){
+ near.push([s,{x:s.x,z:s.z,course:s.course,progress:s.progress}])
+ }else if(s.touching)delete s.touching
+ }
  advanceTraffic(p,dt,record)
  // Only the isolated gun exercise has a moving practice target.
  if(trial&&p.practiceLiner){
  const liner=p.ships[2]
  if(liner.sunk===null)Object.assign(liner,move(liner,liner.course,liner.pace*dt))
  }
+ if(near.length){collisions(prev,near,dt);if(p.end)return}else p.risk=null
  if(p.fade&&p.time-p.fade.time>4)p.fade=null
  if(p.runs.length)p.runs=p.runs.filter(q=>{
  const result=sweep(q,p,dt,prior,hullPoses)
@@ -1221,7 +1283,10 @@ function resolve(shot,{x,z,ship:s,reason,local=null,face=-1}){
  if(s.sunk!==null)updateWreck(s)
  s.flash=p.time
  if(s.sunk!==null){record(identity(s)+' · Hit while sinking');return}
- s.hp=Math.max(0,s.hp-shot.damage)
+ damageShip(s,mark,shot.damage,failure)
+}
+function damageShip(s,mark,amount,failure=''){
+ s.hp=Math.max(0,s.hp-amount)
  if(p.mode==='career'&&s.destination&&s.hp>0&&!s.distress){
  s.distress=true
  p.signals=[clock().slice(0,5)+'   Distress · '+identity(s)+' · bound for '+s.destination,...(p.signals||[])].slice(0,12)
@@ -1499,17 +1564,19 @@ function strikeEffect(){
  const shot=p.incoming,hit=p.impact,age=hit?p.time-hit.time:10
  const active=!!shot||age<3
  const banner=$('strike')
- banner.hidden=!active
+ banner.hidden=!active&&!p.risk
+ if(!active&&p.risk)banner.textContent='Collision course · '+p.risk.name+' · ≈ '+p.risk.eta+' s'
  main.classList.toggle('struck',age<.85)
  if(!active)return
- const source=shot||hit
+ const guard=shot?.kind==='Ram'?p.ships[p.guard]:null
+ const source=guard||shot||hit
  const dir=delta(az(p,source)-p.bearing)
  const side=optical()&&stationName!=='view'&&Math.abs(dir)>23?(dir<0?'◀ ':'▶ '):''
- const kind=source.kind||'Torpedo'
- banner.textContent=shot?side+kind+' · '+shot.name+' · '+Math.ceil(shot.end-p.time)+' s':hit.loss?kind+' · Hull −'+hit.loss+'%':kind+' missed'
+ const kind=shot?.kind||source.kind||'Torpedo'
+ banner.textContent=guard?side+'Ramming run · '+shot.name+' · '+Math.round(dist(p,guard))+' m':shot?side+kind+' · '+shot.name+' · '+Math.ceil(shot.end-p.time)+' s':hit.loss?kind+' · Hull −'+hit.loss+'%':kind==='Collision'?'Contact · Engines stopped':kind+' missed'
  if(!shot||!map)return
  const to=shot.to||p,point=pos=>[w/2+(pos.x-mid.x)*factor,h/2+(mid.z-pos.z)*factor]
- const [x,y]=point(shot),[tx,ty]=point(to)
+ const [x,y]=point(source),[tx,ty]=point(guard?p:to)
  const u=clamp((p.time-shot.start)/(shot.end-shot.start),0,1)
  c.save();c.setLineDash([5,4]);line(x,y,tx,ty,'#efb575',1.5);c.restore()
  if(kind==='Depth charge')ring(tx,ty,Math.max(6,52*factor),'#ffbd73')
@@ -1712,11 +1779,11 @@ function ui(){
  $('drift').hidden=!p.escort||!p.decoys||panel||engine
  $('drift').textContent='Drop decoy · '+p.decoys
  const wreck=nearbyLoss(),watch=p.follow!=null
- if(watch&&(!targets.some(s=>s.i===p.follow&&s.visible&&s.d<1600)||p.depth>12)){p.follow=null;station(returnView())}
+ if(watch&&wreck?.i!==p.follow){if(p.depth>10.55)setCamera(false);else station(returnView())}
  $('deepView').hidden=!watch||!wreck||p.time-wreck.sunk>=duration(wreck)
  if($('deepView').hidden)p.deepWatch=false
  $('deepView').textContent=p.deepWatch?'Waterline':'Below water'
- $('sceneView').hidden=(!wreck&&!watch)||p.depth>12||!optical()||p.end!==''
+ $('sceneView').hidden=(!wreck&&!watch)||!optical()||p.end!==''
  $('sceneView').textContent=watch?'Back to boat':wreck&&p.time-wreck.sunk>duration(wreck)?'View survivors':'Watch sinking'
  $('rescue').hidden=!wreck?.people||wreck.rescued||p.time-wreck.sunk<12||!optical()||p.depth>12
  $('rescue').textContent='Rescue · '+(wreck?.people||0)
@@ -2037,6 +2104,20 @@ function startExercise(index){
  const face=a=>{p.course=p.heading=p.bearing=a}
  const chart=()=>{station('chart');scale=3200}
  const target=p.ships[0]
+ if(is('Under the keel','Last resort','Sinking alongside')){
+ const ram=name==='Last resort',loss=name==='Sinking alongside'
+ Object.assign(p,{x:-83130,z:14200,start:32400,front:1,climateX:-83130,climateZ:14200})
+ face(0);drive(ram?13:loss?0:7);atDepth(ram?0:22)
+ Object.assign(target,move(p,0,ram?78:loss?65:54),{course:90,goal:90,known:true})
+ if(ram){
+ target.hp=1;p.rounds=p.torps=0;p.racks.fill(-1);p.bank.fill(0)
+ }else if(loss){
+ Object.assign(target,{sunk:0,duration:100,hp:0,people:6,seed:1})
+ p.time=32;p.kills=1;p.wrecks=[{type:target.type,x:target.x,z:target.z,time:0,duration:100,course:90,span:classes[target.type].span}]
+ }
+ station('view');orbit=ram?-.82:0;orbitRise=ram?.38:.12
+ return
+ }
  if(job>=0){
  const a=p.assignment
  if(job!==8)Object.assign(p,{x:a.point.x,z:a.point.z})

@@ -545,6 +545,7 @@ function dress(g,i){
  const piece=(parent,x,y,z,w,h,d,m)=>{
  const box=new T.Mesh(cube,m);box.position.set(x,y,z);box.scale.set(w,h,d);parent.add(box);return box
  }
+ g.userData.topside=group
  const people=watchmen(group,6)
  const lit=new T.MeshBasicMaterial({color:0xffc97e})
  const lamps=[]
@@ -772,10 +773,10 @@ export function createView(canvas,height){
  vec2 q=atSea.xz-cameraPosition.xz;
  vec2 seaPos=seaEye+vec2(q.x,-q.y);
  float waterLevel=(.11+severity*.69)*(sin(dot(seaPos,vec2(.034,.021))-waveClock*.83)+.56*sin(dot(seaPos,vec2(.017,-.057))-waveClock*1.01)+.27*cos(dot(seaPos,vec2(.09,.016))-waveClock*1.39));
- freeboard=diveLevel>0.?diveLevel-atSea.y:spectral>.5?max(0.,atSea.y):atSea.y-waterLevel;
+ freeboard=diveLevel>0.?diveLevel+waterLevel-atSea.y:spectral>.5?max(0.,atSea.y):atSea.y-waterLevel;
  #include <project_vertex>
  `)
- shader.fragmentShader=tornSteel+'uniform vec4 hits[16]; uniform float part;varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.||part*(steel.x+sin(steel.y*1.7)+.4*sin(steel.z*3.))<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>',`
+ shader.fragmentShader=tornSteel+'uniform float diveLevel,waveClock;uniform vec4 hits[16]; uniform float part;varying float freeboard;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','if(freeboard<0.||part*(steel.x+sin(steel.y*1.7)+.4*sin(steel.z*3.))<0.) discard;\n#include <clipping_planes_fragment>').replace('#include <roughnessmap_fragment>',`
  float scarWidth=length(fwidth(steel.xy));
  for(int j=0;j<16;j++){
  vec4 wound=hits[j];
@@ -784,6 +785,15 @@ export function createView(canvas,height){
  if(abs(steel.z-wound.w)>wound.z*1.65)continue;
  vec2 delta=(steel.xy-wound.xy)/wound.z;
  diffuseColor.rgb=rupture(diffuseColor.rgb,delta,wound.x*.47+wound.y,1.,scarWidth/wound.z);
+ }
+ if(diveLevel>0.){
+ // Refracted bands of sunlight fade as the hull drops into deep water.
+ vec2 uv=vec2(steel.x,steel.y+.65*steel.z);
+ float phase=waveClock*.76;
+ float rays=sin(.92*uv.x+.56*uv.y+sin(uv.y-phase)+phase)
+           +.71*cos(.46*uv.x-1.6*uv.y-phase+.55*sin(.8*uv.x+phase));
+ float glow=exp(-2.8*abs(rays))*(1.-smoothstep(.24,1.4,scarWidth));
+ diffuseColor.rgb*=.84+exp(-.073*freeboard)*(.95+1.85*glow);
  }
  diffuseColor.rgb*=.65+.35*smoothstep(0.,1.4,freeboard);\n#include <roughnessmap_fragment>`)
  }
@@ -805,18 +815,25 @@ export function createView(canvas,height){
  return (w,h,p,targets,spread,t,weather,station,orbit,rise,sternView,zoom=1,wide=false,enhanced=true,launch=null,poses=null,lens=1)=>{
  poses?.clear()
  const follow=station==='view'&&p.follow!=null?targets.find(s=>s.i===p.follow&&s.visible&&s.sunk!==null):null
+ const boat=p
  const deep=!!(p.deepWatch&&follow)
- if(deep)p={...p,x:follow.x,z:follow.z,depth:Math.max(4,Math.min(bottom(follow.x,follow.z)-3,12+40*T.MathUtils.smoothstep((p.time-follow.sunk)/duration(follow),.41,.92)))}
+ if(follow&&!deep&&p.depth>10.55)p={...p,depth:0}
+ let focusDepth=0
+ if(deep){
+ const pose=hullPose(follow,p.time,Math.min(1,(p.time-follow.sunk)/duration(follow)))
+ focusDepth=-pose.parts.reduce((sum,v)=>sum+v.y,0)/pose.parts.length
+ p={...p,x:follow.x,z:follow.z,depth:Math.max(4,Math.min(bottom(follow.x,follow.z)-3,focusDepth+6))}
+ }
  const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(p.depth>10.55||!!p.projectile)
  const waterline=outside&&!follow&&!p.projectile?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
  const fired=p.gunReady-3.6
- if(lastBoat!==p){
+ if(lastBoat!==boat){
  ride=undefined
  for(const {g} of pool.values()){
  g.userData.ride=undefined;g.userData.bank=0
  delete g.userData.track;delete g.userData.lastFrame;delete g.userData.lastCourse
  }
- lensWet=0;lastBoat=p;shotAt=-1;burst=10;lastLook=null}
+ lensWet=0;lastBoat=boat;shotAt=-1;burst=10;lastLook=null}
  const elapsed=Math.max(0,t-previous)
  // Let the camera lean into a turn, then settle behind the rotating prop.
  const turn=deck&&lastLook!==null?Math.sin((p.bearing-lastLook)*rad):0
@@ -950,7 +967,7 @@ export function createView(canvas,height){
  if(rear&&!below)bob=(eye-(2.3-Math.min(1,p.depth)))/((radiusBoat+close*32)*spread*h/w)-.04
  mount.base.visible=p.depth<1.6&&!(deck&&zoom===3)
  mount.pose(yaw-(deck?p.bearing:p.mountLook??p.heading)*rad,p.arc??30,age)
- own.group.visible=!deep&&(outside||bridge)&&!launch?.remote
+ own.group.visible=!deep&&boat===p&&(outside||bridge)&&!launch?.remote
  if(own.group.visible){
  const clearance=activeOcean&&p.depth<2?ocean.height(p.x+34*Math.sin(yaw),p.z+34*Math.cos(yaw))-wave+34*trim.pitch*coupling:0
  own.finish(p.paint||0)
@@ -962,7 +979,8 @@ export function createView(canvas,height){
  if(deep){
  const bed=bedField(p.x,p.z)
  eye=Math.max(0,p.depth+bed(p.x+east,p.z+north)+4)
- bob=(eye+3)/(radiusBoat*spread*h/w)-.035
+ eye=Math.min(eye,p.depth-1)
+ bob=(eye-p.depth+focusDepth+2)/(radiusBoat*spread*h/w)+.03
  }
  else if(rear){
  const bed=p.depth-bottom(p.x+east,p.z+north)
@@ -973,7 +991,10 @@ export function createView(canvas,height){
  eye=T.MathUtils.lerp(eye,p.depth-1.25,waterline)
  bob=T.MathUtils.lerp(rise-.045,(eye-2)/(radiusBoat*spread*h/w)+.05,waterline)
  const bed=p.depth-bottom(p.x+east,p.z+north)
- if(eye<bed+2){eye=bed+2;bob=eye/(radiusBoat*spread*h/w)-.04}
+ eye=T.MathUtils.clamp(eye,bed+2,p.depth-1.25)
+ // Keep room for a passing keel above the sail.
+ const lookUp=Math.min(12,p.depth*.36)
+ bob=(eye-lookUp)/(radiusBoat*spread*h/w)+.035
  }
  surface.visible=false;scene.fog.color.setHex(0x154756);scene.fog.density=.0082+.004*storm+.000037*p.depth+(ports.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1300)?.005:0)
  }
@@ -1007,8 +1028,14 @@ export function createView(canvas,height){
  const age=p.time-(disturbance.start??disturbance.time)
  if(age<8)u.rollers.value[waveIndex++].set((falling?.to.x??disturbance.x)-p.x-east,(falling?.to.z??disturbance.z)-p.z-north,3+age*2,1-age/8)
  }
- for(const {g,core,fx} of pool.values()){g.visible=core.visible=false;if(fx)fx.group.visible=false}
- targets.filter(s=>deep?s===follow:s.visible&&p.depth<=12&&!below).forEach(s=>{
+ for(const {g,core,fx,bubbles} of pool.values()){if(bubbles)bubbles.visible=false;g.visible=core.visible=false;if(fx)fx.group.visible=false}
+ targets.filter(s=>{
+ if(deep)return s===follow
+ if(!s.visible)return false
+ if(!below)return p.depth<=12
+ // The seabed takes ownership when the final section settles.
+ return (s.sunk===null||p.time-s.sunk<duration(s))&&Math.hypot(s.x-p.x,s.z-p.z)<270
+ }).forEach(s=>{
  const dx=s.x-p.x-east,dz=s.z-p.z-north
  const ahead=dx*Math.sin(a)+dz*Math.cos(a),margin=220*sizeOf[s.type]+110
  if(!deep&&s!==follow&&(ahead < -margin||Math.abs(dx*Math.cos(a)-dz*Math.sin(a))>Math.max(0,ahead)*spread*.53+margin))return
@@ -1065,9 +1092,9 @@ export function createView(canvas,height){
  u.drives.value[n].set(span,strength)
  }
  const bob=motion.rise*(s.docked?.25:1)-.13*strength*strength*span
- g.children[0].material.userData.under.value=deep?p.depth:0
+ g.children[0].material.userData.under.value=below?p.depth:0
  const pose=hullPose(s,p.time,sink,bob,motion.roll+g.userData.bank,motion.pitch)
- g.position.set(s.x-p.x,pose.rise+(deep?p.depth:0),p.z-s.z)
+ g.position.set(s.x-p.x,pose.rise+(below?p.depth:0),p.z-s.z)
  g.rotation.set(pose.roll,-Math.PI/2-s.course*rad,pose.pitch,'YXZ')
  g.scale.setScalar(span)
  if(g.userData.half){
@@ -1086,7 +1113,8 @@ export function createView(canvas,height){
  let hit=p.time-s.flash;update(s,t,day,hit,p.time)
  const explosion=s.blast&&Math.abs(s.flash-s.sunk-s.blastAt)<.5
  const latest=s.scars?.at(-1)
- g.visible=deep||p.depth<=12&&s.visible
+ g.visible=below||p.depth<=12&&s.visible
+ g.userData.topside.visible=!below
  core.visible=g.visible&&hit>=0&&hit<(explosion?1.15:.32)
  if(core.visible){
  const mark=explosion?{x:0,y:8,z:0}:latest&&(attached(bow.geometry,latest)??latest)
@@ -1097,7 +1125,29 @@ export function createView(canvas,height){
  core.scale.setScalar(explosion?14+Math.sqrt(hit)*96:(mark?.r??3)*(1.2+Math.sqrt(hit)*4))
  core.material.opacity=Math.max(0,1-hit/(explosion?1.15:.32));core.rotation.x=t
  }
- if(deep){if(actor.fx)actor.fx.group.visible=false;core.visible=false;g.userData.wake.visible=false;g.children.slice(1,45).forEach(b=>b.visible=false);return}
+ if(actor.bubbles)actor.bubbles.visible=false
+ if(below&&sinking&&sink<1){
+ if(!actor.bubbles){
+ const geo=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(360*3),3))
+ actor.bubbles=new T.Points(geo,new T.PointsMaterial({color:0xb8eef2,size:.31,map:core.material.map,transparent:true,opacity:.8,depthWrite:false}))
+ actor.bubbles.frustumCulled=false;scene.add(actor.bubbles)
+ }
+ const pts=actor.bubbles,xyz=pts.geometry.attributes.position
+ pts.visible=true
+ pts.material.opacity=.85*(1-T.MathUtils.smoothstep(sink,.76,1))
+ const q=new T.Vector3()
+ g.updateMatrixWorld(true)
+ for(let j=0;j<xyz.count;j++){
+ const u=(j*.61803399+t*(.16+.04*Math.sin(j)))%1
+ const x=(j%5-2)*24+Math.cos(j*2.7)*3
+ const section=x>0&&g.userData.half?.visible?g.userData.half:bow
+ q.set(x,3,(j%2?1:-1)*classes[i].beam).applyMatrix4(section.matrixWorld)
+ const y=q.y+u*24
+ xyz.setXYZ(j,q.x+u*3*Math.sin(j*8+t),y<p.depth-.24?y:-9999,q.z+u*3*Math.cos(j+t))
+ }
+ xyz.needsUpdate=true
+ }
+ if(below){if(actor.fx)actor.fx.group.visible=false;core.visible=false;g.userData.wake.visible=false;g.children.slice(1,45).forEach(b=>b.visible=false);return}
  if(sinking||s.burning||scars.length||hit<14){
  if(!actor.fx){actor.fx=shipEffects(core.material.map);scene.add(actor.fx.group)}
  g.updateMatrixWorld(true)

@@ -81,6 +81,12 @@ export function stepGuard(s,p,dt){
  const chasing=s.i===p.guard&&p.escort>0
  const top=s.independent>=30*knot?Math.min(s.independent,37*knot):cruise(3,s.line??0)
  const pace=shipSpeed(s,chasing?top:Math.min(top,16))
+ // Make room before turning a long hull after a bow impact.
+ if(p.time<s.backOffUntil){
+ const astern=move(s,s.course,-dt*Math.min(6,pace))
+ if(!land(astern.x,astern.z))Object.assign(s,astern)
+ return true
+ }
  const hidden=chasing&&p.depth>11&&p.quiet&&Math.abs(p.speed)<4
  if(chasing&&(!hidden||!p.lastSignal))p.lastSignal={x:p.x,z:p.z,time:p.time}
  const lost=hidden?Math.max(0,p.time-p.lastSignal.time):0
@@ -88,15 +94,15 @@ export function stepGuard(s,p,dt){
  const goal=chasing?(search||p):s.excursion,d=dist(s,goal)
  if(!chasing&&d<=pace*dt){Object.assign(s,s.excursion);delete s.excursion;return true}
  const heading=az(s,goal)
- s.course=!chasing&&d<25?heading:wrap(s.course+clamp(delta(heading-s.course),-dt*12,dt*12))
- if(chasing&&!search&&d<215&&p.incoming?.kind!=='Ram'){
- // Leave the escort visible during its close pass.
- s.course=wrap(s.course+dt*27)
- if(d<145)s.course=wrap(heading+123)
- }
- const step=dt*pace
+ const run=chasing&&p.incoming?.kind==='Ram'
+ // Steer onto the passing arc instead of snapping broadside at close range.
+ // Slow through tight turns so a committed run can line up with the boat.
+ const passing=chasing&&!search&&!run&&d<245
+ const aim=passing?heading+clamp((245-d)*1.12,0,124):heading
+ s.course=!chasing&&d<25?heading:wrap(s.course+clamp(delta(aim-s.course),-dt*12,dt*12))
+ const turn=Math.abs(delta(aim-s.course))
+ const step=dt*pace*(run||passing?clamp(1-turn/95,.22,1):1)
  let pos=move(s,s.course,step)
- if(chasing&&!search&&p.incoming?.kind!=='Ram'&&dist(pos,p)<145&&dist(pos,p)<d)pos=move(s,heading+123,step)
  if(!chasing&&dist(pos,p)<115&&dist(s.excursion,p)>115){
  s.course=wrap(az(p,s)+90);pos=move(s,s.course,step)
  }
@@ -118,14 +124,14 @@ export function pressure(p,dt){
  const q=p.incoming
  if(q){
  const ram=q.kind==='Ram',charge=q.kind==='Depth charge'
- const contact=ram&&range<55&&p.depth<3
- if(!contact&&p.time<q.end)return 0
- const miss=ram?!contact:q.to&&(dist(p,q.to)>(charge?52:26)||Math.abs(p.depth-q.level)>(charge?16:9))
+ // Ramming is resolved by hull contact. An expired run only reports a miss.
+ if(p.time<q.end)return 0
+ const miss=ram||q.to&&(dist(p,q.to)>(charge?52:26)||Math.abs(p.depth-q.level)>(charge?16:9))
  const loss=miss?0:q.loss
  p.impact={...q,time:p.time,loss}
  if(!ram&&q.to)p.splash={...q.to,time:p.time,miss:!loss,charge}
  p.incoming=null
- if(ram)g.course=wrap(g.course+125)
+ if(ram)g.backOffUntil=p.time+4
  return loss
  }
  if(p.depth>11&&p.quiet&&Math.abs(p.speed)<4&&p.lastSignal&&p.time-p.lastSignal.time>5)return 0

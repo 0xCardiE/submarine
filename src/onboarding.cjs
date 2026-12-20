@@ -37,7 +37,7 @@ for(const kind of ['Torpedo','Depth charge','Ram']){
  if(dodge)p.x=100
  if(kind==='Ram')p.ships[0].z=28
  p.time=p.incoming.end
- assert.equal(pressure(p,.25)>0,!dodge)
+ assert.equal(pressure(p,.25)>0,!dodge&&kind!=='Ram')
  }
 }
 const q=threat()

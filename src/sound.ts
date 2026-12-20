@@ -183,6 +183,13 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  const place=offset=>Math.max(-1,Math.min(1,pan+offset*(1-Math.abs(pan))))
  // Compress the acoustic delay for the visual impact, leaving a later echo.
  const strike=Math.min(.18,d/2600)
+ if(kind==='collision'){
+ layer(82,1.3,7,.01,1.8,0,pan,.51)
+ layer(483,2,2.4,.015,.96,.04,pan,.35)
+ ringSteel(142,.27,.03,2,pan)
+ layer(1060,12,1.9,.13,1.25,.04,pan,.38)
+ return
+ }
  if(kind==='shell'){
  const pitch=.88+.24*Math.random()
  layer(2940*pitch,.84,1.62*a,.001,.16,strike,pan,.51)

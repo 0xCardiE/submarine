@@ -1,6 +1,6 @@
 # Adriatic Watch • Simulation review
 
-164 checks, including 37 silent 3D clips and 127 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
+167 checks, including 37 silent 3D clips and 130 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
 
 ## Below water
 
@@ -210,3 +210,9 @@
 - [ ] 162. **White water** (live exercise) — Storm patrol · Hold station in the storm for 30 seconds. Transmit the reading from the surface.
 - [ ] 163. **Night ferry** (live exercise) — Evacuation · A cutter is waiting with twelve islanders. Surface to board them, then get everyone home.
 - [ ] 164. **The long way home** (live exercise) — Returning home · Navigate back from the offshore marker on a damaged hull. Reach the gold base diamond on the surface.
+
+## Hull contact
+
+- [ ] 165. **Under the keel** (live exercise) — Watch the freighter pass overhead. Ascend into the keel or hold depth to clear it.
+- [ ] 166. **Last resort** (live exercise) — No ammunition. Close on the damaged steamer and check both hulls after contact.
+- [ ] 167. **Sinking alongside** (live exercise) — Follow the sinking hull in Orbit, then select Watch sinking for a close view.

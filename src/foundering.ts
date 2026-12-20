@@ -256,7 +256,7 @@ export function shipEffects(map){
  const mark=casualty(s),sites=fireSites(s)
  const latest=s.scars?.at(-1)
  const ageShot=latest?p.time-latest.time:Infinity
- const shell=latest&&latest.r<4&&ageShot>=0&&ageShot<1.16
+ const shell=latest&&!latest.collision&&latest.r<4&&ageShot>=0&&ageShot<1.16
  for(const v of burst)v.visible=false
  tracers.visible=false
  glow.intensity=0;radiance.w=0;embers.visible=false

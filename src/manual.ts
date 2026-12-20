@@ -104,10 +104,12 @@ Water can limit machinery or pause the loading display. A weakened hull can redu
 |
 A badly damaged boat may show cracked glass and dents. Full repair requires port facilities. In career mode, ordinary repair stops advance the calendar. At patrol end the yard works during shore leave. Check the estimated hull condition under Next command. Depart early on temporary plates, wait for a full overhaul or take another boat while the yard works.
 |
-An escort can break formation to pursue you. A banner identifies each threat and counts down to impact. Look for a foaming track on the sea and check the chart for the projected path. A destroyer can attempt a collision or drop depth charges. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit. You have two per patrol. Practice run has no pursuit.`],
+An escort can break formation to pursue you. A banner shows the range of a ramming escort or the time remaining for an incoming weapon. Look for a foaming track on the sea and check the chart for the projected path. A destroyer can attempt a collision or drop depth charges.
+|
+<strong>Collision course</strong> estimates time to contact on your present course. A hard impact can sink a weakened ship and breach your own hull. Your conning tower needs clearance too. After contact, order astern to separate. A sinking hull remains solid as it descends. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit. You have two per patrol. Practice run has no pursuit.`],
 ['After an attack','Splashes and survivors',`The deck gun lookout compares a miss with the ship that was under the sight when you fired. Short means the splash fell in front of the ship. Beyond means it went farther. Easy and Normal include approximate corrections. Advanced gives just the short or long call. On Ultimate, watch the splash yourself.
 |
-When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. Drag to orbit. The watch continues while you look around. Some oil cargoes ignite and can break a tanker in two.
+When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. When submerged, look for the button within 220 m and switch between <strong>Below water</strong> and <strong>Waterline</strong>. Drag to orbit. The watch continues while you look around. Some oil cargoes ignite and can break a tanker in two.
 |
 Listen for survivors and look for orange lifebelts. Select <strong>Back to boat</strong> to return to your station. Surface within 180 m of the wreck and slow to 3 kt or less. Select <strong>Rescue</strong> to take the group aboard for ten points each. Survivors remain for about two and a half minutes after the ship disappears.`],
 ['Port calls','Supplies and refits',`Every starting area has a gold base diamond. Tap the diamond to plot a return passage around the coast. Tap it again to cancel.

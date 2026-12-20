@@ -136,3 +136,8 @@ for(const line of manual.trim().split('\n')){
  else {const [title,note]=line.split('|');checks.push([group,title,note,0])}
 }
 for(const [title,,type,note] of voyages)checks.push(['Special assignments',title,type+' · '+note,0])
+
+checks.push(
+ ['Hull contact','Under the keel','Watch the freighter pass overhead. Ascend into the keel or hold depth to clear it.',0],
+ ['Hull contact','Last resort','No ammunition. Close on the damaged steamer and check both hulls after contact.',0],
+ ['Hull contact','Sinking alongside','Follow the sinking hull in Orbit, then select Watch sinking for a close view.',0])
