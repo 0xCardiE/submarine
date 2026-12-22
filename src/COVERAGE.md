@@ -1,4 +1,4 @@
-# Adriatic Watch | Design reference checklist
+# Eternal Patrol: Adriatic | Design reference checklist
 
 This edition adapts the supplied research into an original Adriatic game. The reference folder describes several different games and optional additions. The table separates working features from approximations and outstanding work.
 

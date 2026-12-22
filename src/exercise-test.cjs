@@ -49,6 +49,32 @@ window.damageRun=id=>{
  }
  return {id,first,low,peak,hp:s.hp,burning:s.burning,status:damageStatus(s),kills:p.kills,wrecks:p.wrecks.length,tonnage:p.tonnage,scars:s.scars.length}
 }
+window.verifyReplay=()=>{
+ const saved=JSON.parse(JSON.stringify(p.battle))
+ const events=saved.events.map(e=>e.kind)
+ p.battle=saved
+ finish('Exercise complete')
+ $('track').click()
+ const chart=$('battleMap')
+ const drawn=chart.getContext('2d').getImageData(0,0,1,1).data[3]
+ $('backReport').click()
+ delete p.battle
+ p.trail=[{x:p.x-30,z:p.z,time:0,depth:12,hull:99}]
+ $('track').click()
+ const legacy=$('elapsed').textContent
+ return {valid:validBattle(saved),events,drawn,legacy}
+}
+window.oldWreck=()=>{
+ window.exercise(165)
+ p.ships=[]
+ const w={x:-83130,z:14200,time:0,duration:100,type:0,course:90,archived:true}
+ p.wrecks=[w]
+ const s=wreckContact(w,0)
+ const parts=shape(s,200)
+ const m=parts[0].inverse.clone().invert().elements
+ Object.assign(p,{x:w.x,z:w.z,heading:0,depth:-m[13]-1,time:200})
+ return [archived(w),!!overlap(p,s,parts),!overlap({...p,depth:0},s,parts),s===wreckContact(w,0)]
+}
 window.doubleHit=()=>{
  window.exercise(91)
  const s=p.ships[0]
@@ -58,6 +84,48 @@ window.doubleHit=()=>{
  return [p.kills,p.tonnage,p.wrecks.length,s.sunk,s.scars?.length,p.splash?.miss]
  }
  return [shot(),shot()]
+}
+window.checkWatch=()=>{
+ window.exercise(184)
+ const rows=$('outlookTable').children.length
+ $('limits').click()
+ const circles=p.showSight
+ window.exercise(185)
+ for(let j=0;j<25;j++)tick(.25)
+ const lost=p.searching&&!p.incoming
+ station("sound");ui();if(!/^Own noise [0-9]+%/.test($("signature").textContent))throw Error("Invalid noise readout")
+ if(!runningQuiet(p)||$('quiet').textContent!=='Silent running')throw Error('Missing automatic silent status')
+ throttle(10)
+ if(p.throttle<=4)throw Error('Unexpected quiet speed cap')
+ for(let j=0;j<60;j++)tick(.25)
+ if(runningQuiet(p))throw Error('Still silent at speed')
+ return [rows,circles,lost,!p.searching&&p.escort>0&&p.lastSignal.time>=p.time-.5]
+}
+window.extraChecks=()=>{
+ window.exercise(189)
+ $('listen').click()
+ for(let j=0;j<20;j++)tick(.25)
+ const r=p.reports[0],acoustic=!p.ground&&p.hull===100&&!!r&&r.uncertainty>0&&dist(r,p.ships[0])>0&&!chartContact(targets[0])
+ p.listenAt=210;$('listen').click()
+ const retained=p.reports[0]===r
+ window.exercise(190)
+ const legs=!!p.way&&p.route.length>=1
+ article.querySelector('[data-pace="3"]').click()
+ const slow=p.throttle===3&&p.routeMode===3
+ article.querySelector('[data-pace="1"]').click()
+ const cruise=p.routeMode===1&&p.throttle>3&&p.throttle<boat().max
+ const waypoint=p.way
+ p.speed=7
+ slowForSilence();slowForSilence()
+ if(p.way!==waypoint||p.routeMode!==3||p.throttle!==3||runningQuiet(p))throw Error('Slow order lost route or silenced instantly')
+ window.exercise(191)
+ const q=rescueGroups()[0]
+ rescueOrders(q);$('pickup').click()
+ const early=!aboard()
+ Object.assign(p,move(q,180,120))
+ rescueOrders(q);$('pickup').click()
+ const saved=aboard()===6&&p.saved===6
+ return [acoustic,retained,legs,slow,cruise,early,saved]
 }
 window.exercise=n=>{
  cut();dlg.close();active=false;article.replaceChildren();p=null;film=null;title()
@@ -86,6 +154,7 @@ window.exercise=n=>{
  try{return [[i+1,title,...window.exercise(i+1)]]}catch(e){return [[i+1,title,'ERROR',e.message]]}
  }))
  const assert=require('node:assert/strict')
+ assert.deepEqual(await page.evaluate(()=>window.oldWreck()),[true,true,true,true])
  const manifest=await page.evaluate(()=>window.survival())
  console.log('Rescue and spill',manifest)
  assert.equal(manifest.n,7)
@@ -111,7 +180,16 @@ window.exercise=n=>{
  assert.equal(first[0],1)
  assert.equal(first[4],1)
  assert.deepEqual(second,[...first.slice(0,4),2,false])
- assert.equal(rows.length,133)
+ const replay=await page.evaluate(()=>window.verifyReplay())
+ console.log('Replay',replay)
+ assert.ok(replay.valid&&replay.drawn===255&&replay.legacy.includes('12 m'))
+ assert.equal(replay.events.filter(e=>e==='hit').length,2)
+ assert.equal(replay.events.filter(e=>e==='sink').length,1)
+ assert.deepEqual(await page.evaluate(()=>window.checkWatch()),[7,true,true,true])
+ const extra=await page.evaluate(()=>window.extraChecks())
+ console.log('Extra checks',extra)
+ assert.deepEqual(extra,Array(7).fill(true))
+ assert.equal(rows.length,143)
  assert.equal(rows.find(r=>r[1]==='Night ferry')[3],'Board evacuees')
  for(const r of rows)console.log(r.join(' | '))
  require('node:assert/strict').equal(rows.filter(r=>r.includes('ERROR')).length,0)

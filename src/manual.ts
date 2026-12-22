@@ -3,6 +3,8 @@ export const book=[
 |
 Press <strong>Torpedo</strong> to send a straight wake along the bow. Watch the ship cross it. The next ship follows the same route. One hit unlocks <strong>Finish patrol</strong>. You can stay on watch as long as you like.
 |
+For stationary targets use Practice run. For moving targets choose Convoy drill. The merchants start with a warning and can scatter before you fire. Easy keeps escort weapons silent.
+|
 For a shorter session, choose <strong>Missions</strong> on the title screen. Each mission opens submerged and stopped beside a shipping lane. The report gives the direction and first expected crossing time. View chart shows the same encounter. The forecast assumes the convoy stays on schedule. Practice run lets you explore the controls without a deadline.
 |
 In the watch menu, Ocean switches between Spectral and Lightweight. Spectral moves the sea surface and rocks the ships with the waves. Choose Lightweight for slower devices.
@@ -35,7 +37,7 @@ Surface running spends fuel, and the generator charges the battery. Below the su
 |
 Choose <strong>Stop</strong>, <strong>Cruise</strong> or <strong>Full</strong> to set the throttle. Depth presets change the ballast order. <strong>Surface</strong> starts a gradual ascent and a rising sound. Listen for the short chime when the order is complete.
 |
-Silent running is in Stations → Sound. It orders 3 kt and caps speed at 4 kt.
+Silent running is automatic at 3 kt or less, ahead or astern. Press H or choose Slow to 3 kt in Stations → Sound to reduce speed without losing your route. Noise follows your actual speed. Give the boat time to slow down. Increase speed normally whenever you need to.
 |
 The Engine page estimates battery time at your current speed. Air is a separate limit. Full submerged power drains a fresh battery in about 34 minutes aboard Petrel, 54 aboard Nautilus and 89 aboard Atlas. Petrel accelerates fastest and Atlas takes longer to gather speed.
 |
@@ -43,6 +45,10 @@ A flat battery forces an ascent. Empty fuel prevents further surface propulsion.
 ['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate all six ship models. Recognition school shuffles the models for a six-round identification challenge. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
 |
 Independent speeds are 5–8 kt for a small coastal freighter, 7–10 kt for an older cargo steamer, 11 kt for a Liberty ship, 9–13 kt for an oil tanker, 15–25 kt for a passenger liner and 30–37 kt for a responding destroyer. A ship in convoy can travel below these speeds. Liberty ships join local career traffic from 1942.
+|
+Alarmed captains remember recent sightings and attacks. They check the approach and the next stretch of their shipping lane before returning. A tanker may turn for its departure port. A fast liner may simply leave the area. A turn toward the lane does not mean they have spotted you.
+|
+An escort can break off a search to protect the convoy. Other lookouts still report what they see. A warning can send a destroyer to investigate, but it needs its own contact to attack.
 |
 Ships cruise between changes of course, turn around headlands and can scatter when alarmed. Damaged ships slow down as their hull deteriorates. A ship with half its hull left can manage about one knot. The log records changes of state. Regular services continue across the gulf when you leave the area.
 |
@@ -66,7 +72,7 @@ The logbook records the most recent entries with their simulation times. Ending 
 On a phone use the two arrows below the glass or drag the view. Drag vertically to look up or down. Double-tap the sea to level the view. Tap the instrument buttons for small corrections. Rotate the device for a wider view. The menu, save screens and manual pause the watch.
 |
 The speaker in the upper bar controls all sound. If the browser has suspended audio, tap it to restore sound.`],
-['Chart office','Sources & credits',`Adriatic Watch is an original fictional submarine game built with Three.js. The coast, named ports, terrain and bathymetry come from <a target="_blank" href="https://github.com/0xCardiE/adriatic1575/tree/main/game/public/maps">0xCardiE / adriatic1575</a>.
+['Chart office','Sources & credits',`Eternal Patrol: Adriatic is an original fictional submarine game built with Three.js. The coast, named ports, terrain and bathymetry come from <a target="_blank" href="https://github.com/0xCardiE/adriatic1575/tree/main/game/public/maps">0xCardiE / adriatic1575</a>.
 |
 Coastline © OpenStreetMap contributors, ODbL 1.0. Depth data from EMODnet Bathymetry, CC BY 4.0. Terrain from Copernicus GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
 |
@@ -79,13 +85,17 @@ book.splice(6,0,
 |
 Tap the camera icon or press <strong>X</strong> for an exterior view. Drag in Orbit to look around the hull. At 8 m the camera follows the raised periscope above the waves. Hull damage leaves scars until repairs. The log counts metres travelled this patrol. Use the wheel or − and + to zoom in either view. Stern looks over the wake on the surface and follows the propellers when submerged. Back returns to the previous station. Scope, Bridge, Gun Deck and the exterior camera run at normal speed. The numbers at lower right change magnification.
 |
-The turquoise <strong>BOW</strong> marker tracks your heading on the compass strip. An arrow points left or right when the bow is outside the strip. The lower-left dial shows the exact heading. Tap <strong>Scope</strong> below the glass to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. Silent limits speed. Blow orders a faster ascent.`],
+The turquoise <strong>BOW</strong> marker tracks your heading on the compass strip. An arrow points left or right when the bow is outside the strip. The lower-left dial shows the exact heading. Tap <strong>Scope</strong> below the glass to enter a viewing angle, or hold either arrow to pan. <strong>Offset</strong> shows the difference in degrees. <strong>Align</strong> orders a turn to the current viewing angle and clears the chart route. The scope stays fixed. Panning again leaves the heading order unchanged. H slows the boat to 3 kt or less. Blow orders a faster ascent.`],
 ['Sea state','Reading the sky',`Choose your starting watch in New career. Weather develops automatically as you sail. The simulation changes sunlight and sea conditions as the clock advances. Wind fronts move across the area over the course of several hours. Time spent in the menu does not count.
 |
 Rain beads and runs down the glass. Moonlight glitters on clear nights. In heavy seas the horizon moves, ships pitch and spray breaks across the water. Thunder follows the changing storm. Distant vessels can disappear from the optical view while the chart retains a contact.
 |
 Use Sound to record a report. A ring shows where each vessel was at the time of the report. The label is its age in minutes. Reports disappear from the chart after fifteen minutes. Wreck crosses remain for two game hours.`],
-['Status lights','Reading the four lamps',`The four strips above the action buttons show the game’s automatic loading cycle. Green means ready. Amber fills while the timer runs. An empty strip with no timer means that position is out of stock. The chart keeps the same readout.
+['Status lights','Reading the four lamps',`The four strips above the action buttons show the game’s automatic loading cycle. Green means ready. Red means flooding or equipment damage has blocked a tube. Amber fills while the timer runs. An empty strip with no timer means that position is out of stock. The chart keeps the same readout.
+|
+Open <strong>Stations → Control room → Tubes</strong> to pick a bow or stern tube. Auto preserves the original straight-ahead shot. Manual selection lasts for one launch. A pair needs two ready tubes in the same bank.
+|
+Center a ship in your sights before opening <strong>TDC</strong>. Estimates become coarser on harder settings. Ultimate requires manual entry. Check the target motion and run depth. A deep shot can pass under a shallow hull. Set next shot stores a fixed intercept. Fire from the watch before the target turns.
 |
 A wake stays on its original path as the camera moves. When a wake is visible, the readout beside the lamps counts active wakes. Splashes, damage and duds have separate log entries. A torpedo stops at the first hull it meets, even during a sinking. A section below its path lets it pass. Additional hits can break more of the ship. Only the first sinking earns credit.
 |
@@ -100,6 +110,12 @@ Komiža, Vis and Kotor have rock shelters. Pula, Trieste, Bari and Brindisi have
 A supply stop restores all stores. Tap the gold diamond on the chart to return to the base or call at a port.`],
 ['Damage','Aboard the boat',`<strong>Stations → Damage</strong> shows the five compartments, water levels, trim and the repair priority. Tap Damage drill once per patrol to start a practice emergency. It can cost hull points, so try it during training first.
 |
+Open <strong>Stations → Control room</strong> to pause and inspect individual parts. Select a compartment on the drawing. Blue shows water. Rust marks fire or equipment damage. Open Repairs to choose a priority or assign each specialist manually. The damage party tackles fire first. Emergency has pump, ventilation and bulkhead controls.
+|
+Mechanics and electricians work alongside the damage party. Check each repair for restrictions. Surface work has to wait until the boat is up. Repairs at sea leave a patch until port. Check Engineering for lost thrust, trim and power. Adjust trim against the heavier end of the boat.
+|
+Emergency blow spends compressed air to rise faster. It recharges on the surface. Crash dives, emergency blowing and boosted pumps can give away a quiet boat.
+|
 The four door controls change which compartments exchange water. Select a room to prioritize repairs. Auto repair returns to the most urgent work. A fire consumes air and damages the hull while it burns.
 |
 Water can limit machinery or pause the loading display. A weakened hull can reduce the maximum depth on the gauge. Automatic repairs clear water and fires. Below 95% hull, select a room and choose <strong>Fit plate</strong>. Two kits are available per patrol. Work takes about 35 seconds in a dry room without fire. Reassigning the party pauses the job. A successful patch restores up to six points, capped at 95%, and reduces machinery wear.
@@ -108,7 +124,12 @@ A badly damaged boat may show cracked glass and dents. Full repair requires port
 |
 An escort can break formation to pursue you. A banner shows the range of a ramming escort or the time remaining for an incoming weapon. Look for a foaming track on the sea and check the chart for the projected path. A destroyer can attempt a collision or drop depth charges.
 |
-<strong>Collision course</strong> estimates time to contact on your present course. A hard impact can sink a weakened ship and breach your own hull. Your conning tower needs clearance too. After contact, order astern to separate. A sinking hull remains solid as it descends. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit. You have two per patrol. Practice run has no pursuit.`],
+<strong>Air defence</strong> · Career air patrols begin on patrol three. On the surface the crew fires short bursts at an attacking aircraft within the aft mount’s arc. Fire may drive it off before release. Dive orders silence the mount immediately. Stations → AA switches between Auto and Hold fire. A disabled deck gun also disables AA.
+|
+These fictional boats use period-inspired fittings. Petrel carries a light machine gun, Nautilus a single 20 mm cannon and Atlas a twin mount. The long wires represent aerials and stays. The hoop is a radio direction-finding loop.
+|
+<strong>Launch noise</strong> can give escorts a fix even at silent speed. Pairs carry farther. Change course after firing. A gun salvo aims ahead of you, so turn or dive before impact. A heavy underwater hit can send the boat deeper. Order a new depth or blow ballast to recover.<br>
+<strong>Collision course</strong> estimates time to contact on your present course. A hard impact can sink a weakened ship and breach your own hull. Your conning tower needs clearance too. After contact, order astern to separate. A sinking hull remains solid as it descends. Diving during an attack can leave the escort searching. <strong>Drop decoy</strong> breaks pursuit or diverts a torpedo. It cannot stop shells or depth charges already in flight. You have two per patrol. Practice run has no pursuit.`],
 ['After an attack','Splashes and survivors',`The deck gun lookout compares a miss with the ship that was under the sight when you fired. Short means the splash fell in front of the ship. Beyond means it went farther. Easy and Normal include approximate corrections. Advanced gives just the short or long call. On Ultimate, watch the splash yourself.
 |
 When a ship sinks within 1.6 km, choose <strong>Watch sinking</strong>. When submerged, look for the button within 220 m and switch between <strong>Below water</strong> and <strong>Waterline</strong>. Drag to orbit. The watch continues while you look around. Some oil cargoes ignite and can break a tanker in two.
@@ -125,9 +146,9 @@ The battery refit extends electrical endurance, the fuel tank extends cruising r
 |
 A career begins in June 1940. Choose the length of shore leave between patrols. Naval command, sailing area and convoy size change. The campaign concludes in May 1945. Each scenario opens with a contact card. In convoy missions all ships count, including the escort. Choose Continue playing to stay at sea after the last sinking. Use Finish on the chart to file the report later.
 |
-Your report lists score and tonnage separately. A high hull rating earns a medal, and 600 points earns promotion. The local Hall of Fame lists the top ten recorded results. Recognition school is available on the same page.
+Your report lists score and tonnage separately. A high hull rating earns a medal, and 600 points earns promotion. Enter your captain’s name when starting a career or mission. The local Hall of Fame lists the top ten results with the captain and boat. For older saves, choose Name this captain in the Watch menu. Recognition school is available on the same page.
 |
-Choose Patrol track at the debrief to scrub through the recent voyage. It shows your boat’s course at thirty-second intervals. The track is limited to 600 samples.`])
+Choose Battle replay at debrief to see nearby vessels, including unseen contacts. Positions are sampled and interpolated. Older saves may contain only your route.`])
 
 book.push(
 ['Command','One captain',`You command the boat directly. Machinery condition, smoke and flooding affect response. Repairs start automatically after a hit. Choose a compartment in Damage to prioritize it. Fires take priority. Spoken reports can be switched off in the Watch menu.
@@ -177,10 +198,35 @@ Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Dra
 |
 Select <strong>Watch replay</strong> during play to review up to 150 simulation seconds of recent views. Drag to orbit, scroll to zoom, or switch Camera to a nearby contact. Use the speed button for slow motion, double speed and hold. Scrubbing holds the picture. Loading a game clears this temporary recording.
 |
-At debrief, <strong>Patrol track → Play track</strong> runs through recorded positions, depth and hull condition. Drag the slider to inspect a particular sample.`])
+At debrief, choose <strong>Battle replay</strong>. Select an event to jump to it, drag the timeline to scrub, or use Play and the speed button. Full route fits the voyage. Follow boat returns to the local action.`])
 
 book.push(['Graphics','Tuning the view',`Open the <strong>Watch menu</strong> during a patrol. Low uses lightweight water. Medium restores the spectral sea. High is the default. Cinematic adds moving vessel shadows, denser shoals, longer scenery range and sharper reflections. Selecting a preset also sets the ocean mode. You can override the water separately.
 |
 <strong>Frame stats</strong> shows frames per second, average and peak frame time, and the internal drawing size. At 60 frames per second each frame takes about 17 ms. At 30 it takes 33 ms.
 |
 Choose <strong>Extra sampling</strong> to smooth thin rigging and railings when there is room under the preset’s resolution cap. This increases GPU work. Try <strong>Adaptive resolution</strong> for busy harbours. It reduces drawing resolution during slow periods and restores detail when the frame time improves. Your choices are saved in this browser.`])
+book.push(['Watchkeeping','Weather and evasion',`Select <strong>WX</strong> on the chart for a local half-hour forecast. Turn on the two sight circles to see estimated ship recognition in teal and surface detection in amber. Terrain can shorten both distances. The forecast assumes you remain here.
+|
+Check your noise in the Sound room. Slow to 3 kt or less underwater to break contact. A searching escort follows your last course briefly, then sweeps wider. Increasing speed can reveal you again. Weapons already on their way remain dangerous.
+|
+On shipping lanes, meeting ships move to starboard and crossing ships give way to traffic on their right. Allow room for long hulls. Check the chart for turning and waiting ships.`])
+book.push(['Navigation','Plot and plan',`Tune the Sound room dial to a peak and press <strong>Listen</strong>. Teal ticks mark previous bearings. Plot report shows an H at the estimated position. The circle grows with age. Scan again after 18 seconds to compare distances. On Advanced and Ultimate, ordinary ships outside sight disappear from your live chart. Training keeps the targets visible.
+|
+Use <strong>Plan</strong> on the chart to compare full speed, cruise and silent running. Selecting a speed sets the autopilot for future legs too. The estimates use the ordered depth and current operating conditions. WX shows the local forecast.
+|
+A cross marked SOS indicates a drifting group. Select the cross to check the bearing and remaining seconds. Recover them on the surface within 180 m at 3 kt or less. Oil stains are purple on the chart and turn orange when burning.`])
+book.push(['Convoys','Reading an evasive turn',`On Normal and above, destroyers often close at an angle and swing away after launching. Watch the bow, the wake and the bearing. The lookout calls a sustained turn after observing it. A committed ramming run is still dangerous.
+|
+Alerted merchants choose separate escape courses, vary speed and try to join their lane farther ahead. A fresh sighting can keep them away longer. Once you slip out of sight, they work from the last report.
+|
+Lookouts can notice a passing torpedo wake. Weather, darkness and bridge damage reduce the time available to react. Faster reactions on higher difficulties still leave a delay before the helm moves. Practice targets stay on their original drills.`])
+
+book.push(['Convoys','Escorts and damage control',`On Normal and above, watch the contact percentage. At 100% a report can bring destroyers down on you. Lookouts see a surfaced boat or a nearby periscope. Radar can pick up an exposed hull even at night. Early career convoys lack radar.
+|
+Before closing, dive below 9 m and slow to 3 kt or less with <strong>H</strong>. Your engines take time to slow. A sonar ping can still reveal a quiet boat. When the escort loses contact, turn away quietly from your last position. Racing off can give you away again.
+|
+A surfaced boat risks gunfire at range and torpedoes or a ramming run up close. Dive to clear their path. Against a three-charge spread, change course and depth before detonation. Check the keel clearance first.
+|
+Large crossings can have a second destroyer from Normal onward. On Advanced and Ultimate even smaller crossings can have two. It covers the weakest merchant and relays sightings. If it takes over a pursuit, it must establish contact before attacking.
+|
+Watch for a stream of water across a burning deck. A fire near fuel, machinery or another breach can spread if flooding or other fires occupy the crew.`])

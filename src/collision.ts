@@ -97,7 +97,7 @@ function separate(p,s,parts,dx,dz,dy){
 export function contact(p,s,prev,old,dt){
  if(dist(p,s)>175)return null
  const dx=(p.x-prev.x)-(s.x-old.x),dz=(p.z-prev.z)-(s.z-old.z),dy=p.depth-prev.depth
- const travel=Math.hypot(dx,dz,dy)
+ const travel=Math.hypot(dx,dz,dy)+.63*Math.abs(delta(p.heading-prev.heading))
  const steps=Math.min(16,Math.max(1,Math.ceil((travel+Math.abs(delta(s.course-old.course))*1.6)/1.65)))
  const parts=shape(s,p.time)
  for(let j=1;j<=steps;j++){
@@ -122,7 +122,9 @@ export function contact(p,s,prev,old,dt){
  drop=height(shape(s,p.time-dt))-height(parts)
  }
  const closing=Math.min(30,(.76*Math.hypot(normal,dy-drop)+.24*travel)/dt)
- return {hit,out,closing}
+ // A near-parallel brush leaves momentum along the other hull.
+ const glide=Math.abs(hit.x)<62&&along>2*beam&&Math.abs(dy-drop)<along*.35&&out
+ return {hit,out,closing,slide:glide?Math.min(.91,.91-.6*beam/along):0}
  }
  return null
 }

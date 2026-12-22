@@ -1,6 +1,6 @@
-# Adriatic Watch — Career and coastal update
+# Eternal Patrol: Adriatic — Career and coastal update
 
-An original, fictional single-player submarine game built with Three.js, TypeScript, Web Audio and the Adriatic map from 0xCardiE/adriatic1575. Open Adriatic-Watch.html in a modern WebGL 2 browser. The game embeds the charts, depth survey, terrain, artwork, fonts and code. Use the title screen's Captain’s Manual for the complete controls and patrol guide.
+An original, fictional single-player submarine game built with Three.js, TypeScript, Web Audio and the Adriatic map from 0xCardiE/adriatic1575. Open Eternal-Patrol-Adriatic.html in a modern WebGL 2 browser. The game embeds the charts, depth survey, terrain, artwork, fonts and code. Use the title screen's Captain’s Manual for the complete controls and patrol guide.
 
 The game has six starting areas, three fictional hulls, a dated career, eleven convoy missions, nine special assignments and a practice run. The navigable area spans the Adriatic and extends to the Ionian islands. Patrol and career include 72 service vessels on recurring port routes in addition to the local group. Training and standalone encounters have their own casts. The boat follows a queue of straight route legs. Combat is a fictional points mechanic. This game does not model historical weapons, actual ship performance, or historical battles.
 
@@ -15,7 +15,7 @@ Use Node.js 22+ and Python 3.10+. Unzip into a work directory and run
     npm ci
     python3 build.py
 
-The result is ../output/Adriatic-Watch.html. To host the game at the root URL, copy that HTML to ../output/index.html and place the supplied Source.zip beside it for the optional download link. Run
+The result is ../output/Eternal-Patrol-Adriatic.html. To host the game at the root URL, copy that HTML to ../output/index.html and place the supplied Source.zip beside it for the optional download link. Run
 
     python3 -m http.server 3000 --directory ../output
 

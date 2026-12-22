@@ -5,14 +5,14 @@ import {clip} from './scenes'
 
 document.body.innerHTML=`<section id="bench">
  <aside><div class="row"><h2>Simulation <em>review</em></h2><button id="leave">Menu</button></div>
- <small id="scorecard"></small><input type="search" placeholder="Find an action…" id="findCheck" aria-label="Find an action">
+ <button onclick="location.hash='sound';location.reload()">Sound review</button><small id="scorecard"></small><input type="search" placeholder="Find an action…" id="findCheck" aria-label="Find an action">
  <div class="row" id="filters"><button>All</button><button>Clips</button><button>Live</button><button>Open</button><button>Fix</button></div>
  <div id="catalog"></div></aside>
  <section id="inspectArea">
  <div class="row"><button id="previous">‹ Prev</button><small id="category"></small><button id="next">Next ›</button></div>
  <div id="stage"><canvas id="preview"></canvas><div id="message">Loading sea…</div></div>
  <div class="row" id="liveTools"><small>Live game · Temporary save</small><button id="restart">Restart</button><button id="expand">Expand</button></div>
- <div class="row" id="transport"><button id="playback">Hold</button><button id="resetClip">↺</button><input id="seek" aria-label="Clip time" type="range" min="0" step=".01"><span id="seconds"></span><button id="speed">1×</button><button id="closer">Zoom 1×</button></div>
+ <div class="row" id="transport"><button id="playback">Hold</button><button id="resetClip">↺</button><input id="seek" aria-label="Clip time" type="range" min="0" step=".01"><span id="seconds"></span><button id="speed">1×</button><button id="closer">Zoom 1×</button><button id="pinMoment" title="Save this time and zoom">Pin</button><button id="jumpMoment" hidden></button><button id="repeatMoment" hidden>Loop</button></div>
  <div><h2 id="subject"></h2><p id="criterion"></p></div>
  <div class="row" id="verdicts"><button>Open</button><button>Pass</button><button>Fix</button><input id="notes" placeholder="Review notes…" aria-label="Notes"><button id="exportList">Export</button></div>
  <small id="storage">Saved in this browser · Silent clips use the game renderer · Patrol saves untouched</small>
@@ -21,6 +21,7 @@ const el=(id):any=>document.getElementById(id)
 const key='adriatic.review.1'
 let data={}
 try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+let loop=false
 let index=checks.findIndex((_,i)=>location.hash==='#review/'+(i+1))
 if(index<0)index=0
 let filter=0,visible=[],player,render,time=0,speed=1,zoom=1,playing=true,dirty=true,last=0,failed=false
@@ -54,9 +55,11 @@ function list(){
  for(const b of el('verdicts').querySelectorAll('button'))b.classList.toggle('selected',b.textContent===entry(index).status)
 }
 function select(i){
- index=i;time=0;zoom=1;speed=1;dirty=true;playing=true;last=0
+ loop=false;index=i;time=0;zoom=1;speed=1;dirty=true;playing=true;last=0
  history.replaceState(null,'','#review/'+(i+1))
  const [group,title,note,length]=checks[i]
+ const pin=entry(i).pin
+ if(length&&pin&&entry(i).status==='Fix'){time=pin.time;zoom=pin.zoom;playing=false}
  el('category').textContent=(i+1)+' / '+checks.length+' · '+group
  el('subject').textContent=title
  el('criterion').textContent=note
@@ -83,6 +86,10 @@ function select(i){
  labels()
 }
 function labels(){
+ const pin=entry(index).pin
+ el('jumpMoment').hidden=el('repeatMoment').hidden=!pin
+ el('jumpMoment').textContent=pin?'Go '+pin.time.toFixed(2)+' s':''
+ el('repeatMoment').classList.toggle('selected',loop)
  el('playback').textContent=playing?'Hold':'Play'
  el('speed').textContent=speed+'×'
  el('closer').textContent='Zoom '+zoom+'×'
@@ -105,12 +112,30 @@ el('restart').onclick=()=>select(index)
 el('leave').onclick=()=>{location.hash='';location.reload()}
 el('findCheck').oninput=list
 Array.from(el('filters').children).forEach((b:any,i)=>b.onclick=()=>{filter=i;list()})
-for(const b of el('verdicts').querySelectorAll('button:not(#exportList)'))b.onclick=()=>{persist({status:b.textContent});list()}
+function pinFrame(){
+ playing=loop=false
+ persist({pin:{time:Math.round(time*100)/100,zoom}})
+ labels()
+}
+el('pinMoment').onclick=pinFrame
+el('jumpMoment').onclick=()=>{
+ const pin=entry(index).pin
+ time=pin.time;zoom=pin.zoom;loop=playing=false;dirty=true;labels()
+}
+el('repeatMoment').onclick=()=>{
+ loop=!loop
+ if(loop){const pin=entry(index).pin;time=Math.max(0,pin.time-2);zoom=pin.zoom;dirty=playing=true}
+ labels()
+}
+for(const b of el('verdicts').querySelectorAll('button:not(#exportList)'))b.onclick=()=>{
+ if(b.textContent==='Fix'&&checks[index][3])pinFrame()
+ persist({status:b.textContent});list()
+}
 el('notes').oninput=e=>persist({notes:e.target.value})
 el('exportList').onclick=()=>{
- const content=checks.map(([group,name,note,length],i)=>[i+1,group,name,length?'Clip':'Live exercise',note,entry(i).status,entry(i).notes])
+ const content=checks.map(([group,name,note,length],i)=>[i+1,group,name,length?'Clip':'Live exercise',note,entry(i).status,entry(i).notes,entry(i).pin?.time??null,entry(i).pin?.zoom??null])
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([JSON.stringify({columns:['No','Group','Action','Review','Criteria','Status','Notes'],checks:content},null,2)],{type:'application/json'}))
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({columns:['No','Group','Action','Review','Criteria','Status','Notes','Seconds','Zoom'],checks:content},null,2)],{type:'application/json'}))
  link.download='Adriatic-review.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 for(const [id,d] of [['previous',-1],['next',1]] as const)el(id).onclick=()=>{
@@ -118,8 +143,8 @@ for(const [id,d] of [['previous',-1],['next',1]] as const)el(id).onclick=()=>{
  if(order.length)select(order.find(i=>(i-index)*d>0)??order[0])
 }
 el('playback').onclick=()=>{playing=!playing;labels()}
-el('seek').oninput=e=>{time=+e.target.value;playing=false;dirty=true;labels()}
-el('resetClip').onclick=()=>{time=0;playing=dirty=true;labels()}
+el('seek').oninput=e=>{time=+e.target.value;loop=playing=false;dirty=true;labels()}
+el('resetClip').onclick=()=>{time=0;loop=false;playing=dirty=true;labels()}
 el('speed').onclick=()=>{speed=speed===1?.25:speed===.25?2:1;labels()}
 el('closer').onclick=()=>{zoom=zoom===1?1.5:zoom===1.5?2:1;dirty=true;labels()}
 new ResizeObserver(()=>{dirty=true;fit()}).observe(el('stage'))
@@ -127,7 +152,12 @@ function frame(now){
  const dt=last?Math.min(.2,(now-last)/1000):0;last=now
  if(player&&(playing||dirty)){
  const length=checks[index][3]
- if(playing)time=(time+dt*speed)%length
+ if(playing){
+ time+=dt*speed
+ const pin=entry(index).pin
+ if(loop&&pin&&time>=Math.min(length,pin.time+2))time=Math.max(0,pin.time-2)
+ else if(time>=length)time%=length
+ }
  const stage=el('stage')
  player(time,stage.clientWidth,stage.clientHeight,zoom)
  dirty=false;labels()

@@ -21,7 +21,7 @@ const origin=new T.Vector3(),end=new T.Vector3()
 export const runDepth=2.2
 export function projectileSweep(q,p,dt,previous=null,poses=null){
  const point=q.gun?u=>shellPoint(q,u):u=>({
- x:T.MathUtils.lerp(q.from.x,q.to.x,u),z:T.MathUtils.lerp(q.from.z,q.to.z,u),y:-runDepth
+ x:T.MathUtils.lerp(q.from.x,q.to.x,u),z:T.MathUtils.lerp(q.from.z,q.to.z,u),y:-(q.runDepth??runDepth)
  })
  const span=q.when-q.start
  const begin=clamp((p.time-dt-q.start)/span,0,1),finish=clamp((p.time-q.start)/span,0,1)

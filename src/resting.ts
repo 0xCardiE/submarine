@@ -53,14 +53,14 @@ export function landing(s,f,drop,pitch,roll,split=0){
  const bed=bedField(s.x,s.z),depth=-bed(s.x,s.z)
  // The first end touches down, then the opposite end settles around it.
  const finish=smooth(f,.27+.32*smooth(depth,20,110),.94)
- const list=(s.listSide??s.lossMark?.side??s.scars?.at(-1)?.side??-1)*.42
+ const list=(s.listSide??s.control?.side??s.lossMark?.side??s.scars?.at(-1)?.side??-1)*.42
  roll=T.MathUtils.lerp(roll,list,finish)
  pitch*=1-finish
  const transform=new T.Matrix4().makeRotationFromEuler(new T.Euler(roll,yaw,pitch,'YXZ'))
  const p=new T.Vector3(),parts=[]
  for(const side of split?[-1,1]:[0]){
  const rotation=side*split*(.035+(side>0?.275:.385)*(1-finish))
- let support=-Infinity
+ let support=-Infinity,contact=null
  for(const v of samples(s.type)){
  if(side&&side*(v.x+Math.sin(v.y*1.7)+.4*Math.sin(v.z*3))<0)continue
  p.copy(v)
@@ -69,10 +69,11 @@ export function landing(s,f,drop,pitch,roll,split=0){
  p.x=c*v.x-a*v.y+side*16*split;p.y=a*v.x+c*v.y
  }
  p.applyMatrix4(transform).multiplyScalar(span)
- support=Math.max(support,bed(s.x+p.x,s.z-p.z)-p.y)
+ const floor=bed(s.x+p.x,s.z-p.z)-p.y
+ if(floor>support){support=floor;contact=v}
  }
  const y=Math.max(support,T.MathUtils.lerp(-drop,support,finish))
- parts.push({side,rotation,y,support})
+ parts.push({side,rotation,y,support,contact})
  }
  return {pitch,roll,yaw,parts}
 }
@@ -82,16 +83,19 @@ export function landing(s,f,drop,pitch,roll,split=0){
 export function hullPose(s,time,sink,bob=0,waveRoll=0,wavePitch=0){
  const span=sizeOf[s.type],pose=flooding(s,sink)
  const n=s.lossCount??s.scars?.length??0
- if(sink<.35&&n){
+ if(sink<.35&&n&&!s.control?.cells){
  const wound=casualty(s),flood=smooth(time-wound.time,0,24)*Math.min(1,n*.29)
  const stay=1-smooth(sink,0,.35)
  pose.roll+=wound.side*.135*flood*stay;pose.drop+=1.55*flood*stay;pose.pitch-=wound.x*.00062*flood*stay
  }
  if(s.control){
  const low=s.control.water*(1-smooth(sink,0,.4))
- pose.drop+=low*3.4;pose.roll+=s.control.side*low*.21
+ pose.drop+=low*3.4
+ const fade=1-smooth(sink,0,.4)
+ pose.roll+=s.control.list==null?s.control.side*low*.21:Math.tanh(s.control.list*3)*.40*fade
+ pose.pitch+=Math.tanh((s.control.trim||0)*2)*.145*fade
  }
- const split=s.split&&s.blast?smooth(time-s.sunk-s.blastAt,0,18):0
+ const split=s.split&&s.blast?smooth(time-s.sunk-(s.blastAt??0),0,18):0
  if(split){
  pose.pitch*=1-split
  pose.drop=T.MathUtils.lerp(pose.drop,6+43*smooth(sink,.23,.94),split)

@@ -1,16 +1,16 @@
-# Adriatic Watch
+# Eternal Patrol: Adriatic
 
 A single-player submarine game set in the Adriatic. Choose one of three boats, explore the coastline, or take on a career with changing weather, single-captain control and port calls. Built with Three.js, TypeScript and Web Audio.
 
-**[Download the game](output/Adriatic-Watch.html?raw=true)** · [Source archive](output/Source.zip?raw=true) · [Developer guide](src/README.md)
+**[Download the game](output/Eternal-Patrol-Adriatic.html?raw=true)** · [Developer guide](src/README.md)
 
 ![Dawn on the deck during the opening career assignment](docs/deck.jpg)
 
 ## Play
 
-Choose **Simulation review** to inspect 45 silent clips or run 133 interactive exercises from the [full checklist](output/Review.md). Search by action, slow down or scrub a clip, and record notes. Each interactive exercise uses a temporary save. Expand it for more room or restart to try again.
+Choose a captain’s name in New career or Missions. Completed patrols appear in the local Hall of Fame.
 
-Download `Adriatic-Watch.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
+Download `Eternal-Patrol-Adriatic.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
 
 Choose **Take the scope** to start stopped at 8 m with ships already crossing your bow. One hit unlocks **Finish patrol**. The second watch adds a destroyer and two decoys. Port departures begin on patrol three.
 
@@ -40,7 +40,7 @@ In **Stations → Damage**, use **Fit plate** for temporary repairs below 95% hu
 
 ## Special assignments and shore leave
 
-![Morning at the submarine pens in the animated main menu](docs/naval-station.jpg)
+![Eternal Patrol: Adriatic title screen](docs/naval-station.jpg)
 
 Choose **Missions → Special assignments** to try nine rescue, courier, supply, investigation, reconnaissance, emergency, storm, evacuation and return voyages. The opening two career watches still start with an approaching convoy. After those watches, request a posting through **Naval station → Orders** or follow automatic orders.
 
@@ -92,7 +92,9 @@ node events.cjs
 node services.cjs
 ```
 
-The build writes `output/Adriatic-Watch.html`. With the local server running and Chromium installed at `/usr/bin/chromium`, run `node controls.cjs` and `node verify.cjs` from `src/` for the desktop and mobile checks.
+For local testing, run `python3 build.py --local` from `src` and serve only `local/` on loopback. Open `/#sound` or `/#review` for the private review tools. Keep these files outside the player server.
+
+The default build writes `output/Eternal-Patrol-Adriatic.html`. With the local server running and Chromium installed at `/usr/bin/chromium`, run `node controls.cjs` and `node verify.cjs` from `src/` for the desktop and mobile checks.
 
 The source download is a snapshot. To refresh it after committing changes to `src/`, run `git archive --format=zip --output=output/Source.zip HEAD:src` from the repository root.
 

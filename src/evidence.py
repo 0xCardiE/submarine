@@ -32,12 +32,12 @@ old,new=map(cover,tags)
 print(a,b,old,new)
 assert new>=16 and new>old
 html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Adriatic Watch • Motion trials</title>
+<title>Eternal Patrol: Adriatic • Motion trials</title>
 <style>
 *{box-sizing:border-box}body{background:#07171d;color:#e3e5d7;max-width:1220px;margin:auto;padding:3vw;font:16px/1.53 system-ui}h1{font:clamp(34px,5vw,63px) Georgia;margin:.12em 0}small,b{font:bold 12px monospace;text-transform:uppercase;letter-spacing:1.6px;color:#edc681}
 p{color:#a7c3ca;max-width:84ch}nav,section,footer{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
 button{color:#eee6d4;background:#132e38;border:1px solid #45636d;border-radius:4px;padding:9px 16px;cursor:pointer;font:inherit}button.on{color:#07171d;background:#f1c270}figure{position:relative;margin:0;flex:1;min-width:min(100%,395px)}img{width:100%;display:block;aspect-ratio:16/9}b{position:absolute;background:#03131ded;top:7px;left:8px;padding:5px 8px}article{min-width:215px;flex:1;background:#102732;padding:16px;color:#b8cacf}strong{display:block;color:#9be2d6;font:28px Georgia}input{flex:1;accent-color:#edc681;min-width:80px}footer{align-items:center}output{font:14px monospace}h2{font:26px Georgia;margin-bottom:0}button:disabled{opacity:.5}
-</style><small>Adriatic Watch &nbsp; / &nbsp; Sea trials 31</small><h1>One event, two renders</h1>
+</style><small>Eternal Patrol: Adriatic &nbsp; / &nbsp; Sea trials 31</small><h1>One event, two renders</h1>
 <nav></nav><section><figure><img alt="Baseline"><b>Before · fb930b8</b></figure><figure><img alt="Current"><b>After</b></figure></section>
 <footer><button id="play">Play</button><input id="seek" type="range" min="0" aria-label="Frame"><output></output><button id="next">Step ›</button></footer>
 <p id="note"></p>

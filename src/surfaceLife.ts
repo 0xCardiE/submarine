@@ -1,3 +1,4 @@
+import {flotsam} from './flotsam'
 import {wakeRibbon} from './wake'
 import * as T from 'three'
 import {batch,launchHull,hullPaint,watchmen} from './life'
@@ -7,6 +8,7 @@ import {dist,rad,bottom} from './world'
 import {sizeOf} from './fleet'
 
 export function surfaceLife(scene,map,uniforms){
+ const floating=flotsam(scene)
  const debris=batch(scene,160,[new T.BoxGeometry()])
  const trail=wakeRibbon(scene)
  const boats=[],fires=[],puffs=[]
@@ -33,6 +35,7 @@ export function surfaceLife(scene,map,uniforms){
  return (p,targets,t,weather,below,sample,east,north)=>{
  used=0
  debris.clear()
+ floating(p,targets,sample,below)
  trail(p,targets,t,weather,below,sample)
  for(const b of boats)b.root.visible=false
  for(const pair of fires)for(const v of pair)v.visible=false

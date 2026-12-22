@@ -83,6 +83,7 @@ export function seabed(scene){
  if(!wreckPool.has(key)){
  const hull=shipModel(type)
  const paint=hull.material=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})
+ paint.userData.age={value:0}
  paint.customProgramCacheKey=()=> 'sunken-'+half
  paint.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 plate;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -90,10 +91,13 @@ export function seabed(scene){
  float fold=max(0.,position.y-14.);
  transformed.y-=fold*.76;
  transformed.z+=fold*.94;`)
- shader.fragmentShader='varying vec3 plate;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.uniforms.exposureAge=paint.userData.age
+ shader.fragmentShader='uniform float exposureAge; varying vec3 plate;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  if((plate.x+sin(plate.y*1.7)+.4*sin(plate.z*3.))*${half}.0<0.)discard;
  float patina=.5+.3*sin(plate.x*2.7+sin(plate.y*.6))+.2*cos(plate.x*.31+plate.z*1.5);
- diffuseColor.rgb=mix(diffuseColor.rgb*.61,vec3(.183,.082,.038),patina*.66);
+ diffuseColor.rgb=mix(diffuseColor.rgb*.61,vec3(.183,.082,.038),patina*(.15+.65*exposureAge));
+ float growth=smoothstep(.35,.91,patina)*exposureAge*(1.-smoothstep(-2.,6.,plate.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.11,.053),growth*.72);
  diffuseColor.rgb*=.5+.5*smoothstep(-1.,8.,plate.y);`)
  }
  wreckPool.set(key,hull);g.add(hull)
@@ -160,6 +164,7 @@ export function seabed(scene){
  const rest=landing(q,1,0,0,0,q.split?1:0),span=sizeOf[q.type]
  for(const part of rest.parts){
  const hull=wreckHull(q.type,part.side,n)
+ hull.material.userData.age.value=q.archived?1:Math.min(1,Math.max(0,p.time-q.time)/86400)
  hull.geometry=damagedMesh(hull,q,p.time)
  hull.visible=true
  hull.rotation.set(rest.roll,rest.yaw,rest.pitch,'YXZ')

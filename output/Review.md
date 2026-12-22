@@ -1,6 +1,6 @@
-# Adriatic Watch • Simulation review
+# Eternal Patrol: Adriatic • Simulation review
 
-178 checks, including 45 silent 3D clips and 133 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
+205 checks, including 62 silent 3D clips and 143 interactive exercises. Use Simulation review on the title screen to record Pass or Fix and add notes. Clip timing and camera positions are staged. Select an exercise to start an isolated game inside the review page. Expand it or restart it at any time. Lifeboats stay on their cradles. Only swimmers enter the water.
 
 ## Below water
 
@@ -236,3 +236,57 @@
 - [ ] 176. **Curved wake** (24 s clip) — Follow the stern through the turn. The old wake should remain behind on the water.
 - [ ] 177. **Power failure** (32 s clip) — Watch the lights flicker and go out as water climbs the hull. Check the flag and stays.
 - [ ] 178. **Seabed impact** (34 s clip) — Check for suspended sediment and trapped air as the wreck settles.
+
+## Debrief
+
+- [ ] 179. **Battle replay** (live exercise) — Jump to a torpedo hit, inspect the escort response, change playback speed and compare the full track.
+
+## Flooding
+
+- [ ] 180. **Forward breach** (112 s clip) — At 2 s a torpedo tears open the forward spaces. Watch trim, list, the waterline and the bow plunge.
+- [ ] 181. **Aft breach** (112 s clip) — Compare the same damage aft. The stern loses buoyancy first.
+- [ ] 182. **Pump recovery** (68 s clip) — A smaller single opening admits water. Pumps arrest the list while the plate damage remains.
+- [ ] 183. **Bow wave** (28 s clip) — Compare the spray and wash under acceleration and during the run down.
+
+## Watchkeeping
+
+- [ ] 184. **Local forecast** (live exercise) — Open WX on the chart. Compare both sight ranges, switch on the circles and advance time.
+- [ ] 185. **Lose the escort** (live exercise) — Run silent for six seconds at 24 m. Watch the chart change to SEARCHING. Increase speed to regain contact.
+- [ ] 186. **Passing ships** (114 s clip) — Watch both bridges turn to starboard, pass port to port and settle back on course.
+- [ ] 187. **Crossing lanes** (148 s clip) — The ship with traffic on its right should slow and pass behind the other vessel.
+- [ ] 188. **Incoming squall** (32 s clip) — Compare the same two contacts as rain and mist reduce visibility. Check the distant ship fades first.
+
+## Patrol tools
+
+- [ ] 189. **Passive plot** (live exercise) — Listen, then plot the report. At 24 m on Advanced the estimated fix has a growing uncertainty circle. A missed scan keeps the previous fix.
+- [ ] 190. **Passage planning** (live exercise) — Compare Full, Cruise and Silent running. Check the arrival estimate and reserves, then follow both legs.
+- [ ] 191. **Rescue approach** (live exercise) — Select SOS on the chart. Approach the group slowly on the surface, then recover them and check the roster.
+
+## Aftermath
+
+- [ ] 192. **Drifting cargo** (64 s clip) — Watch for striped lifebelts, banded barrels, crates and boards moving away from the sinking site.
+- [ ] 193. **Fire across the slick** (80 s clip) — Watch oil drift, ignite and spread to a second slick. Scrub back to compare the two pools before ignition.
+
+## Opponent behaviour
+
+- [ ] 194. **Angled interception** (live exercise) — Watch the destroyer approach from the side. Try a shot at its current bearing, then restart and allow for the turn.
+- [ ] 195. **Scatter and regroup** (live exercise) — Follow the merchants at 5×. Compare their headings and speed changes. Watch how they rejoin beyond the reported danger.
+- [ ] 196. **Wake lookout** (live exercise) — Ultimate difficulty. Align the bow with the approaching escort and fire. Watch for a delayed turn as the wake gets closer.
+
+## Steering gear
+
+- [ ] 197. **Older cargo steamer · rudder** (15 s clip) — Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.
+- [ ] 198. **Oil tanker · rudder** (15 s clip) — Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.
+- [ ] 199. **Passenger liner · rudder** (15 s clip) — Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.
+- [ ] 200. **Destroyer · rudder** (15 s clip) — Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.
+- [ ] 201. **Small coastal freighter · rudder** (15 s clip) — Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.
+- [ ] 202. **Liberty ship · rudder** (15 s clip) — Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.
+
+## Damage control
+
+- [ ] 203. **Tank flashover** (32 s clip) — Watch the next compartment erupt at 17 seconds and check both fires stay attached.
+- [ ] 204. **Containment** (32 s clip) — Look for the stream across the deck after eight seconds. Watch the crew contain the fire.
+
+## Opponent behaviour
+
+- [ ] 205. **Paired escorts** (live exercise) — Watch one destroyer close while the other screens the merchants. Disable the lead ship and watch for a handover.

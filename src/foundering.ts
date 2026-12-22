@@ -145,22 +145,12 @@ export function shipEffects(map){
  const right=m.x+Math.sin(m.y*1.7)+.4*Math.sin(z*3)>0
  return right&&aft?.visible?aft.matrixWorld:g.children[0].matrixWorld
  }
- const cloud=Array.from({length:64},()=>sprite(map,0xe6f4f4))
+ const cloud=Array.from({length:12},()=>sprite(map,0xe6f4f4))
  const anchor=new T.Vector3()
- const geometry=new T.BufferGeometry(),dots=new T.BufferAttribute(new Float32Array(1900*3),3)
+ const geometry=new T.BufferGeometry(),dots=new T.BufferAttribute(new Float32Array(128*3),3)
  geometry.setAttribute('position',dots)
- const spray=new T.Points(geometry,new T.PointsMaterial({map,size:.74,transparent:true,depthWrite:false,color:0xe6fbff}))
+ const spray=new T.Points(geometry,new T.PointsMaterial({map,size:.22,transparent:true,depthWrite:false,color:0xe6fbff}))
  spray.frustumCulled=false;spray.layers.set(1);group.add(spray)
- // At grazing angles a flat ring is thinner than a pixel. Give each
- // travelling breaker a raised face and an irregular line of white water.
- const wave=new T.PlaneGeometry(1,1,160,1)
- const verts=wave.attributes.position
- const waves=Array.from({length:3},()=>{
- const v=new T.Mesh(wave.clone(),new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,vertexColors:true}))
- v.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(verts.count*3),3))
- v.layers.set(1);v.frustumCulled=false;group.add(v);return v
- })
- wave.dispose()
  function update(g,s,p,t,storm,span,f,hit,day,sample=(x,z)=>swell(x,z,t,storm),angle=0,speed=0){
  group.visible=!!(s.burning||s.scars?.length||hit<14||f>0)
  if(!group.visible)return
@@ -252,42 +242,50 @@ export function shipEffects(map){
  }
  fragments.finish()
  for(;cloudIndex<dust.length;cloudIndex++)dust[cloudIndex].visible=false
- const blast=s.blast?Math.exp(-Math.max(0,p.time-s.sunk-s.blastAt)*.71):0
+ const blast=s.blast?Math.exp(-Math.max(0,p.time-s.sunk-(s.blastAt??0))*.71):0
  const mark=casualty(s),sites=fireSites(s)
- const latest=s.scars?.at(-1)
+ const scar=s.scars?.at(-1)
+ const latest=s.secondary&&(!scar||s.secondary.time>scar.time)?s.secondary:scar
  const ageShot=latest?p.time-latest.time:Infinity
- const shell=latest&&!latest.collision&&latest.r<4&&ageShot>=0&&ageShot<1.16
+ const cargoAge=s.blast?p.time-s.sunk-(s.blastAt??0):Infinity
+ const cargoFlash=cargoAge>=0&&cargoAge<2.1
+ const torpedo=latest?.r>=4&&!latest.collision
+ const strength=cargoFlash?2.45:torpedo?1.58:1
+ const shell=cargoFlash||latest&&!latest.collision&&ageShot>=0&&ageShot<1.16*strength
  for(const v of burst)v.visible=false
  tracers.visible=false
  glow.intensity=0;radiance.w=0;embers.visible=false
  if(shell){
- const m=attached(g.children[0].geometry,latest)??latest
+ const m=cargoFlash?{x:0,y:7,z:0,side:1}:attached(g.children[0].geometry,latest)??latest
  const plane=anchorAt(g,m)
- const z=m.z??m.side*7,u=ageShot
+ const z=m.z??m.side*7,u=(cargoFlash?cargoAge:ageShot)/strength
  anchor.set(m.x,m.y,z+m.side*.28).applyMatrix4(plane)
  const level=sample(p.x+anchor.x,p.z-anchor.z)
- if(anchor.y>level-.15){
+ if(anchor.y>level-.15||(torpedo||cargoFlash)&&anchor.y>level-5){
+ const lift=Math.max(0,level+.45-anchor.y)
+ anchor.y+=lift
  const flash=1-smooth(u,0,.72)
  glow.position.copy(anchor);glow.position.y+=1
- glow.intensity=flash*2600
- radiance.set(anchor.x,-anchor.z,8*span,flash)
+ glow.intensity=flash*2900*strength*strength
+ radiance.set(anchor.x,-anchor.z,8*span*strength,flash*strength)
  for(let j=0;j<burst.length;j++){
  const v=burst[j],a=j*2.4+m.x,k=u-j*.012
  if(k<0||k>.68)continue
  v.visible=true
- const r=Math.sqrt(k)*(2+3*Math.sin(j)**2)
+ const r=Math.sqrt(k)*(2+3*Math.sin(j)**2)*strength
  v.position.set(m.x+Math.sin(a)*r,m.y,z+m.side*(.7+r*(.25+.73*Math.cos(a)**2))).applyMatrix4(plane)
- v.position.y+=k*(3.4+5*Math.sin(j*3.1)**2)
+ v.position.y+=lift+k*(3.4+5*Math.sin(j*3.1)**2)*strength
+ v.position.x+=wind.x*k*k*strength;v.position.z+=wind.z*k*k*strength
  v.material.opacity=(1-smooth(k,.04,.68))*.87
- v.scale.setScalar(span*(1.4+Math.sqrt(k)*6.8))
+ v.scale.setScalar(span*strength*(1.4+Math.sqrt(k)*6.8))
  }
  tracers.visible=true;tracers.material.opacity=1-smooth(u,.14,1.14)
  for(let j=0;j<54;j++){
- const a=j*7.19+m.x,power=5+16*Math.sin(j*7.7)**2
+ const a=j*7.19+m.x,power=strength*(5+16*Math.sin(j*7.7)**2)
  for(let end=0;end<2;end++){
  const t=Math.max(0,u-end*.056)
  chip.set(m.x+t*power*Math.sin(a),m.y,z+m.side*(.4+t*power*(.35+.56*Math.cos(a)**2))).applyMatrix4(plane)
- chip.y=Math.max(level,chip.y+t*(power*Math.cos(j*2.3)+4-8*t))
+ chip.y=Math.max(level-.2,chip.y+lift+t*(power*Math.cos(j*2.3)+4-8*t*strength))
  streaks.setXYZ(2*j+end,chip.x,chip.y,chip.z)
  }
  }
@@ -314,9 +312,13 @@ export function shipEffects(map){
  const spread=smooth(age,0,1.8)
  const extinguish=k===0&&s.sunk===null?smooth((s.control?.work||0)/(s.type===1?27:17),.64,1):0
  const heat=exposure*spread*(1-extinguish)
+ // A nearby fire must never replace a brighter detonation in this frame.
+ const lum=heat*(890+143*Math.sin(t*8+site.x)+blast*1800)
+ if(lum>glow.intensity){
+ glow.position.copy(anchor);glow.position.y+=4;glow.intensity=lum
+ radiance.set(anchor.x,-anchor.z,8*span,heat*(.77+.14*Math.sin(t*7)))
+ }
  if(!embers.visible&&heat>0){
- if(glow.intensity<heat*760){glow.position.copy(anchor);glow.position.y+=4;glow.intensity=heat*(760+145*Math.sin(t*8)+blast*1800)}
- radiance.set(anchor.x,-anchor.z,7*span,heat*(.69+.14*Math.sin(t*7)))
  embers.visible=true;embers.material.opacity=heat*.84
  for(let j=0;j<sparks.count;j++){
  const v=(j*.618034+t*(.24+.12*Math.sin(j)))%1,r=span*(2+v*5)
@@ -359,46 +361,28 @@ export function shipEffects(map){
  uniforms.opacity.value=smooth(age,u*7,u*7+1)*Math.max(residual,heat)*(s.oil?.93:.79)*(1-smooth(u,.38,1))*smooth(u,0,.12)
  }
  }
- const wash=smooth(f,.06,.24)*(1-smooth(f,.91,1))
- spray.visible=wash>0
- const surge=.18+.49*Math.exp(-(((f-.42)/.07)**2))+.96*Math.exp(-(((f-.812)/.059)**2))
+ // The sea shader carries the outgoing wave. Only transient spray leaves the surface.
+ const surge=.58*Math.exp(-(((f-.42)/.046)**2))+Math.exp(-(((f-.794)/.042)**2))
  const a=s.course*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a)
- const length=span*(62-48*smooth(f,.4,.86)),center=(mark.x>12?-1:1)*span*(18-45*smooth(f,.33,.8))
+ const length=span*(36-25*smooth(f,.4,.86)),center=(mark.x>12?-1:1)*span*(24-56*smooth(f,.23,.74))
  const x=g.position.x+dx*center,z=g.position.z+dz*center
- let n=0
- for(const onset of [.22,.39,.56,.69,.79,.84]){
- const u=(f-onset)/.157
- if(u<0||u>=1||n>=waves.length)continue
- const v=waves[n++],pos=v.geometry.attributes.position,col=v.geometry.attributes.color
- const shift=(mark.x>12?-1:1)*(onset<.56?40:-24)*span
- v.position.set(g.position.x+dx*shift,0,g.position.z+dz*shift)
- v.visible=true;v.material.opacity=.56*smooth(u,0,.13)*(1-smooth(u,.36,1))
- for(let i=0;i<161;i++){
- const a=i*Math.PI/80,noise=Math.sin(a*7-t)+.54*Math.sin(a*17+t*2)+.18*Math.cos(a*59-t*3)
- const breakers=.57+.43*Math.sin(a*4+Math.sin(a*13+t*.73)+t*.85)
- const r=12+u*99+noise*2.9,h=(1.9+.92*noise)*(1-u)*span*breakers
- const lum=(.43+.4*day)*(.43+.12*noise+.45*breakers)
- pos.setXYZ(i,Math.sin(a)*r,h,Math.cos(a)*r)
- pos.setXYZ(i+161,Math.sin(a)*(r+5),0,Math.cos(a)*(r+5))
- col.setXYZ(i,lum*.86,lum,lum);col.setXYZ(i+161,.008,.055,.074)
- }
- pos.needsUpdate=col.needsUpdate=true
- }
- for(;n<waves.length;n++)waves[n].visible=false
+ spray.visible=surge>.018
  cloud.forEach((v,j)=>{
- v.visible=wash>0
+ v.visible=spray.visible
  if(!v.visible)return
- const u=(j*.618+t*.44)%1,along=length*Math.sin(j*7.31),across=(j%2?1:-1)*span*(8+u*24)
- v.position.set(x+dx*along-dz*across,span*(.32+Math.sin(Math.PI*u)*surge*(3+j%9)),z+dz*along+dx*across)
- v.scale.set(span*(7+u*9),span*(2+surge*(2+j%7)),1)
- v.material.opacity=wash*(.08+.11*day)*Math.sin(Math.PI*u)
+ const u=(j*.618+t*.68)%1,along=length*Math.sin(j*7.31),across=(j%2?1:-1)*span*(5+u*7)
+ const px=x+dx*along-dz*across,pz=z+dz*along+dx*across
+ v.position.set(px,sample(p.x+px,p.z-pz)+span*u*1.6,pz)
+ v.scale.set(span*(5+u*6),span*(1+u*1.6),1)
+ v.material.opacity=surge*(.04+.06*day)*Math.sin(Math.PI*u)
  })
  if(!spray.visible)return
- spray.material.opacity=wash*(.25+.32*day)
+ spray.material.opacity=surge*(.16+.2*day)
  for(let j=0;j<dots.count;j++){
- const u=(j*.618034+t*(.4+.12*Math.sin(j)))%1,along=length*Math.cos(j*13.731+u*.14)
- const across=(j%2?1:-1)*span*(6+u*(8+j%21))
- dots.setXYZ(j,x+dx*along-dz*across,span*4*u*(1-u)*surge*(2+(j%24)*(.54+.46*Math.cos(j*.17))),z+dz*along+dx*across)
+ const u=(j*.618034+t*(1.1+.23*Math.sin(j)))%1,along=length*Math.cos(j*13.731+u*.14)
+ const across=(j%2?1:-1)*span*(5+u*(2+j%7))
+ const px=x+dx*along-dz*across,pz=z+dz*along+dx*across
+ dots.setXYZ(j,px,sample(p.x+px,p.z-pz)+span*4*u*(1-u)*surge*(.35+.19*(j%12)),pz)
  }
  dots.needsUpdate=true
  }

@@ -1,3 +1,7 @@
+import {hullPose} from './resting'
+import {advanceOil} from './spill'
+import {passage} from './passage'
+import {breachShip,controlDamage} from './damage'
 import {trail} from './propulsion'
 import {fracture} from './breakage'
 import {classes,knot} from './ships'
@@ -53,10 +57,73 @@ export function clip(i,render){
  const q=waterfront(ports.find(v=>v.id==='komiza'))
  Object.assign(p,move(q,180-q.angle*180/Math.PI,330));p.bearing=az(p,q)
  }
+ let runLanes,previous=-1
  return (u,w,h,zoom)=>{
  let station='scope',angle=0,rise=.16,rear=false,spread=.55,targets=[]
  const t=19+u
  p.time=350+u
+ if(i===202||i===203){
+ const type=i===202?1:0,mark={x:i===202?0:-23,y:9,z:-5,r:3,time:350,side:-1}
+ const ship={...s,type,x:p.x,z:p.z+225,course:90,sunk:null,scars:[mark],fires:[mark],burning:true,hp:i===202?6:10,maxHp:classes[type].hp}
+ breachShip(ship,mark);fracture(ship,mark)
+ for(let j=1;j<=Math.floor(u*4);j++)controlDamage(ship,350+j*.25,.25)
+ if(ship.secondary)fracture(ship,ship.secondary)
+ return render(w,h,p,[ship],.85/zoom,t,{...conditions(p),storm:.07,flash:0},'view',.06,.14,false,1,true,true,{radius:i===202?95:69,dx:-mark.x*classes[type].span,dz:225,aimY:10,remote:true})
+ }
+ if(i>=196&&i<202){
+ const type=i-196,span=classes[type].span
+ p.z=13880
+ const age=32+u
+ Object.assign(s,{type,course:90,x:p.x,z:p.z+320,sunk:p.time-age,duration:104,lossMark:{x:-36,y:1,side:1,time:318},lastDrive:4,rudder:.55*Math.sin(u*.75)})
+ const pose=hullPose(s,p.time,age/104)
+ const dx=-(72*Math.cos(pose.pitch)+3*Math.sin(pose.pitch))*span
+ const aimY=pose.rise+(72*Math.sin(pose.pitch)-3*Math.cos(pose.pitch))*span
+ return render(w,h,p,[s],1.05/zoom,t,{...conditions(p),storm:.07,flash:0},'view',.24*Math.sin(u*.35),.12,false,1,true,true,{radius:21*span,dx,dz:320,aimY,remote:true})
+ }
+ if(i===191||i===192){
+ p.z=13880
+ const x=p.x,z=p.z+320,oil=i===192
+ const lost={...s,x,z,course:86,sunk:254,hp:0,people:0,duration:90,seed:8}
+ p.slicks=oil?[{x:x-26,z,time:345,limit:48,lit:u>=12?362:undefined},{x:x+23,z:z+5,time:349,limit:43}]:[]
+ if(oil){
+ for(let j=350;j<p.time;j+=.5)advanceOil({...p,time:j})
+ advanceOil(p)
+ }
+ return render(w,h,p,oil?[]:[lost],(oil?1.32:1.04)/zoom,t,{...conditions(p),storm:.07,flash:0},'view',oil?.25:.12,oil?.44:.55,false,1,true,true,{radius:oil?133:18,dx:oil?0:30+.23*(u-21),dz:oil?320:326-.125*(u-21),remote:true})
+ }
+ if(i===185||i===186){
+ if(!runLanes||u<previous)runLanes=passage(p.x,p.z+400,i===186)
+ runLanes.advance(u);previous=u
+ const [a,b]=runLanes.ships
+ const range=Math.max(315,Math.hypot(a.x-b.x,a.z-b.z)*1.12+125)
+ return render(w,h,p,[a,b],1.38/zoom,t,{...conditions(p),flash:0,storm:.08},'view',i===186?-1.03:.12,.53,false,1,true,true,{radius:range,dx:(a.x+b.x)/2-p.x,dz:(a.z+b.z)/2-p.z,remote:true})
+ }
+ if(i===187){
+ const k=Math.sin(Math.PI*u/32)**2
+ const ships=[{...s,x:p.x-100,z:p.z+700,pace:0},{...s,i:1,type:2,x:p.x+460,z:p.z+2920,pace:0}]
+ return render(w,h,p,ships,.57/zoom,t,{...conditions(p),flash:0,storm:.1+k*.89,fog:.84*k},'scope',0,0,false,1,true,true)
+ }
+ if(i>=179&&i<=182){
+ const aft=i===180,small=i===181,run=i===182
+ const hull={...s,type:0,course:90,seed:1,x:p.x,z:p.z+225,hp:small?8:run?11:3,maxHp:11,lastDrive:0,duration:94}
+ const speed=run?8*Math.sin(Math.PI*u/28)**2:0
+ hull.lastDrive=speed
+ p.follow=null
+ if(run){
+ hull.x+=4*(u-14)-56/Math.PI*Math.sin(Math.PI*u/14)
+ }else if(u>=2){
+ const m={x:aft?41:-41,y:small?.25:-1.6,z:-7,side:-1,time:352,r:small?3.2:6.4}
+ hull.scars=[m];hull.flash=m.time;hull.disabled=aft
+ fracture(hull,m);breachShip(hull,m)
+ if(!small)p.splash={x:hull.x-m.x*classes[0].span,z:hull.z-7,time:m.time,gun:false,miss:false}
+ for(let at=352;at<p.time;){
+ const dt=Math.min(.25,p.time-at);at+=dt
+ controlDamage(hull,at,dt)
+ if(hull.hp<=0){hull.sunk=at;hull.lossMark=m;break}
+ }
+ }else delete p.splash
+ return render(w,h,p,[hull],(run?.89:.81)/zoom,t,{...conditions(p),flash:0,storm:run?.52:.16},'view',run?-.86:.06,.095,false,1,true,true,{radius:220,dx:hull.x-p.x,dz:hull.z-p.z,remote:true})
+ }
  if(i===175){
  const turn=u*.079
  p.x=-83130+116*Math.sin(turn);p.z=11970+116*Math.cos(turn)

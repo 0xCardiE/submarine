@@ -1,3 +1,4 @@
+import {adrift} from './drift'
 import {dist,move} from './world'
 import {classes} from './ships'
 
@@ -29,6 +30,10 @@ export function lightOil(p,point){
  return changed
 }
 export function advanceOil(p){
+ for(const v of [...(p.slicks||[]),...(p.launches||[])]){
+ if(!Number.isFinite(v.origin?.x+v.origin?.z+v.origin?.time))v.origin={x:v.x,z:v.z,time:v.time}
+ Object.assign(v,adrift(v.origin,p.time-v.origin.time,v.origin.time,v.count?.7:1))
+ }
  if(!p.slicks?.length)return
  p.slicks=p.slicks.filter(v=>p.time-v.time<540&&(v.lit==null||p.time-v.lit<105))
  for(const v of p.slicks)if(v.lit!=null){

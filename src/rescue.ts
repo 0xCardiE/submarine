@@ -1,3 +1,4 @@
+import {adrift} from './drift'
 import * as T from 'three'
 import {duration} from './encounter'
 import {classes} from './ships'
@@ -15,11 +16,11 @@ export function swimmer(s,age,i){
  const phase=r(2)*6.28,angle=s.course*Math.PI/180
  const station=(3.5-i)*9+r(4)*3
  const gather=ease(swim,1,65+24*r(6))
- const current=.053*swim,eddies=Math.sin(swim*.097+phase)
- const along=T.MathUtils.lerp(-station*span,(i-3.5)*2.65+5*(r(7)-.5),gather)+1.4*eddies+current
- const lateral=side*((classes[s.type].beam+4)*span+(6+11*r(9))*ease(swim,0,54)+2.4*Math.cos(phase+swim*.084))+current*.48
- const x=s.x+along*Math.sin(angle)+lateral*Math.cos(angle)
- const z=s.z+along*Math.cos(angle)-lateral*Math.sin(angle)
+ const centre=adrift(s,swim,s.sunk,.8),eddies=Math.sin(swim*.097+phase)
+ const along=T.MathUtils.lerp(-station*span,(i-3.5)*2.65+5*(r(7)-.5),gather)+1.4*eddies
+ const lateral=side*((classes[s.type].beam+4)*span+(6+11*r(9))*ease(swim,0,54)+2.4*Math.cos(phase+swim*.084))
+ const x=centre.x+along*Math.sin(angle)+lateral*Math.cos(angle)
+ const z=centre.z+along*Math.cos(angle)-lateral*Math.sin(angle)
  return {x,z,phase,side,elapsed,station,swim,u,r}
 }
 export function castaways(group){
@@ -101,4 +102,26 @@ export function castaways(group){
  }
  people.finish()
  }
+}
+
+export function muster(s,time){
+ const n=Math.min(8,s.people||0)
+ if(!n)return {x:s.x,z:s.z}
+ let x=0,z=0
+ for(let i=0;i<n;i++){
+ const q=swimmer(s,time-s.sunk,i)
+ x+=q.x;z+=q.z
+ }
+ return {x:x/n,z:z/n}
+}
+
+// A shared pause prevents overlapping wrecks from taking turns calling out.
+export function survivorCall(p,s,range){
+ if(p.depth>1||range>=450||s.rescued||!s.people||p.time<(p.nextCry??0))return
+ const seed=s.seed??s.i??0,count=s.cries??0
+ if(count>=2||p.time<(s.nextCry??s.sunk+21+hash(seed+2)*26))return
+ s.cries=count+1
+ s.nextCry=p.time+95+hash(seed+3)*55
+ p.nextCry=p.time+65+hash(seed+4+count)*30
+ return ['Help! Over here!','Over here!','Help us!'][(Math.floor(hash(seed+5)*3)+count)%3]
 }

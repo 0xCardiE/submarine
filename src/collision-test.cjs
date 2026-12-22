@@ -14,7 +14,7 @@ loadWorld().then(()=>{
  const limit=7*sizeOf[type]+6.8
  assert.ok(overlap({...p,depth:limit-.1},s,parts))
  assert.ok(!overlap({...p,depth:limit+.1},s,parts))
- for(const course of [0,45,90,135,180]){
+ for(const course of Array.from({length:36},(_,j)=>j*10)){
  s.course=course
  let strike
  for(let d=145;d>0&&!strike;d-=6){
@@ -24,7 +24,15 @@ loadWorld().then(()=>{
  assert.ok(!overlap(strike.out,s,shape(s,p.time)))
  }
  }
+ const merchant={...base,type:0,course:0,sunk:null}
+ let scrape
+ for(let off=17;off>7&&!scrape;off-=.15){
+ const q={...base,x:base.x+off,heading:0,depth:0,time:10}
+ scrape=contact(q,merchant,{...q,x:q.x+.15,z:q.z-2},merchant,.25)
+ }
+ assert(scrape?.slide>.7&&scrape.out&&!overlap(scrape.out,merchant,shape(merchant,10)))
  const s={...base,type:1,course:90,sunk:0,duration:100,seed:2,blast:true,blastAt:1,split:true}
+ assert.ok(shape({...s,blastAt:undefined},40).every(part=>part.inverse.elements.every(Number.isFinite)))
  const p={...base,heading:0,depth:22}
  for(const time of [40,75,100]){
  const parts=shape(s,time)
@@ -39,5 +47,5 @@ loadWorld().then(()=>{
  }
  assert.deepEqual(damage(.3,0),{sub:0,ship:0})
  assert.ok(damage(7,0).ship>=1&&damage(7,0).sub>0)
- console.log('Six classes, 30 crossing angles, tower clearance, split hull descent and seabed contact passed')
+ console.log('Six classes, 216 crossings, tower clearance, split hull descent and seabed contact passed')
 })

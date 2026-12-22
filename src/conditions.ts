@@ -26,3 +26,15 @@ export function frontAt(p){
  const drift=.45*Math.sin(hour*.36+dz*2.7)+.39*Math.cos(hour*.82+dx*3.1)
  return {shift,drift,fog:Math.max(0,Math.sin(hour*.47+shift+2.17)*.72+.26*Math.cos(hour*.18-dx)-.31)*1.25}
 }
+
+// Effective recognition ranges for a large surface ship and a surfaced boat.
+export function visibility(w){
+ const clear=(1-.63*w.fog)*(1-.45*w.rain)*(.56+.44*w.day)
+ return {ship:Math.max(500,6000*clear),boat:Math.max(280,2400*clear)}
+}
+export function outlook(p){
+ return [0,5,10,15,20,30].map(minutes=>{
+ const w=conditions({...p,time:p.time+minutes*60})
+ return {minutes,w,...visibility(w)}
+ })
+}

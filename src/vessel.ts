@@ -212,9 +212,38 @@ export function vessel(){
  box(0,10.43,2.5,3.68,.09,.13,metal)
  for(let sign of [-1,1]){
  rod(vec(sign*1.82,10.43,2.5),vec(0,11.8,2.5),.016,black)
- rod(vec(sign*1.82,10.43,2.5),vec(sign*.9,2.47,30),.018,black)
+
  }
  const aerialParts=parts.splice(mastStart)
+ // Fixed stays clear the retracting radio mast. Porcelain strain insulators.
+ for(const side of [-1,1]){
+ for(const aft of [false,true]){
+ const z=aft?30:-30
+ const foot=vec(side*(width(z)-.12),2.78,z)
+ const eye=vec(side*(aft?1.39:1.04),aft?7.46:6.62,aft?5.25:-2.44)
+ rod(vec(eye.x,aft?5.34:6.04,eye.z),eye,.041,metal)
+ const point=u=>{const v=eye.clone().lerp(foot,u);v.y-=.32*Math.sin(Math.PI*u);return v}
+ for(let i=0;i<16;i++)rod(point(i/16),point((i+1)/16),.024,black)
+ for(const u of [.09,.105,.87]){
+ rod(point(u),point(u+.012),.052,shade)
+ rod(point(u+.002),point(u+.01),.065,ivory)
+ }
+ }
+ rod(vec(side*.83,4.27,4.65),vec(side*1.09,5.32,6.42),.095,shade)
+ }
+ disc(0,5.32,5.35,1.48,.16,metal,48)
+ ring(0,5.41,5.35,1.44,.05,edge)
+ const rim=(i,y)=>vec(1.43*Math.sin(i*Math.PI/12),y,5.35+1.43*Math.cos(i*Math.PI/12))
+ for(let i=-9;i<=9;i++){
+ if(i%2===0)rod(rim(i,5.4),rim(i,6.42),.032,metal)
+ if(i<9)for(const y of [5.93,6.42])rod(rim(i,y),rim(i+1,y),.027,edge)
+ }
+ disc(0,5.48,5.61,.39,.14,shade)
+ disc(0,5.96,5.61,.135,.94,metal)
+ disc(0,6.38,5.61,.24,.14,black)
+ rod(vec(.69,6.1,1.15),vec(.69,7.44,1.15),.041,metal)
+ piece(new T.TorusGeometry(.36,.035,8,36),.69,7.8,1.15,shade)
+
  for(let sign of [-1,1]){
  box(sign*2.7,-2.14,31,5.2,.23,2.72,shade)
  }
@@ -319,6 +348,24 @@ export function vessel(){
  const body=new T.Mesh(mergeGeometries(parts),mat)
  const aerials=new T.Mesh(mergeGeometries(aerialParts),mat)
  group.add(body,aerials)
+ const mount=new T.Group()
+ mount.position.set(0,6.56,5.61);group.add(mount)
+ const receivers=[0,1].map(()=>{
+ const start=parts.length
+ box(0,0,0,.17,.22,.71,shade)
+ box(.12,.06,-.07,.15,.24,.29,metal)
+ rod(vec(0,0,.32),vec(0,0,1.56),.047,black,12)
+ rod(vec(0,0,.32),vec(0,0,.79),.073,metal)
+ rod(vec(0,0,1.53),vec(0,0,1.65),.064,shade)
+ rod(vec(0,.08,.2),vec(0,.23,.2),.016,edge)
+ piece(new T.TorusGeometry(.093,.011,6,24),0,.29,.2,black)
+ for(const side of [-1,1])rod(vec(side*.069,0,-.32),vec(side*.092,-.18,-.43),.029,rust)
+ const gun=new T.Mesh(mergeGeometries(parts.splice(start)),new T.MeshStandardMaterial({vertexColors:true}))
+ mount.add(gun);return gun
+ })
+ const trace=new T.Mesh(new T.CylinderGeometry(.035,.014,14,5).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffcb71}))
+ mount.add(trace);trace.visible=false
+
  // A shaded bridge lip frames the forward view.
  const coaming=new T.Group()
  for(let i=-1;i<=1;i++){
@@ -331,9 +378,24 @@ export function vessel(){
  const runoff=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xc2ecef,size:.081,transparent:true,depthWrite:false}))
  const beads=new T.BufferAttribute(new Float32Array(960*3),3)
  runoff.geometry.setAttribute('position',beads);runoff.layers.set(1);runoff.frustumCulled=false;group.add(runoff)
+ const vent=new T.Points(new T.BufferGeometry(),foam.material.clone())
+ const stream=new T.BufferAttribute(new Float32Array(36*3),3)
+ vent.geometry.setAttribute('position',stream);vent.frustumCulled=false;group.add(vent)
  let wetUntil=-10
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0,yaw=0)=>{
+ return {group,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0,yaw=0,systems=null,boat=null)=>{
+ const twin=boat?.model===2
+ receivers[1].visible=twin
+ receivers[0].position.x=twin?-.19:0;receivers[1].position.x=.19
+ const flight=boat?.flight
+ const active=flight?.aiming&&depth===0&&!boat.holdAA
+ mount.rotation.order='YXZ'
+ mount.rotation.y=active?flight.aaYaw:0
+ mount.rotation.x=active?-flight.aaPitch:-.24
+ const age=boat&&flight?.burst!=null?boat.time-flight.burst:10
+ trace.visible=!!active&&age<.52
+ trace.position.set(twin?(Math.floor(age*8)%2?.19:-.19):0,0,9+(age*8%1)*110)
+
  if(vertical<-.025&&depth>0&&depth<2.1||clearance>1.3)wetUntil=t+4
  const wet=Math.min(1,Math.max(0,(wetUntil-t)/3))
  runoff.visible=!below&&depth<1.8&&wet>0
@@ -360,16 +422,28 @@ export function vessel(){
  }
  drops.needsUpdate=true
  }
+ const leak=systems?.leakRoom??-1
+ vent.visible=below&&depth>2&&(leak>=0||!!systems?.blow)
+ if(vent.visible){
+ const z=systems.blow?0:(2-leak)*11
+ vent.material.opacity=systems.blow?.62:.35
+ for(let j=0;j<stream.count;j++){
+ const u=(t*.42+j*.618)%1
+ stream.setXYZ(j,(systems.blow&&j%2?-1:1)*(width(z)+.25+.32*Math.sin(j+u*5)),u*Math.min(depth,7),z+u*speed*.95+.4*Math.cos(j))
+ }
+ stream.needsUpdate=true
+ }
  wear.value=1-hull/100
  aerials.visible=depth<1.6
  aerials.position.y=-Math.min(1,depth/1.6)*5.7
  rudder.visible=below;rudder.rotation.y=T.MathUtils.clamp(yaw*.13,-.54,.54)
  screws.visible=below
- wheels.forEach((v,j)=>v.rotation.z=j?phase:-phase)
+ wheels.forEach((v,j)=>v.rotation.z=(j?1:-1)*(systems?.shafts?.[j]??phase))
  foam.visible=below&&(Math.abs(speed)>.1||vertical>.08)
  if(foam.visible){
  foam.material.opacity=Math.min(.57,Math.abs(speed)*.08+Math.abs(vertical)*.28)
  for(let i=0;i<positions.count;i++){
+ if(systems?.shafts&&systems.loss[2+i%2]>=80){positions.setXYZ(i,0,-1,0);continue}
  let k=(i*.61803398875+Math.sign(speed)*phase*.04+100)%1
  let a=i*11.3+phase*.32,r=.4+.53*Math.cos(i*3.1)+k*1.45
  if(vertical>.08&&i<132){

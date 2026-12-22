@@ -21,7 +21,7 @@ export function fracture(s,mark,face=-1,blast=false){
  const add=v=>{if(!prior.has(v.id))broken.add(v.id)}
  for(const v of sections){
  const {kind,bounds,center,size}=v
- if(prior.has(v.id))continue
+ if(prior.has(v.id)||kind==='sternframe')continue
  if(v.id===direct){add(v);continue}
  const d=bounds.distanceToPoint(point)
  if(kind==='plate'||kind==='deck'){
@@ -64,11 +64,21 @@ export function fracture(s,mark,face=-1,blast=false){
  Math.abs(q.center.x-v.center.x)<v.size.x/2+1&&q.kind!=='plate'&&q.kind!=='deck')add(q)
  }
  }
+ // A torn-off blade takes its straps with it. The stock stays in the hull.
+ if([...broken].some(id=>sections[id].kind==='rudder')){
+ for(const v of sections)if(v.kind==='rudder')add(v)
+ }
  if(!broken.size)return []
  const kinds=[...new Set([...broken].map(id=>sections[id].kind))]
  if(kinds.includes('funnel'))s.engineDamage=true
  if(kinds.includes('house'))s.bridgeDamage=true
- const event={ids:[...broken],time:mark.time,side:mark.side||1}
+ // The surrounding bands remain attached but buckle toward the breach.
+ const rim=[]
+ for(const v of sections){
+ if(v.kind!=='plate'&&v.kind!=='deck'||prior.has(v.id)||broken.has(v.id))continue
+ if(v.bounds.distanceToPoint(point)<mark.r*1.48)rim.push(v.id)
+ }
+ const event={ids:[...broken],time:mark.time,side:mark.side||1,rim,origin:point.toArray(),radius:mark.r}
  s.breakage=[...(s.breakage||[]),event]
  return kinds
 }
@@ -108,13 +118,40 @@ export function damagedMesh(owner,s,time){
  for(const e of s.breakage){
  const age=time-e.time
  if(age<0){active=true;continue}
- if(!reset&&state.time-e.time>=4)continue
+ if(!reset&&state.time-e.time>=4&&!active)continue
  if(age<4)active=true
+ // Apply the same displacement to coincident vertices along panel seams.
+ if(e.rim?.length&&e.origin){
+ const [x,y,z]=e.origin,r=e.radius
+ const travel=smooth(age,0,.37)
+ for(const id of e.rim){
+ const band=sections[id]
+ if(!band)continue
+ for(const [a,b] of band.runs)for(let j=a;j<b;j++){
+ vertex.fromBufferAttribute(src.position,j)
+ const d=Math.hypot(vertex.x-x,vertex.y-y,vertex.z-z)
+ const fold=travel*(1-smooth(d,r*.45,r*1.48))
+ if(!fold)continue
+ const crease=Math.sin(vertex.x*2.7+vertex.y*1.9+vertex.z*.71)
+ const lip=fold*r*Math.max(0,crease)*smooth(d,r*.45,r*.8)
+ if(band.kind==='deck')vertex.y+=lip*.61-fold*r*(.28+.09*crease)
+ else vertex.z+=e.side*(lip*.64-fold*r*(.22+.12*crease))
+ vertex.x+=Math.sign(vertex.x-x)*lip*.16
+ dst.position.setXYZ(j,vertex.x,vertex.y,vertex.z)
+ const shade=1-.73*fold
+ dst.color.setXYZ(j,src.color.getX(j)*shade,src.color.getY(j)*shade,src.color.getZ(j)*shade)
+ }
+ }
+ }
  for(const id of e.ids){
  const v=sections[id]
- if(!v)continue
+ if(!v||v.kind==='sternframe')continue
  const {kind,center,size,bounds}=v
- const seed=Math.sin(id*39.13),side=Math.sign(center.z)||e.side
+ // A derrick carried away by its mast follows that mast's hinge,
+ // including the delay and axis. An isolated boom can still fall alone.
+ const mast=kind==='derrick'?e.ids.map(i=>sections[i]).find(q=>q.name==='mast '+v.name.split(' ')[1]):null
+ const hinge=mast||v
+ const seed=kind==='rudder'?.5:Math.sin(hinge.id*39.13),side=Math.sign(hinge.center.z)||e.side
  const u=Math.max(0,age-.16*(1+seed))
  const fall=smooth(u,0,1.3+.38*seed)
  const tall=tower.has(kind),fixed=heavy.has(kind)
@@ -123,11 +160,12 @@ export function damagedMesh(owner,s,time){
  const stay=kind==='fitting'&&size.length()>12
  const gone=fly&&(u>2.6||plate&&u>.46||stay&&u>.29)
  pivot.copy(center);offset.set(0,0,0)
+ if(kind==='rudder')pivot.set(s.type===2||s.type===3?71:73,-3.82,0)
  let squash=1,angle=0
  axis.set(1,0,.24*seed).normalize()
  if(tall){
- pivot.y=bounds.min.y
- if(kind==='derrick')pivot.x=Number(v.name.split(' ')[1])
+ pivot.copy(hinge.center);pivot.y=hinge.bounds.min.y
+ if(kind==='derrick'&&!mast)pivot.x=Number(v.name.split(' ')[1])
  angle=side*(1.46+.16*seed)*fall
  offset.y=-.63*fall
  if(kind==='funnel'&&s.bridgeDamage)offset.y-=Math.max(0,bounds.min.y-(s.type===1?10:12))*fall

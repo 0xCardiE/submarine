@@ -5,7 +5,7 @@ const src=require('esbuild').buildSync({stdin:{contents:"export * from './restin
 new Function('module',src.outputFiles[0].text)(api)
 const {loadWorld,bedField,landing,shipModel,sizeOf,flooding,Vector3,Euler}=api.exports
 loadWorld().then(()=>{
- let frames=0,worst=100
+ let frames=0,worst=100,cases=0
  for(let type=0;type<6;type++){
  const s={x:-83130,z:12210,type,course:90,seed:8,scars:[{x:-27,side:1}]}
  const bed=bedField(s.x,s.z),geo=shipModel(type).geometry.attributes.position
@@ -16,8 +16,8 @@ loadWorld().then(()=>{
  const key=v.toArray().join()
  if(!seen.has(key)){vertices.push(v);seen.add(key)}
  }
- for(const split of type===1?[0,1]:[0])for(const sec of [43,50,59,65,75.9,82,90,100,105]){
- const f=sec/105,pose=flooding(s,f)
+ for(const course of [0,37,79,90,129,161,210,282,315])for(const split of type===1?[0,1]:[0])for(const sec of [43,50,59,65,75.9,82,90,100,105]){
+ s.course=course;if(sec===105)cases++;const f=sec/105,pose=flooding(s,f)
  const rest=landing(s,f,pose.drop*sizeOf[type],pose.pitch,pose.roll,split)
  const rot=new Euler(rest.roll,rest.yaw,rest.pitch,'YXZ')
  for(const part of rest.parts){
@@ -36,6 +36,6 @@ loadWorld().then(()=>{
  }
  }
  }
- console.log(frames,'poses, worst clearance',worst)
+ console.log(cases,"sinkings",frames,'poses, worst clearance',worst)
  assert(worst>=-.06)
 })

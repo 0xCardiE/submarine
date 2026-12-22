@@ -11,3 +11,5 @@ __pycache__/
 /src/*.jpg
 /test-results/
 /playwright-report/
+
+/src/local/

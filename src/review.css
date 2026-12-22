@@ -1,0 +1,44 @@
+/* Simulation review */
+#bench{display:grid;grid-template-columns:clamp(245px,24vw,365px) 1fr;height:100dvh;background:#0b1920;color:#e3e5d6}
+#bench aside,#inspectArea{min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px;padding:18px}
+#bench aside{background:#10242e;border-right:1px solid #38474a}
+#bench .row{justify-content:space-between;gap:6px;flex-wrap:wrap}
+#bench button{border:1px solid #476067;font-size:15px;letter-spacing:.7px;padding:7px 11px}
+#bench button.selected{background:#ffcf80;color:#142930}
+#bench input:not([type=range]){background:#08171d;border:1px solid #476067;border-radius:4px;padding:10px;font:12px M;color:#f0ede0;min-width:100px}
+#bench #catalog{overflow:auto;scrollbar-color:#586962 #0d1d25;scrollbar-width:thin;flex:1}
+#catalog small{margin:18px 8px 8px;color:#93cdc6}
+#bench #catalog button{justify-content:start;width:100%;border:0;font:13px M;letter-spacing:0;text-transform:none;text-align:left;padding:9px}
+#catalog .current{background:#314048;color:var(--gold)}
+#catalog .Fix{color:#ffa988}#catalog .Pass{color:#8adfc7}
+#stage{min-height:125px;flex:1;position:relative;background:radial-gradient(#1b3943,#061116);border:1px solid #46616a;overflow:hidden;border-radius:5px}
+#preview,#message{position:absolute;inset:0;width:100%;height:100%}
+#message{display:grid;place-items:center;padding:18px;text-align:center;color:#ffcf80}
+#bench [hidden]{display:none}
+#inspectArea{overflow:auto}
+#bench #seek,#bench #notes{flex:1;min-width:88px}
+#bench #subject{color:#ffd48e;font-size:28px}
+#criterion{line-height:1.55}
+#bench small{line-height:1.55;letter-spacing:1px}
+#bench #seek{cursor:pointer;accent-color:#ffc670}
+#bench input::placeholder{color:#a7b3b6}
+#title{overflow-y:auto}
+@media(max-width:760px){
+#bench{grid-template-columns:1fr;grid-template-rows:35dvh 65dvh}
+#bench aside,#inspectArea{padding:9px;gap:6px}
+#bench button{padding:5px 8px;font-size:14px}
+#bench aside{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto auto auto 1fr}
+#bench h2{margin:0;font-size:18px}
+#bench #subject{font-size:21px}
+#bench small{font-size:10px}
+#bench #storage{display:none}
+#bench #criterion{font-size:11px}
+}
+#exercise{position:absolute;inset:0;border:0;transform-origin:top left;background:#08151b}
+#bench.expanded{display:block}
+#bench.expanded aside,#bench.expanded #inspectArea>:not(#stage,#liveTools){display:none}
+#bench.expanded #inspectArea{height:100dvh;padding:4px;gap:4px}
+#bench.expanded #liveTools{justify-content:end}
+#liveTools small{margin-right:auto}
+#bench #filters button{flex:1;padding:6px 3px;font-size:14px}
+#bench #transport button{padding:6px 8px}

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {stays,deckHeight,hullWidth,sizeOf} from './fleet'
-import {lost} from './breakage'
+import {lost,fireRoot} from './breakage'
 
 // A single line batch for the stays, spray streaks and sparks of nearby ships.
 export function details(scene){
@@ -61,7 +61,7 @@ export function details(scene){
  }
  }
  const hit=s.scrape,age=hit?p.time-hit.time:10
- if(age<1.6&&age>=0){
+ if(age<1.6&&age>=0&&hit.force>.5){
  const a=mat(hit.x)
  for(let j=0;j<90;j++){
  const u=age-j*.006
@@ -72,6 +72,40 @@ export function details(scene){
  }
  }
  if(below)return
+ // A moving stream from the clear side of the deck to the active fire.
+ if(s.sunk==null&&s.fires?.length&&s.control?.work>0&&p.time>=s.control.ready){
+ const m=fireRoot(s,g.children[0].geometry,s.fires[0])
+ const x=m.x+(m.x>0?-11:11),z=-Math.sign(m.z||1)*Math.min(5,hullWidth(s.type,x)*.7)
+ const y=deckHeight(s.type,x)+1
+ const jet=(q,j)=>v.set(x+(m.x-x)*q,y+(Math.max(m.y,deckHeight(s.type,m.x))-y)*q+(19+j*.31)*q*(1-q)+q*q*.24*Math.sin(j+t*14+q*7),
+ z+(m.z-z)*q+q*Math.sin(t*2.7)).applyMatrix4(mat(x))
+ for(let j=-1;j<=1;j++)for(let i=0;i<32;i++){
+ const q=(i/32+t*1.6+j*.009)%1
+ w.copy(jet(q,j));jet(Math.min(1,q+.025),j)
+ line(w,v,i%3?0xb6d8df:0xf5ffff)
+ }
+ }
+ // Fine bow spray follows the actual crest on either side. Suppress the
+ // sheet as the stem emerges, with droplets arcing aft under gravity.
+ if(speed>1.8&&s.sunk===null&&(s.d??0)<480){
+ const m=mat(-65),drive=Math.min(1.3,speed/8)
+ for(const side of [-1,1]){
+ const z=side*hullWidth(s.type,-65)
+ v.set(-65,0,z).applyMatrix4(m)
+ const level=sample(p.x+v.x,p.z-v.z)
+ const load=drive*Math.max(0,Math.min(1.45,.79+(level-v.y)*.37))
+ if(load<.1)continue
+ for(let j=0;j<44*load;j++){
+ const u=(t*1.35+.618*j)%1,spread=.55+.45*Math.sin(j*23)**2
+ const spray=q=>{
+ const x=-68+5*Math.sin(j*7)+q*speed*.89
+ v.set(x,0,side*(hullWidth(s.type,x)+q*4*load*spread)).applyMatrix4(m)
+ v.y=level+.08+load*spread*7.6*q*(1-q)
+ }
+ spray(u);w.copy(v);spray(u+.021);line(w,v,j%3?0x9ebdc6:0xdbedee)
+ }
+ }
+ }
  // Water entering a torn plate falls from its jagged upper edge.
  for(const m of s.scars||[]){
  if(m.r<1.6||m.y-m.r>4)continue

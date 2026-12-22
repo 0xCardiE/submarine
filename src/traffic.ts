@@ -1,5 +1,11 @@
+import {helm as steer,engine,underway} from './handling'
+import {captain,condition,decide,escapeIntent,remember,risks,safeLeg,seaLeg,steerClear} from './decisions'
+import {escapeHelm,wakeTurn,alertHelm,temperament} from './seamanship'
+import {approach,passingOrders,passAlongside} from './passing'
+import {clearWater,contactSense} from './lookout'
+import {conditions,visibility} from './conditions'
 import {classes,cruise,knot} from './ships'
-import {stepGuard,shipSpeed,alarm,recall} from './encounter'
+import {stepGuard,shipSpeed,alarm,recall,warnMerchant} from './encounter'
 import {land,dist,az,clamp,delta,wrap,move} from './world'
 import lanes from './lanes.json'
 export const docks=lanes.docks
@@ -31,34 +37,118 @@ export function sector(area){
  const offset=area===3?1050:0
  return {offset,base:lineAt(index,offset),name:r.origin,objective:v,out:[...r.points.slice(1,v.j),{x:v.x,z:v.z}],index,d}
 }
-// A displaced merchant turns back toward a moving point on its own route.
+// Pick a fixed intercept on a safe outbound leg. Do not chase a moving point
+// behind the ship. Validate the approach AND the lane after joining.
+function rejoin(p,s,threats){
+ const r=routes[s.line],stay=dwell(s),period=2*(r.length+stay)
+ const at=repeat(s.progress,period),reverse=at>=r.length+stay
+ const pos=reverse?Math.max(0,2*r.length+stay-at):Math.min(at,r.length)
+ const damage=condition(s)<.6||s.engineDamage||s.burning
+ const choices=[]
+ const radius=dist(s,lineAt(s.line,pos))
+ for(const sign of [reverse?-1:1,reverse?1:-1]){
+ const divert=sign!==(reverse?-1:1)
+ const left=sign>0?r.length-pos:pos
+ const along=Math.min(left,Math.max(4500,radius+4200))
+ const stride=Math.max(300,along/26)
+ for(let offset=Math.min(left,300);;offset=Math.min(along,offset+stride)){
+ const mark=pos+offset*sign
+ const dest=lineAt(s.line,mark)
+ const ahead=lineAt(s.line,mark+sign*900)
+ if(safeLeg(s,dest,threats)&&safeLeg(dest,ahead,threats)&&seaLeg(s,s,dest)){
+ const turn=Math.abs(delta(az(s,dest)-s.course))
+ const remaining=left-offset
+ const portBias=damage||s.type===4?Math.min(9000,remaining)*.37:0
+ const cost=dist(s,dest)+turn*(s.type===2?10:4)+portBias+
+ (divert?(damage?350:s.type===1?950:2000):0)
+ choices.push({x:dest.x,z:dest.z,cost,divert,progress:sign>0?mark:2*r.length+stay-mark,
+ destination:sign>0?r.destination:r.origin})
+ }
+ if(offset>=along)break
+ }
+ }
+ choices.sort((a,b)=>a.cost-b.cost)
+ s.options=choices.filter((a,i)=>!i||a.divert!==choices[0].divert).slice(0,2)
+ const best=choices[0]
+ if(!best)return null
+ decide(s,p,best.divert?'Divert':'Rejoin',best.divert?'Safer return leg':'Clear approach and onward lane')
+ best.damaged=!!damage
+ s.destination=best.destination
+ return best
+}
 function breakAway(p,s,dt){
  if(s.type===3||(!s.breakAt&&!s.returning))return false
  const elapsed=p.time-s.breakAt
- let wanted,pace
- if(p.time<s.flee){
- const side=[-32,29,7,44][s.i%4]
- const turn=clamp((elapsed-s.i%3*1.6)/13,0,1)
- const escape=az(p,s)+side+17*Math.sin(elapsed*.083+s.i)
- wanted=wrap(s.breakOrigin+delta(escape-s.breakOrigin)*turn)
- pace=shipSpeed(s,s.independent??s.pace)
- s.returning=true;s.docked=false
+ if(s.danger&&p.depth<=1&&p.time-s.danger.time>=12&&dist(s,p)<Math.min(1450,visibility(conditions(p)).boat)&&clearWater(s,p)){
+ remember(s,p,p)
+ s.flee=Math.max(s.flee,p.time+48)
+ if(Math.abs(delta(s.escapeCourse-az(p,s)))>65)s.escapeCourse=az(p,s)
+ }
+ const threats=risks(s,p)
+ const evade=wakeTurn(p,s)
+ if(s.join&&!safeLeg(s,s.join,threats))delete s.join
+ if(s.join&&(s.join.damaged!==!!(condition(s)<.6||s.engineDamage||s.burning)))delete s.join
+ if(!s.join&&p.time>=s.flee&&p.time>=(s.checkLane||0)){
+ s.checkLane=p.time+18
+ s.join=rejoin(p,s,threats)
+ }
+ const dest=s.join
+ let pace=shipSpeed(s,s.independent??s.pace*(dest?1.14:1))
+ let wanted
+ if(evade!=null){
+ wanted=evade
+ decide(s,p,'Evade','Wake sighted')
+ }else if(!dest){
+ s.escapeCourse??=s.danger?az(s.danger,s):s.course
+ wanted=escapeHelm(s,p,elapsed)
+ if(p.time>=s.respondAt){
+ if(!s.intent||p.time>=s.intent.until){
+ s.intent={until:p.time+2,heading:escapeIntent(p,s,wanted,threats)}
+ }
+ wanted=s.intent.heading
+ }
+ const ramp=clamp((p.time-(s.respondAt??s.breakAt))/9,0,1)
+ const variation=1-(s.type===2?.01:.04+.04*(p.difficulty??1))*(.5+.5*Math.sin(elapsed*.119+temperament(s)*6))
+ pace=Math.min(pace,shipSpeed(s,s.pace)*(1-ramp)+pace*ramp*variation)
  }else{
- const dest={...s};locate(dest,0)
- pace=shipSpeed(s,s.independent??s.pace*1.14)
- if(dist(s,dest)<=pace*dt){s.breakAt=0;s.returning=false;s.alarm=false;s.warned=false;return false}
- wanted=az(s,dest);if(dist(s,dest)<26)s.course=wanted
+ if(dist(s,dest)<=Math.abs(underway(s))*dt+.15){
+ s.progress=dest.progress;s.breakAt=0;s.returning=false;s.alarm=false;s.warned=false
+ s.diverted=dest.divert
+ delete s.join;delete s.pilot;delete s.evasion
+ decide(s,p,'Recovering','Reached safe lane')
+ return false
  }
- const turnRate=[4,3,3.8,5,7,3.2][s.type]*dt
- s.course=wrap(s.course+clamp(delta(wanted-s.course),-turnRate,turnRate))
- s.goal=wanted
- for(const v of [0,35,-35,85,-85,140,-140,180]){
- const next=move(s,s.course+v,pace*dt),look=move(s,s.course+v,50)
- if(!land(next.x,next.z)&&!land(look.x,look.z)){
- Object.assign(s,next);s.course=wrap(s.course+v);if(v)s.breakOrigin=wrap(s.breakOrigin+v)
- break
+ wanted=az(s,dest)
+ }
+ // One nearby master can stand by a damaged merchant after the threat
+ // recedes. Break off on a new alarm or when the casualty is beyond help.
+ if((p.difficulty>=2||captain(s)==="Protective")&&s.type!==2&&s.danger&&p.time-s.danger.time>55&&dist(s,s.danger)>950&&s.hp>.75*s.maxHp){
+ const casualty=p.ships.find(a=>a.convoy===s.convoy&&a.type!==3&&a.sunk===null&&a.hp<.48*a.maxHp&&
+ a.hp>.16*a.maxHp&&dist(s,a)<510&&!a.burning&&(!a.helperUntil||a.helperUntil>p.time&&a.helper===s.i))
+ if(casualty){
+ casualty.helper=s.i;casualty.helperUntil??=p.time+24+24*temperament(s)
+ if(dist(s,casualty)<300&&!s.burning&&dist(s,s.danger)>1250)casualty.aidUntil=p.time+2
+ if(dist(s,casualty)>160){pace*=.55;decide(s,p,"Stand by","Damaged convoy member")}
  }
  }
+ if(dest&&evade==null&&s.decision?.order==='Evade')decide(s,p,dest.divert?'Divert':'Rejoin','Wake passed')
+ const near=dest&&evade==null&&dist(s,dest)<Math.max(22,pace*10)
+ const order=steerClear(p,s,wanted,pace,evade==null?threats:[],evade!=null)
+ pace*=order.scale
+ const helm=near?wanted:order.angle
+ s.goal=helm
+ const error=Math.abs(delta(helm-s.course))
+ if(dest&&evade==null){
+ // Begin slowing before the intercept, leaving room to swing onto the lane.
+ const distance=dist(s,dest)
+ pace=Math.min(pace,Math.sqrt(.11*distance+(error<10?s.pace*s.pace:0)))
+ if(error>12)pace=Math.min(pace,distance*.008)
+ }
+ if(error>60)pace*=.4
+ steer(s,helm,dt)
+ const next=move(s,s.course,engine(s,pace,dt)*dt)
+ if(!land(next.x,next.z))Object.assign(s,next)
+ else {s.motionSpeed=0;delete s.pilot}
  return true
 }
 // Progress uses metres throughout the round trip, including the two port calls.
@@ -73,7 +163,7 @@ function locate(s,dt){
  s.destination=reverse?r.origin:r.destination
  s.x=at.x;s.z=at.z
  const direction=wrap(at.course+(reverse?180:0))
- s.course=dt?wrap(s.course+clamp(delta(direction-s.course),-dt*4,dt*4)):direction
+ if(!dt)s.course=direction
  s.goal=direction
 }
 // Fictional service timetables. Each column sails at the speed of its
@@ -105,7 +195,7 @@ export function populate(p,prev=null){
  }
  if(prev){
  for(const old of prev.ships.filter(s=>s.convoy>0)){
- const s={...old,excursion:null,breakAt:0,returning:false,alarm:false,warned:false,i:p.ships.length,flash:-20,flee:0,known:false,observed:0}
+ const s={...old,motionSpeed:undefined,motionYaw:0,coverReport:null,radioOrder:null,nextReport:0,reviewLane:0,checkLane:0,reports:[],pilot:null,join:null,decision:null,decisions:[],options:[],alertness:0,pingAt:null,echoUntil:0,danger:null,evasion:null,seenWake:null,excursion:null,breakAt:0,returning:false,alarm:false,warned:false,i:p.ships.length,flash:-20,flee:0,known:false,observed:0}
  if(s.sunk!==null)s.sunk=-100
  else{s.progress+=shipSpeed(s,s.pace)*(p.time-prev.time);locate(s,0)}
  p.ships.push(s)
@@ -133,20 +223,70 @@ export function convoyLimits(ships){
 export function advanceTraffic(p,dt,record){
  if(p.mode==='training')return
  const caps=convoyLimits(p.ships)
+ const orders=passingOrders(p.ships,p.time)
  for(let s of p.ships){
- if(s.sunk!==null||s.disabled)continue
+ if(s.sunk!==null)continue
+ if(s.disabled){decide(s,p,'Stopped','Propulsion lost');continue}
  // During an excursion the rendezvous must move slower than the ship.
+ if(s.radioOrder&&s.radioOrder.at<=p.time){
+ const msg=s.radioOrder;delete s.radioOrder
+ if(!s.docked&&(!s.danger||s.danger.time<msg.issued))warnMerchant(p,s,msg,true)
+ }
  const offRoute=s.excursion||s.returning||s.breakAt
- const cruise=Math.min(shipSpeed(s,s.pace),caps.get(s.convoy)??Infinity)
- s.progress+=dt*(s.docked?s.pace:offRoute?cruise*.5:cruise)
+ const order=orders.get(s)
+ if(offRoute){delete s.offset;delete s.passingUntil;s.hold=0}
+ const cruise=Math.min(shipSpeed(s,s.pace),caps.get(s.convoy)??Infinity)*approach(s,order,dt)
+ if(!offRoute&&!s.docked){
+ const evade=wakeTurn(p,s)
+ if(evade!=null){
+ const wake=s.evasion.origin??s
+ if(s.type===3){
+ s.excursion={x:s.x,z:s.z}
+ decide(s,p,'Evade','Incoming wake')
+ }else{
+ alertHelm({x:wake.x,z:wake.z,time:p.time,difficulty:p.difficulty},s)
+ remember(s,p,wake,true)
+ }
+ }
+ }
+ if(s.excursion)s.progress+=dt*cruise*.5
  if(s.excursion){
- const back={...s};locate(back,0)
+ const back={...s}
+ if(!p.escort||s.i!==p.guard&&s.i!==p.screen?.i){
+ const peers=p.ships.filter(a=>a.convoy===s.convoy&&a.line===s.line&&a.type!==3&&a.sunk===null&&!a.disabled&&!a.breakAt&&!a.docked)
+ if(peers.length){
+ const front=p.ships.find(a=>a.convoy===s.convoy&&a.type===3&&a.sunk===null&&!a.disabled)
+ back.progress=front===s?Math.max(...peers.map(a=>a.progress))+360:Math.min(...peers.map(a=>a.progress))-360
+ }
+ }
+ locate(back,0)
+ if(back.progress!==s.progress&&dist(s,back)<35)s.progress=back.progress
  s.excursion={x:back.x,z:back.z}
  if(stepGuard(s,p,dt))continue
  }
  if(s.line==null){s.line=lanes.groups[p.zone][s.i%4];s.progress=0}
+ if(!s.docked&&s.type!==3&&!s.breakAt&&s.reports?.length&&p.time>=(s.reviewLane||0)){
+ s.reviewLane=p.time+10
+ const ahead={...s,progress:s.progress+850};locate(ahead,0)
+ const hazards=risks(s,p)
+ if(!hazards.length){s.reports=[];delete s.danger;decide(s,p,'Underway','Reports expired')}
+ else if(!safeLeg(s,ahead,hazards)){
+ const q=hazards.find(q=>!safeLeg(s,ahead,[q]))
+ const previous=s.danger
+ alertHelm({x:q.x,z:q.z,time:p.time,difficulty:p.difficulty},s)
+ s.danger=previous
+ delete s.intent;delete s.pilot
+ }
+ }
+ const returning=!!(s.breakAt||s.returning)
  if(breakAway(p,s,dt))continue
+ if(s.docked)s.motionSpeed=0
+ const pace=s.docked?s.pace:engine(s,cruise,dt)
+ if(!returning)s.progress+=dt*Math.max(0,pace)
  locate(s,dt)
+ delete s.passingHeading
+ passAlongside(s,order,p.time,dt,pace)
+ steer(s,s.passingHeading??s.goal,dt)
  }
 }
 export function observe(s,p,dt){
@@ -190,26 +330,59 @@ export function routesOnChart(c,X,Y){
 // Fictional encounter states. Practice is isolated from live patrols.
 export function updateWatch(p,dt,record,speak){
  if(p.mode==='training'||p.end||p.assignment?.service!=null&&(p.assignment.service!==1||p.assignment.arrived))return false
- if(p.depth>0){
- if(p.exposed){
- p.exposed=false
- if(p.surfaceAlert){
- p.surfaceAlert=false
- if(p.incoming||p.pass){record('Submerged · escort still searching')}
- else{recall(p);speak('Back under cover.');record('Submerged · contact broken')}
+ p.exposed=p.depth<=1
+ const old=p.suspicion||0
+ p.suspicion=0
+ if(p.time<(p.coolOff||0))return false
+ const w=conditions(p)
+ let source=null
+ for(const s of p.ships){
+ if(s.sunk!==null||s.docked||s.disabled||p.assignment?.intro&&s.convoy)continue
+ const guard=s.type===3,d=dist(p,s)
+ if(d>3500){s.alertness=0;continue}
+ if(guard&&p.difficulty&&!s.bridgeDamage&&p.depth>1&&d<850&&
+ (p.escort&&(p.guard===s.i||p.screen?.i===s.i)||s.alertness>.32||p.difficulty>=2&&d<470)){
+ s.pingAt??=p.time+6+s.i%5
+ if(p.time>=s.pingAt){
+ s.echoUntil=p.time+2.6
+ s.pingAt=p.time+18-2*p.difficulty+4*temperament(s)
+ p.ping={time:p.time,bearing:az(p,s),range:d}
+ }
+ }else delete s.pingAt
+ if(s.excursion&&(p.guard===s.i||p.screen?.i===s.i)){s.alertness=0;continue}
+ const sample=contactSense(p,s,w)
+ const seconds=sample?.kind==='Lookout'?4:sample?.kind==='Radar'?7:sample?.kind==='Sonar'?4:11
+ s.alertness=clamp((s.alertness||0)+dt*(sample?
+ (.65+sample.strength*1.35)*(.85+.15*p.difficulty)/seconds:-.085),0,1)
+ if(p.escort){
+ // Other convoys keep their own lookouts while a pursuit is in progress.
+ if(s.alertness>=1&&sample&&p.time>=(s.nextReport||0)){
+ s.nextReport=p.time+25;s.alertness=0
+ const fix={x:p.x,z:p.z,error:sample.kind==='Engines'?220:65}
+ if(fix.error>100)Object.assign(fix,move(p,s.course,160))
+ alarm(p,s,record,fix)
+ }
+ continue
+ }
+ if(s.alertness>p.suspicion){
+ p.suspicion=s.alertness;source=s
+ if(sample)p.sensor=sample.kind
  }
  }
+ if(!source||p.escort)return false
+ if(p.suspicion<1){
+ if(old<.25&&p.suspicion>=.25){record(p.sensor+' · possible detection');return true}
  return false
  }
- p.exposed=true
- if(p.escort||p.time<(p.coolOff||0))return false
- const visitor=p.ships.filter(s=>(!p.assignment?.intro||!s.convoy)&&s.sunk===null&&!s.docked&&dist(p,s)<2400).sort((a,b)=>dist(p,a)-dist(p,b))[0]
- if(!visitor)return false
- alarm(p,visitor,record)
- if(!p.escort)return false
- p.surfaceAlert=true
+ const sensor=p.sensor
+ alarm(p,source,record,{x:p.x,z:p.z})
+ for(const s of p.ships)s.alertness=0
+ p.suspicion=0
+ if(!p.escort){p.coolOff=p.time+35;return true}
+ p.sensor=sensor
+ p.pulse=p.time+4
  speak('We have been spotted!')
- record('Spotted · '+identity(p.ships[p.guard])+' responding')
+ record(sensor+' contact · '+identity(p.ships[p.guard])+' responding')
  return true
 }
 
@@ -266,6 +439,7 @@ export function openCrossing(p){
  s.line=line;s.pace=pace;s.progress=along-lead+offset
  locate(s,0)
  }
+ if(p.difficulty>=1&&types.length>=3||p.difficulty>=2&&types.length===2&&!p.assignment)rearEscort(p)
  p.bearing=az(p,p.ships[0])
  const r=routes[line]
  p.crossing={x:centre.x,z:centre.z,at:p.time+lead/pace,side:side===1?'right to left':'left to right',route:r.origin+' → '+r.destination,knots:Math.min(...knots)}
@@ -298,4 +472,16 @@ export function ferries(time){
  const q=lineAt(id,away?(inbound?duration-pos:pos)*5.5:0)
  return {...q,course:q.course+(inbound?180:0),moving:away&&pos<duration}
  })
+}
+
+// Place a rear escort on the same navigable lane behind the last merchant.
+export function rearEscort(p){
+ const group=p.ships.filter(s=>!s.convoy)
+ const guard=group.find(s=>s.type===3)
+ if(!guard||group.filter(s=>s.type===3).length>1)return
+ const progress=Math.min(...group.map(s=>s.progress))-330
+ const rear={...guard,name:'Bora',i:p.ships.length,progress,independent:cruise(3,p.episode+3)}
+ locate(rear,0)
+ p.ships.push(rear)
+ if(p.mode==='battle')p.quota=p.ships.length
 }

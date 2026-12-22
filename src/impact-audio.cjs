@@ -33,8 +33,8 @@ window.sample=async()=>{
  const data=Buffer.from(await p.evaluate(()=>window.sample()),'base64')
  const pcm=new Int16Array(data.buffer,data.byteOffset,data.length/2)
  const rms=(a,b)=>{const block=pcm.slice(a*88200,b*88200);return Math.sqrt(block.reduce((s,x)=>s+x*x,0)/block.length)/32768}
- console.log('Muzzle, pause, impact, collapse, tail',rms(0,.15),rms(1.43,1.54),rms(1.71,1.9),rms(3.1,3.35),rms(5.5,6))
- assert(rms(1.71,1.9)>rms(1.43,1.54)*2&&rms(3.1,3.35)>rms(5.5,6)*2)
+ console.log('Muzzle, pause, impact, collapse, tail',rms(0,.15),rms(1.43,1.54),rms(2.72,2.92),rms(4.1,4.35),rms(5.5,6))
+ assert(rms(2.72,2.92)>rms(1.43,1.54)*2&&rms(4.1,4.35)>rms(5.5,6)*2)
  if(process.argv[2])require('node:fs').writeFileSync(process.argv[2],data)
  }finally{await b.close()}
 })()

@@ -1,3 +1,4 @@
+import {classes} from './ships'
 import {voyages} from './voyages'
 import {scenes} from './scenes'
 
@@ -35,7 +36,7 @@ Submerged glass|Dive past viewing depth and verify contacts disappear.
 Recognition|Hold a ship in view. Check class, speed, tonnage and estimated distance.
 Log contact|Mark the sighting and check the log or objective.
 Hydrophones|Sweep across a bearing, listen and verify plotted reports.
-Silent running|Toggle and check speed order and listening conditions.
+Silent running|Slow to 3 kt. Check that silent running starts automatically, then increase speed to leave it.
 Convoy formation|Watch the fastest ship keep pace with the slowest.
 Merchant evasion|Disturb a group and check separation and turns.
 Damage slowdown|Compare the same contact before and after a hit.
@@ -155,3 +156,30 @@ checks.push(
  ['Ship detail','Curved wake','Follow the stern through the turn. The old wake should remain behind on the water.',24],
  ['Ship detail','Power failure','Watch the lights flicker and go out as water climbs the hull. Check the flag and stays.',32],
  ['Ship detail','Seabed impact','Check for suspended sediment and trapped air as the wreck settles.',34])
+checks.push(['Debrief','Battle replay','Jump to a torpedo hit, inspect the escort response, change playback speed and compare the full track.',0])
+checks.push(
+ ['Flooding','Forward breach','At 2 s a torpedo tears open the forward spaces. Watch trim, list, the waterline and the bow plunge.',112],
+ ['Flooding','Aft breach','Compare the same damage aft. The stern loses buoyancy first.',112],
+ ['Flooding','Pump recovery','A smaller single opening admits water. Pumps arrest the list while the plate damage remains.',68],
+ ['Flooding','Bow wave','Compare the spray and wash under acceleration and during the run down.',28])
+checks.push(
+ ['Watchkeeping','Local forecast','Open WX on the chart. Compare both sight ranges, switch on the circles and advance time.',0],
+ ['Watchkeeping','Lose the escort','Run silent for six seconds at 24 m. Watch the chart change to SEARCHING. Increase speed to regain contact.',0],
+ ['Watchkeeping','Passing ships','Watch both bridges turn to starboard, pass port to port and settle back on course.',114],
+ ['Watchkeeping','Crossing lanes','The ship with traffic on its right should slow and pass behind the other vessel.',148],
+ ['Watchkeeping','Incoming squall','Compare the same two contacts as rain and mist reduce visibility. Check the distant ship fades first.',32])
+checks.push(
+ ['Patrol tools','Passive plot','Listen, then plot the report. At 24 m on Advanced the estimated fix has a growing uncertainty circle. A missed scan keeps the previous fix.',0],
+ ['Patrol tools','Passage planning','Compare Full, Cruise and Silent running. Check the arrival estimate and reserves, then follow both legs.',0],
+ ['Patrol tools','Rescue approach','Select SOS on the chart. Approach the group slowly on the surface, then recover them and check the roster.',0],
+ ['Aftermath','Drifting cargo','Watch for striped lifebelts, banded barrels, crates and boards moving away from the sinking site.',64],
+ ['Aftermath','Fire across the slick','Watch oil drift, ignite and spread to a second slick. Scrub back to compare the two pools before ignition.',80])
+checks.push(
+ ['Opponent behaviour','Angled interception','Watch the destroyer approach from the side. Try a shot at its current bearing, then restart and allow for the turn.',0],
+ ['Opponent behaviour','Scatter and regroup','Follow the merchants at 5×. Compare their headings and speed changes. Watch how they rejoin beyond the reported danger.',0],
+ ['Opponent behaviour','Wake lookout','Ultimate difficulty. Align the bow with the approaching escort and fire. Watch for a delayed turn as the wake gets closer.',0])
+classes.forEach(({name})=>checks.push(['Steering gear',name+' · rudder','Inspect the rising stern. Follow the fixed bearing into the hull as the blade swings through both turns. Check clearance behind the screws.',15]))
+checks.push(
+ ['Damage control','Tank flashover','Watch the next compartment erupt at 17 seconds and check both fires stay attached.',32],
+ ['Damage control','Containment','Look for the stream across the deck after eight seconds. Watch the crew contain the fire.',32])
+checks.push(['Opponent behaviour','Paired escorts','Watch one destroyer close while the other screens the merchants. Disable the lead ship and watch for a handover.',0])

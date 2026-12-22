@@ -1,3 +1,4 @@
+import {clearWater,machinery,quietGain} from './lookout'
 import {az,delta,move,dist,wrap,clamp} from './world'
 import {conditions} from './conditions'
 import {alarm} from './encounter'
@@ -23,14 +24,16 @@ export function disruption(p,s){
  p.fronts[s.destination]=Math.min(4,1+(p.fronts[s.destination]||0))
 }
 export function hydro(p){
- const dial=p.listenAt??p.heading
+ const dial=p.listenAt??p.heading,sea=conditions(p),mask=(p.systems?.loss[12]||0)/80+machinery(p)*.49+sea.storm*.13
  return p.ships.filter(s=>s.sunk===null&&!s.docked&&dist(p,s)<5400).map(s=>{
  const offset=delta(az(p,s)-dial),d=dist(p,s)
- const strength=clamp(1-d/5600-Math.abs(p.speed)*.038+(p.quiet?.15:0),0,1)
+ const shaft=clamp(Math.abs(s.lastDrive??s.pace??5)/6,0,1)
+ const source=s.disabled?.19:.54+.52*shaft
+ const strength=clamp((1-d/5600)*source-mask+.13*quietGain(p),0,1)*(clearWater(p,s)?1:.12)
  return {s,offset,strength,signal:strength*Math.exp(-(offset*offset)/180)}
  }).filter(q=>q.strength>.08).sort((a,b)=>b.signal-a.signal)
 }
-export function airWatch(p,record,slow,call){
+export function airWatch(p,record,slow,call,burst=()=>{}){
  if(p.mode!=='career'||p.patrol<3||p.end||p.assignment?.intro)return
  p.nextFlight??=p.time+280
  if(!p.flight&&p.time>=p.nextFlight){
@@ -53,6 +56,28 @@ export function airWatch(p,record,slow,call){
  q.seen=true;slow();record('Air patrol sighted us · dive');call('We have been spotted!')
  const escort=p.ships.find(s=>s.type===3&&s.sunk===null&&dist(s,p)<3500)
  if(escort)alarm(p,escort,record)
+ }
+ // Automatic crew defence. Keep the forward sector clear of the bridge.
+ const range=dist(at,p)
+ const relative=delta(az(p,at)-p.heading)
+ q.aiming=q.seen&&!q.broken&&!p.holdAA&&!p.depth&&!p.dive&&range<970&&Math.abs(relative)>64&&(p.systems?.loss?.[19]||0)<80
+ if(q.aiming){
+ q.aaYaw=Math.PI-relative*Math.PI/180
+ q.aaPitch=Math.atan2(187,range)
+ if(!q.drop&&p.time>=(q.burst??-10)+1.85){
+ q.burst=p.time;burst()
+ if(!q.opened){q.opened=true;record('AA crew engaging')}
+ if(Math.random()<[.075,.115,.16][p.model??1]){
+ q.broken=true
+ record('Aircraft breaking off · AA fire')
+ }
+ }
+ }
+ if(q.broken){
+ q.heading=wrap(q.heading+Math.min(1.5,(age-(q.lastAge??age))*7))
+ q.lastAge=age
+ Object.assign(q,move(at,q.heading+180,age*63))
+ return
  }
  if(q.seen&&!q.drop&&age>43&&p.depth<10){
  q.drop=move(at,q.heading,188);q.when=p.time+4

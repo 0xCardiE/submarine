@@ -51,7 +51,7 @@ export function startSound(){
  const d=ir.getChannelData(channel)
  for(let j=1300;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.exp(-7*j/d.length)
  }
- room.buffer=ir;const wet=ac.createGain();bedWet=wet;wet.gain.value=.18;room.connect(wet);wet.connect(bus)
+ room.buffer=ir;const wet=ac.createGain();bedWet=wet;wet.gain.value=.18;room.connect(wet);wet.connect(filter)
  let buf=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=buf.getChannelData(0)
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
  rumble=buf
@@ -63,7 +63,8 @@ export function mix(p,playing,station='view'){
  if(!ac)return
  let now=ac.currentTime,under=p.depth>.1,throttle=Math.abs(p.speed)/15
  motor.playbackRate.setTargetAtTime((under?.68:.87)+throttle*.75+.014*Math.sin(now*3),now,.07)
- gain.gain.setTargetAtTime(playing?(.13+throttle*.53)*(under?.58:1):0,now,.08)
+ const vibration=Math.max(...(p.systems?.loss.slice(0,4)||[0]))*.002*throttle
+ gain.gain.setTargetAtTime(playing?(.13+throttle*.53+vibration*Math.sin(now*13)+(p.systems?.pumps?.12:0))*(under?.58:1):0,now,.08)
  const {rain,storm}=conditions(p)
  soundscape(p,station,now,playing,storm)
  water.gain.setTargetAtTime(playing?(under?p.depth>12?.11:.35:1)*(.73+.52*storm):0,now,.08)
@@ -73,18 +74,27 @@ export function mix(p,playing,station='view'){
  const q=hydro(p)[0]
  nextScrew=now+.2
  if(q?.signal>.04){
- const beat=[.39,.46,.24,.17,.48,.33][q.s.type]
- nextScrew=now+beat
  const pan=Math.max(-1,Math.min(1,q.offset/12))
- for(let i=0;i<3;i++)layer(61+22*i+q.s.type*4,5+i,.68*q.signal/(i+1),.027,beat,.022*i,pan,.83)
+ nextScrew=now+signature(q.s,'hydro',0,pan,q.signal)
  }
  }
  if(p.flight?.at&&now>nextFly){
  nextFly=now+.29
  const d=dist(p,p.flight.at)
  const amp=Math.max(0,1-d/2350)*(under?.22:1)
- for(let i=1;i<=4;i++)layer((p.time-p.flight.start<46?91:72)*i,16,amp*.74/i,.12,.43,0,Math.tanh((p.time-p.flight.start-46)*.11))
+ const pass=Math.tanh(((p.flight.at.x-p.x)*Math.sin(p.flight.heading*Math.PI/180)+(p.flight.at.z-p.z)*Math.cos(p.flight.heading*Math.PI/180))/380)
+ detail('plane',0,bearingPan(p,p.flight.at),amp,0,1-pass*.16)
  }
+ if(Math.abs(p.speed)>.3&&now>=nextProp){
+ nextProp=now+(detail('screw',0,0,Math.min(.74,Math.abs(p.speed)/20),3,.62+Math.abs(p.speed)*.063,p.flood?.[4]>10)??.5)
+ }
+ if(!under&&storm>.24&&now>nextWind){detail('wind',0,Math.sin(now),storm);nextWind=now+2.3}
+ if(station==='scope'){
+ if(previous!=='scope')detail('scope')
+ else if(Math.abs(p.bearing-priorAngle)>.25&&now>nextGear){detail('rotate');nextGear=now+.24}
+ priorAngle=p.bearing
+ }
+ previous=station
  mechanical(p,now)
  quayside(p,now)
  if(now>nextCreak){
@@ -156,6 +166,7 @@ async function playEffect(name:keyof typeof effects,level:number){
  node.start()
 }
 export function depthSound(down){
+ detail('vent',0,down?-.24:.24,.63)
  playEffect(down?'dive':'rise',.76)
 }
 export function breach(){playEffect('breach',.88)}
@@ -177,49 +188,48 @@ function ringSteel(hz,level,delay,decay,pan){
  tone.connect(amp);amp.connect(lr);tone.start(start);tone.stop(start+life+.01)
  }
 }
-// A struck plate has several closely spaced bending modes. Paired modes
-// beat against each other while the high edge chatter dies out first.
-function plateStrike(delay,pan,level,pitch){
- const start=ac.currentTime+delay,lr=ac.createStereoPanner()
- lr.pan.value=pan;lr.connect(ambience);lr.connect(room)
- for(const [hz,amp,tail] of [
- [174,.17,1.22],[312,.12,1.68],[511,.105,1.98],[517,.066,1.68],
- [866,.12,2.25],[875,.076,1.95],[1327,.11,1.75],[1673,.086,1.22],
- [2134,.099,1.34],[2151,.065,.97],[3089,.067,.83],[3992,.052,.59],[5321,.041,.37]
- ]){
- const tone=ac.createOscillator(),v=ac.createGain()
- const t=start+Math.random()*.004,peak=amp*level*(.79+.41*Math.random())
- tone.frequency.value=hz*pitch
- v.gain.setValueAtTime(0,t)
- v.gain.linearRampToValueAtTime(peak,t+.001)
- v.gain.exponentialRampToValueAtTime(peak*.26,t+tail*.145)
- v.gain.exponentialRampToValueAtTime(peak*.001,t+tail)
- tone.connect(v);v.connect(lr);tone.start(t);tone.stop(t+tail)
- }
-}
 export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  if(!ac||!audible)return
- const a=1/(1+d/1600),lag=Math.min(3.2,d/510)
+ const a=1/(1+d/1600),lag=travel(d)
  const place=offset=>Math.max(-1,Math.min(1,pan+offset*(1-Math.abs(pan))))
- // Compress the acoustic delay for the visual impact, leaving a later echo.
- const strike=Math.min(.18,d/2600)
+ if(kind==='ping'){
+ ringSteel(840,.065*a,0,.92,pan)
+ ringSteel(835,.019*a,.31,1.35,pan)
+ return
+ }
+ const strike=lag
+ if(kind==='charge'||kind==='torpedo'||kind==='storm'||kind==='fire'){
+ detail(kind,d,pan,1,0,1,false,lag);return
+ }
+ if(kind==='splash')detail('surf',d,pan,1,0,1,false,lag)
  if(kind==='collision'){
- layer(82,1.3,7,.01,1.8,0,pan,.51)
- layer(483,2,2.4,.015,.96,.04,pan,.35)
- ringSteel(142,.27,.03,2,pan)
- layer(1060,12,1.9,.13,1.25,.04,pan,.38)
+ detail('scrape',d,pan,1,0,1,false,lag)
+ layer(82,1.3,7*a,.01,1.8,lag,pan,.51)
+ layer(483,2,2.4*a,.015,.96,lag+.04,pan,.35)
+ ringSteel(142,.27*a,lag+.03,2,pan)
+ layer(1060,12,1.9*a,.13,1.25,lag+.04,pan,.38)
  return
  }
  if(kind==='shell'){
- const pitch=.87+.25*Math.random()
- layer(4380*pitch,.92,1.93*a,.0006,.135,strike,pan,.83)
- layer(1910*pitch,2.9,1.83*a,.002,.32,strike+.003,pan,.67)
- plateStrike(strike+.003,pan,1.52*a,pitch)
- layer(129,1.1,5.6*a,.008,1.06,strike+.013,pan,.51)
- layer(65,1.4,4.6*a,.024,1.67,strike+.027,pan,.63)
- // Steel tearing away and the reflection from the rest of the ship.
- layer(3340*pitch,15,1.3*a,.033,.69,strike+.035,place(.13),.42)
- layer(683,1.3,1.04*a,.04,.89,strike+.16+lag*.14,place(-.24),.83)
+ // The pressure front arrives first. Air absorbs the sharp edge at range.
+ const pitch=.91+.18*Math.random(),edge=a/(1+d/680)
+ layer(3250*pitch,.57,1.55*edge,.001,.16,strike,pan,.41)
+ layer(815*pitch,.46,2.38*a,.003,.54,strike+.003,pan,.34)
+ // Broad mid-bass keeps the blast audible on small speakers.
+ layer(235*pitch,.63,4.4*a,.009,1.37,strike+.006,pan,.39)
+ layer(101*pitch,.78,7.6*a,.016,2.13,strike+.011,pan,.48)
+ layer(57*pitch,1.1,6.8*a,.042,3.18,strike+.025,pan*.73,.62)
+ // Delayed buckling and scattered fragments behind the blast.
+ ringSteel(151*pitch,.065*a,strike+.091,.85,pan)
+ for(let i=0;i<4;i++){
+ const offset=Math.random()-.5
+ layer(950+Math.random()*2400,2.4,.51*edge,.003,.33,strike+.09+i*.084+.05*Math.random(),place(offset*.4),.46)
+ }
+ // Rolling reflections spread outward from the hit.
+ for(let i=0;i<4;i++){
+ const at=strike+.105+lag*.075+i*.126+.038*Math.random()
+ layer((330-i*54)*pitch,.58,(2.25-i*.36)*a,.038,2.19,at,place(i%2?.38:-.38),.44)
+ }
  return
  }
  if(kind==='collapse'){
@@ -253,6 +263,9 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  for(let i=0;i<5;i++)layer(110+i*65,.65,1.45*a,.03,1.65,lag+.1+i*.089,place(i%2?.53:-.53))
  if(b){
  if(!d){
+ layer(68,.66,5.4,.009,1.57,.013,0,.48)
+ layer(240,3,1.93,.031,.61,.094,-.17,.43)
+ ringSteel(1120,.042,1.17,.46,.66)
  // Breech slide, brass bouncing starboard, ram and locking block.
  layer(790,2,.74,.02,.28,.29,-.16,.44)
  for(const [delay,gain] of [[1.17,.72],[1.37,.32],[1.55,.13]]){
@@ -264,11 +277,11 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  layer(195,2,1.6,.002,.28,3.39,-.08)
  }
  // A short crack, the deck vibrating, then a soft rolling echo.
- layer(3500,.8,.82,.001,.12)
- layer(73,1.6,3.8,.008,.53,.018)
- layer(315,1.1,.94,.045,1.05,.26,-.46)
- layer(188,1.3,1.18,.065,1.43,.47,.54)
- layer(2270,8,.63,.003,.38,.32);layer(460,4,1.1,.003,.26,.54)}
+ layer(3500,.8,.82*a,.001,.12,lag,pan)
+ layer(73,1.6,3.8*a,.008,.53,lag+.018,pan)
+ layer(315,1.1,.94*a,.045,1.05,lag+.26,place(-.46))
+ layer(188,1.3,1.18*a,.065,1.43,lag+.47,place(.54))
+ layer(2270,8,.63*a,.003,.38,lag+.32,pan);layer(460,4,1.1*a,.003,.26,lag+.54,pan)}
  return
  }
  if(kind==='dud'){layer(240,9,1.8*a,.007,.73,lag,pan);layer(900,.8,.58*a,.03,.35,lag,pan);return}
@@ -292,10 +305,12 @@ function stopVoice(){
  revision++;active?.stop();active=null;voiceTime=0
  if(ac)ambience.gain.setTargetAtTime(1,ac.currentTime,.12)
 }
-export async function reply(text){
+let nextDistantVoice=0
+export async function reply(text,range=0){
  const distant=['Help! Over here!','Over here!','Help us!'].includes(text)
  const urgent=['Depth charges!','Collision warning!','Incoming!','We have been spotted!','Damage reported!'].includes(text)
  if(!ac||!audible||!voiceOn||!clips[text]||(!urgent&&ac.currentTime<voiceTime))return
+ if(distant&&ac.currentTime<nextDistantVoice)return
  const id=++revision
  voiceTime=ac.currentTime+1.35
  try{
@@ -304,10 +319,23 @@ export async function reply(text){
  if(id!==revision)return
  active?.stop()
  const src=active=ac.createBufferSource(),g=ac.createGain()
+ src.buffer=buf
+ if(distant){
+ // Real seconds keep fast-forward quiet. Crew messages can interrupt.
+ nextDistantVoice=ac.currentTime+55
+ voiceTime=0
+ const fade=Math.max(0,1-range/450)
+ g.gain.value=.085*fade
+ const filter=ac.createBiquadFilter()
+ filter.type='lowpass';filter.frequency.value=950+850*fade
+ src.connect(filter);filter.connect(g)
+ }else{
  voiceTime=ac.currentTime+buf.duration+.12
  ambience.gain.setTargetAtTime(.42,ac.currentTime,.04)
- src.buffer=buf;g.gain.value=distant?.41:.93;src.connect(g);g.connect(bus)
- const send=ac.createGain();send.gain.value=distant?.57:.18;g.connect(send);send.connect(room)
+ g.gain.value=.93;src.connect(g)
+ }
+ g.connect(bus)
+ const send=ac.createGain();send.gain.value=.18;g.connect(send);send.connect(room)
  src.onended=()=>{g.disconnect();send.disconnect();if(active===src){active=null;ambience.gain.setTargetAtTime(1,ac.currentTime,.22)}}
  src.start()
  }catch{decoded.delete(text)}
@@ -319,6 +347,7 @@ function strain(s,progress,gain,pan){
  if(stage<0||progress>=1||lastStage.get(s)===stage)return
  lastStage.set(s,stage)
  const force=gain*(.65+progress)
+ if([2,5,8,11].includes(stage))detail('sink',0,pan,force)
  if(stage<10){
  const pitch=[197,263,178,225][stage%4]
  for(const ratio of [1,1.51,2.04,3.83]){
@@ -335,29 +364,28 @@ function strain(s,progress,gain,pan){
 }
 function mechanical(p,now){
  if(now>=nextBeat){
- const quiet=p.depth>0
- layer(quiet?79:145,2.3,.45,.012,.4)
- if(Math.random()<.24)layer(250+Math.random()*120,19,.52,.06,.64,.06,.47)
- nextBeat=now+(quiet?.66:.26)+Math.random()*.14
+ const rate=.72+Math.abs(p.speed)*.054
+ nextBeat=now+(p.depth>.1?.51:detail('diesel',0,0,.26+Math.min(.5,Math.abs(p.speed)*.035),0,rate)??.5)
  }
  if(now<nextField)return
  nextField=now+.34
  const under=p.depth>12?.31:1
- let roar=0,fire=0,side=0,pan=0
- for(const s of p.ships){
- const d=Math.hypot(s.x-p.x,s.z-p.z)
- if(d>3200)continue
- const gain=1/(1+(d/785)**2)
- if(s.sunk!=null)strain(s,(p.time-s.sunk)/duration(s),Math.sqrt(gain)*under,Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180))
- if(!s.docked&&s.hp>0){roar+=gain;pan+=gain*Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)}
- if(s.burning&&(s.hp||p.time-s.sunk<.58*duration(s))&&gain>fire){
- fire=gain;side=Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-p.bearing*Math.PI/180)
+ const close=p.ships.filter(s=>dist(s,p)<3200).sort((a,b)=>dist(p,a)-dist(p,b))
+ let heard=0
+ for(const s of close){
+ const d=dist(s,p),gain=1/(1+(d/785)**2),pan=bearingPan(p,s)
+ if(s.sunk!=null)strain(s,(p.time-s.sunk)/duration(s),Math.sqrt(gain)*under,pan)
+ if(!s.docked&&s.hp>0&&Math.abs(s.lastDrive??s.pace??0)>.05&&heard++<3&&now>=(engines.get(s)||0)){
+ engines.set(s,now+signature(s,'ship',d,pan,.83*under))
+ }
+ if(s.people&&!s.rescued&&s.sunk!=null&&p.time-s.sunk>12&&p.time-s.sunk<900&&p.depth<1&&d<490&&now>nextCall){
+ detail('rescue',d,pan,1-d/500);nextCall=now+4+Math.random()*6
  }
  }
- if(roar>.02){pan/=roar;layer(81,2,Math.min(1,roar)*.82,.31,1.65,.01,pan);layer(176,4,Math.min(1,roar)*.45,.24,1.37,0,pan)}
- if(fire>.01){
- layer(330,.76,fire*under*1.14,.18,1.8,0,side)
- for(let j=0;j<8;j++)layer(740+Math.random()*3100,.7,fire*under*(.13+Math.random()*.49),.002,.04+Math.random()*.19,Math.random()*.36,side)
+ if(now>=nextFlame){
+ const source=[...close.filter(s=>s.burning&&(s.hp||p.time-s.sunk<.58*duration(s))),...(p.slicks||[]).filter(v=>v.lit!=null)].sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ if(source&&dist(p,source)<1900)detail('fire',dist(p,source),bearingPan(p,source),under)
+ nextFlame=now+.65
  }
  const q=p.runs?.findLast(r=>!r.gun)
  if(q){
@@ -428,6 +456,7 @@ function quayside(p,now){
  harbourAt=now+11+Math.random()*15
  if(!ports.some(port=>dist(p,port)<1500))return
  const pan=Math.sin(p.x)*.6
+ detail("dock",0,pan,.68)
  for(const ratio of [1,2.01,2.64,4.14]){
  for(let j=0;j<2;j++)layer(330*ratio,110,.63/ratio,.025,4.6,j*1.6,pan)
  }
@@ -450,11 +479,7 @@ export function scoreEnabled(value?:boolean){
 let music=true
 try{music=localStorage.getItem('aw-score')!=='0'}catch{}
 function soundscape(p,station,now,playing,storm){
- const inside=['boat','engine','sound','chart','scope'].includes(station)
- const submerged=p.depth>1
- const low=station==='sound'?720:submerged?1450:inside?3100:14700
- filter.frequency.setTargetAtTime(low,now,.19)
- bedWet.gain.setTargetAtTime(inside?.26:.08,now,.24)
+ perspective(station,p.depth)
  const mood=p.fire>=0||p.blackout>0||p.escort?'alarm':p.assignment?.done?'home':storm>.76?'weather':'open'
  scoreBus.gain.setTargetAtTime(playing&&music?(mood==='open'?.26:.51):0,now,.42)
  if(!playing)return
@@ -475,20 +500,156 @@ function soundscape(p,station,now,playing,storm){
  }
  })
  }
- if(now>=nextWork&&(p.patch||p.leaks?.some(q=>q>.05)||p.fire>=0)){
+ if(now>=nextWork&&(p.blackout>0||p.patch||p.leaks?.some(q=>q>.05)||p.fire>=0)){
  const side=p.party<2?-.58:.58
  if(p.patch)for(const d of [0,.38,.84]){
  layer(185,8,.64,.005,.35,d,side)
  layer(1270,23,.38,.004,.61,d,side)
  }
+ if(p.blackout>0||p.leaks?.some(q=>q>.05))detail("damage",0,side,.75)
  if(p.leaks?.some(q=>q>.05))wash(water,now,2.4,2900,.16,-side)
  if(p.fire>=0)layer(510,.84,.35,.19,1.97,0,side)
  nextWork=now+1.6+Math.random()*.6
  }
  if(p.depth>20&&now>=nextPressure){
  const side=Math.sin(now*.63)
- layer(98,12,.73,.11,2.8,0,side,.67)
+ detail("pressure",0,side,Math.min(1,p.depth/90))
  layer(423,37,.36,.15,1.8,.22,-side,.82)
  nextPressure=now+Math.max(3,14-p.depth*.12)+Math.random()*6
  }
+}
+
+// Propagation for one-shot sources. Continuous machinery is already in motion.
+let listenerDepth=0
+export function travel(d,depth=listenerDepth){return d/(depth>1?1480:343)}
+function perspective(station,depth,instant=false){
+ listenerDepth=depth
+ const interior=['boat','engine','chart'].includes(station)
+ const air=station==='sound'?720:station==='scope'?2550:interior?3100:station==='view'?16700:station==='deck'?15000:12700
+ const wet=Math.min(1,depth/3)
+ const cutoff=air*(1-wet)+wet*Math.max(420,Math.min(air,(station==='view'?2050:1380)-depth*10))
+ if(instant)filter.frequency.value=cutoff
+ else filter.frequency.setTargetAtTime(cutoff,ac.currentTime,.12)
+ bedWet.gain.setTargetAtTime(interior?.31:station==='scope'?.18:station==='view'?.045:.09,ac.currentTime,.16)
+}
+// Curved harmonics for whistles, engines and voices.
+function sweep(hz,end,life,level,at,side,attack=.07){
+ const o=ac.createOscillator(),v=ac.createGain(),lr=ac.createStereoPanner(),t=ac.currentTime+at
+ o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+life)
+ v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(level,t+attack*life)
+ v.gain.linearRampToValueAtTime(level*.68,t+life*.65);v.gain.exponentialRampToValueAtTime(.00001,t+life)
+ lr.pan.value=side;o.connect(v);v.connect(lr);lr.connect(ambience);lr.connect(room);o.start(t);o.stop(t+life)
+}
+export function detail(id,d=0,pan=0,power=1,type=0,rate=1,failed=false,delay=0){
+ if(!ac||!audible||power<=0)return
+ const g=power/(1+d/680),edge=1/(1+d/820)
+ const n=(hz,q,l,a,dur,t=0,b=1,x=pan)=>layer(hz,q,l*g*(hz>1000?edge:1),a,dur,t+delay,x,b)
+ const h=(f,e,len,v,t=0,x=pan)=>sweep(f,e,len,v*g,t+delay,x)
+ const rand=Math.random
+ if(id==='charge'||id==='torpedo'){
+ const c=id==='charge'
+ n(c?320:720,.55,3,.003,.48,0,.26)
+ n(c?51:76,.68,10,.012,3.8,0,.54)
+ for(let i=1;i<=3;i++)n(53+i*8,1,7/i,.04,1.9,i*(c?.32:.23),.67)
+ n(490,.53,1.35,.27,3.7,.3,.38)
+ if(c){
+ for(let i=0;i<8;i++)n(430+rand()*1200,7,.93,.002,.32,.06+rand()*.65,.75,rand()*2-1)
+ }else{
+ n(171,6,2.4,.15,2,.22,.38);n(97,.7,5,.013,2.8,.72+rand()*.47,.49)
+ n(992,10,1.57,.14,1.6,.43,.27)
+ }
+ }else if(id==='sink'){
+ n(119,11,3,.3,3,0,.36);n(690,21,1.5,.19,2,.23,.33)
+ n(92,.84,4,.013,2,.85,.58);n(870,.61,.85,.55,3.1,.69,.38)
+ for(let i=0;i<11;i++){const f=120+rand()*440;h(f,f*1.72,.1+rand()*.18,.032,.8+rand()*2)}
+ }else if(id==='diesel'||id==='screw'||id==='ship'||id==='hydro'){
+ const diesel=id==='diesel',hyd=id==='hydro'
+ const f=(diesel?49:[58,42,76,108,88,64][type])*rate
+ const step=(diesel?.092:[.31,.38,.19,.124,.24,.28][type])/rate
+ h(f,f*1.01,step*4,.062);h(f*2.04,f*2,step*4,.028)
+ for(let i=0;i<4;i++){
+ const t=step*i
+ if(failed&&i%2){n(160,6,.47,.008,.24,t,.48);continue}
+ n(f*1.6,hyd?7:2,(i?1:1.55)*(diesel?.83:1.1),.012,step*2.85,t,.68)
+ n(diesel?740:410,1.3,diesel?.28:.16,.006,step*1.6,t,.63)
+ if(!diesel&&rate>1)n(1220,.65,.36*(rate-.85),.04,step*3,t)
+ }
+ return step*4
+ }else if(id==='surf'){
+ n(480,.49,2.5,.004,.54,0,.23);n(130,.6,3,.014,1.29)
+ n(1960,.58,.84,.21,1.93,.39,.39);n(377,.7,1.61,.22,1.94,.76,.58)
+ }else if(id==='fire'){
+ n(141,.56,1.88,.18,2.47);n(860,.72,.65,.11,1.57)
+ for(let i=0;i<10;i++)n(1100+rand()*3100,1.2,.22+rand()*.42,.002,.16,rand()*.8,.58)
+ if(rand()<.24)n(79,.8,3,.013,1.55,.61,.46)
+ }else if(id==='scrape'){
+ n(121,6,3.2,.12,2.4,0,.38)
+ for(let i=0;i<6;i++)n(560+rand()*740,18,1.16,.038,.82,i*.137,.39)
+ }else if(id==='vent'||id==='lens'){
+ n(id==='vent'?2260:1240,.62,.87,.065,1.84,0,.35)
+ n(283,.54,1.52,.25,2.63,.18,.52)
+ for(let i=0;i<6;i++)n(670+rand()*1200,3,.28,.009,.29,.55+rand()*.93)
+ }else if(id==='pressure'){
+ n(78,11,2,.26,3.6,0,.63)
+ for(let i=0;i<5;i++)n(340-i*29,23,.82,.023,.47,.12+i*.092,.69)
+ }else if(id==='storm'){
+ for(let i=0;i<6;i++)n(70+rand()*160,.68,3.6-i*.43,.057,3.7,i*.27,.42)
+ }else if(id==='wind'){
+ n(274,.76,1.07,.62,3.9);n(854,19,.4,.55,2.74,.19,.69)
+ for(let i=0;i<16;i++)n(1700+rand()*3200,11,.42,.001,.12,rand()*1.7,.67,rand()*2-1)
+ n(364,.45,1.33,.16,2.36,1.12,.33)
+ }else if(id==='dock'){
+ for(const r of [1,2.02,3.04])h(129*r,125*r,1.85,.115/r)
+ n(197,4,1.29,.17,3);n(810,21,.78,.28,1.7,.86,1.58)
+ for(let i=0;i<3;i++){h(1540,823,.36,.026,1.7+i*.39,-pan);n(590,3,.71,.003,.52,.52+i*.23)}
+ }else if(id==='damage'){
+ n(2450,.65,.45,.12,2.2);n(346,.7,1.08,.24,2.6)
+ for(let i=0;i<4;i++){n(91,4,1.34,.04,.65,.31*i,.61);n(3320,1,.33,.001,.062,rand()*.51)}
+ }else if(id==='plane'){
+ for(let i=1;i<=5;i++)h(89*i*rate,87*i*rate,.55,.084/i)
+ n(342,.58,1.15,.12,.87,0,.82)
+ }else if(id==='rescue'){
+ for(let j=0;j<2;j++){
+ const f=267+rand()*54
+ for(let k=1;k<=8;k++)h(f*k,f*.69*k,.61,.071/Math.sqrt(k)*(k===3||k===5?1:.54),j*.83)
+ n(863,3,.29,.08,.51,j*.83);n(510,.55,.94,.06,.65,j*.77+.25)
+ }
+ h(2240,2060,.43,.038,1.82);h(2210,2070,.23,.032,2.36)
+ }else if(id==='scope'){
+ n(325,8,1.22,.13,1.45,0,1.74);n(945,2,.64,.003,.33,.6);n(130,3,1.4,.003,.53,.61)
+ }else if(id==='rotate'){n(419,9,.56,.05,.52,0,1.13);n(1140,11,.32,.004,.11)}
+}
+
+const engines=new WeakMap()
+let nextCall=0,nextFlame=0,nextProp=0,nextWind=0,nextGear=0,previous='',priorAngle=0
+const bearingPan=(p,s)=>Math.sin(Math.atan2(s.x-p.x,s.z-p.z)-(p.bearing??p.heading??0)*Math.PI/180)
+function signature(s,id,d,pan,gain){
+ const rate=.64+Math.min(1.05,Math.abs(s.lastDrive??s.pace??0)*.087)
+ return detail(id,d,pan,gain,s.type,rate,!!s.failedSide)??.5
+}
+
+export function stopSample(){
+ if(ac){ac.close?.();ac=null}
+}
+export function sample(id,d,pan,depth,station,type,rate,failed){
+ stopSample();startSound()
+ perspective(station,depth,true)
+ const lag=travel(d)
+ if(['shell','deck','splash','charge','torpedo','collision','storm','hit','collapse'].includes(id)){
+ soundEvent(id,d,pan,['mast','plate']);return ac
+ }
+ if(id==='plane'){
+ for(let i=0;i<13;i++){
+ const x=Math.tanh((i-6)*.38)
+ detail(id,d,x*.93,1-.67*Math.abs(x),type,1-x*.16,false,lag+i*.29)
+ }
+ }else{
+ let t=0
+ do{
+ const step=detail(id,d,pan,1,type,rate,failed,lag+t)
+ if(!step)break
+ t+=step
+ }while(t<3)
+ }
+ return ac
 }

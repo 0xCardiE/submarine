@@ -26,6 +26,7 @@ export function shipModel(kind:number){
  // Preserve assembly boundaries while batching the intact ship in a single draw.
  const sections=[],byName=new Map()
  let cursor=0,tag=''
+ const fittings=[]
  function register(count,name){
  let section=name&&byName.get(name)
  if(!section){
@@ -164,8 +165,13 @@ export function shipModel(kind:number){
  round(x,top-4.9,0,r*.991,2.4,cargo?0xac4928:0x67332b)
  for(const h of [3.8,6])round(x,top-h,0,r,.28,canvas)
  }
- for(const z of [-.36,.36])wire(x+r,foot, z,x+r,top,z,.1,iron)
- for(let y=foot;y<top;y+=.58)wire(x+r,y,-.4,x+r,y,.4,.077,iron)
+ fittings.push(()=>{
+ tag='funnel '+x
+ for(const d of [-.36,.36])for(let h=foot+1;h<top;h+=2.4)
+ wire(x+r*.86,h,d,x+r+.22,h,d,.1,iron)
+ })
+ for(const z of [-.36,.36])wire(x+r+.22,foot, z,x+r+.22,top,z,.1,iron)
+ for(let y=foot;y<top;y+=.58)wire(x+r+.22,y,-.4,x+r+.22,y,.4,.077,iron)
  for(let i=0;i<3;i++)round(x,top-3-i*2.7,0,r*.99,.28,iron)
  for(const side of sides){
  wire(x,top-2,side*r,x+5,foot,side*5,.11)
@@ -439,7 +445,7 @@ export function shipModel(kind:number){
  }
  // Recessed hawse pipes and stockless anchors follow the flare.
  for(const side of sides){
- const x=-64,y=height(x)-3.36,z=side*width(x)
+ const x=-64,y=height(x)-1.94,z=side*width(x/.995)
  const dir=new T.Vector3(-.32,0,side).normalize()
  const align=new T.Quaternion().setFromUnitVectors(up,dir)
  for(const [r,offset,c] of [[1.02,0,iron],[.79,.16,charcoal]]){
@@ -456,11 +462,17 @@ export function shipModel(kind:number){
  const stairs=(x,y,z,levels)=>{
  for(let j=0;j<levels;j++){
  const foot=y+j*3.5
+ fittings.push(()=>{
+ tag='stairs '+x+' '+z
+ for(const d of [-.54,.54])for(const f of [0,.5,1])
+ wire(x+2.7*f,foot+3.5*f,z+d,x+2.7*f,foot+3.5*f+.93,z+d,.095,rail)
+ box(x+2.94,foot+3.5,z,.74,.12,1.22,house)
+ })
  for(const d of [-.54,.54]){
  wire(x,foot,z+d,x+2.7,foot+3.5,z+d,.14,iron)
  wire(x,foot+.93,z+d,x+2.7,foot+4.43,z+d,.09,rail)
  }
- for(let k=0;k<11;k++)box(x+k*.25,foot+.3+k*.32,z,.32,.11,1.16,house)
+ for(let k=0;k<11;k++)box(x+k*.25,foot+.09+k*.25*3.5/2.7,z,.32,.11,1.16,house)
  }
  }
  for(const sign of sides){
@@ -481,6 +493,11 @@ export function shipModel(kind:number){
  for(const x of (coaster?[30,39]:liberty?[-4,3]:escort?[31,41]:tanker?[-20,36]:liner?[-44,44]:[-8,2])){
  const yy=escort?11:tanker?10:liner?13:12
  const z=sign*(coaster?8.66:escort?5.25:tanker?7.62:liner?8.12:7.65)
+ fittings.push(()=>{
+ tag='rack '+x+' '+sign
+ for(const d of [-.38,.38])wire(x+d,height(x)-.1,z-sign*.23,x+d,yy+.48,z-sign*.13,.09,iron)
+ wire(x-.43,yy+.45,z-sign*.13,x+.43,yy+.45,z-sign*.13,.12,rail)
+ })
  const ring=new T.TorusGeometry(.61,.15,6,20)
  add(ring,x,yy,z,0xc86b37)
  for(let off of [-.6,.6])box(x,yy+off,z,.22,.35,.32,canvas)
@@ -488,16 +505,17 @@ export function shipModel(kind:number){
  }
  // Recessed hawse pipes, flukes, rubbing bars and draft marks.
  for(const side of sides){
- const x=-64,z=side*(width(x)+.16)
- add(new T.TorusGeometry(.61,.125,6,16).rotateY(-side*.54),x,8.2,z,rail)
- wire(x,8.2,z,x+.32,5.2,z+side*.38,.34,charcoal)
+ const x=-64,y=height(x)-1.94,z=side*width(x/.995)
+ add(new T.TorusGeometry(.61,.125,6,16).rotateY(-side*.32),x,y,z+side*.36,rail)
+ wire(x,y,z+side*.42,x+.3,y+.95,z+side*.34,.27,charcoal)
  for(const j of sides){
- wire(x+.32,5.2,z+side*.38,x+.32+j*1.14,5.94,z+side*(.4+j*.34),.35,iron)
- wire(x+.32+j*1.14,5.94,z+side*(.4+j*.34),x+.32+j*1.19,6.53,z+side*(.4+j*.34),.4,charcoal)
+ const X=x+.92+j*1.04,Z=z+side*(.58+j*.32)
+ wire(X,y-1.89,Z,X-.18,y-1.19,Z-side*.31,.31,charcoal)
+ wire(X-.18,y-1.19,Z,X-.18,y-1.19,Z-side*.31,.28,iron)
  }
  for(const a of [-54,52])for(let n=0;n<11;n++){
  const y=1.1+n*.41
- box(a,y,side*(width(a)*(.989+y*.002)+.085),n%2?.28:.58,.109,.13,canvas)
+ box(a,y,side*(width(a/(.963+(y-1.05)*.032/4.95))*(.975+(y-1.05)*.025/4.95)+.025),n%2?.28:.58,.109,.13,canvas)
  }
  for(let x=-46;x<50;x+=8){
  const z=side*width(x)
@@ -517,6 +535,7 @@ export function shipModel(kind:number){
  // The propeller disc clears the tapered stern at every blade angle.
  const twins=liner||escort
  const post=twins?72:74
+ const pivot=post-1,bladeStart=cursor
  const foil=new T.Shape()
  foil.moveTo(-1.66,2.95);foil.lineTo(1.13,2.95);foil.lineTo(1.68,-2.14)
  foil.quadraticCurveTo(1.68,-2.91,1,-2.91);foil.lineTo(-1.39,-2.91);foil.closePath()
@@ -525,13 +544,16 @@ export function shipModel(kind:number){
  round(post-1,y,0,.33,.31,iron)
  box(post+.12,y,0,2.12,.16,.395,0x582b24)
  }
- add(new T.CylinderGeometry(.27,.29,5,16),post-1,-1.98,0,iron)
+ const bladeEnd=cursor
+ // The upper end must intersect the raked transom even on single-screw hulls.
+ add(new T.CylinderGeometry(.29,.26,11,16),pivot,-.69,0,iron)
  for(const z of twins?[-3.35,3.35]:[0]){
  const end=twins?69:71
  add(new T.CylinderGeometry(.24,.32,end-52,20).rotateZ(pi/2),(end+52)/2,-4.25,z,iron)
  add(new T.CylinderGeometry(.42,.39,.86,20).rotateZ(pi/2),end-1.07,-4.25,z,0x514b39)
  if(twins)box(end-2,-2.61,z,.72,3.4,.28,iron)
  }
+ const driveEnd=cursor
  // Mooring gear, vents and raised ends.
  for(const x of [-61,61]){
  const y=height(x)
@@ -549,10 +571,24 @@ export function shipModel(kind:number){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.computeVertexNormals();add(g,0,0,0,color,labels.get(color))
  }
+ // Append the stern casting after the plates to preserve saved face indices.
+ tag='sternframe'
+ const horn=new T.Shape()
+ horn.moveTo(-.47,-.39);horn.lineTo(.43,-.39);horn.lineTo(.43,4.35)
+ horn.lineTo(-5.3,4.35);horn.lineTo(-5.3,.55);horn.lineTo(-1.5,.15);horn.closePath()
+ add(new T.ExtrudeGeometry(horn,{depth:.82,bevelSegments:2,bevelSize:.08,bevelThickness:.06}),pivot,0,-.41,0x652e25)
+ round(pivot,-.42,0,.54,.27,iron)
+ round(pivot,-.61,0,.4,.14,0x514b39)
+ for(let j=0;j<8;j++){
+ const a=j*pi/4
+ round(pivot+.47*Math.cos(a),-.56,.47*Math.sin(a),.045,.085,0x272925)
+ }
+ for(const build of fittings)build()
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide})
  material.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 steel;varying float deckFace;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsteel=position;deckFace=abs(normal.y);')
- shader.fragmentShader='varying vec3 steel;varying float deckFace;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.uniforms.patina??={value:.45}
+ shader.fragmentShader='uniform float patina; varying vec3 steel;varying float deckFace;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float detail=1.-smoothstep(.2,1.6,fwidth(steel.x));
  float plank=fract(steel.z*3.2);
  float deckMask=step(7.,steel.y)*step(.81,deckFace)*step(.02,diffuseColor.r-diffuseColor.b);
@@ -576,7 +612,10 @@ export function shipModel(kind:number){
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.06,.021),rust*detail*(.17+.08*sin(steel.x*68.))*(.64+.44*cos(floor(steel.x/2.5+.5)*7.08)));
  float ledge=mod(steel.y-9.,3.5);
  diffuseColor.rgb*=1.-.39*smoothstep(2.45,3.43,ledge)*step(9.,steel.y)*step(.18,diffuseColor.r);
- float oxide=sin(steel.x*1.8+steel.y*.18)+.6*sin(steel.x*7.53+sin(steel.y*2.7))+.37*sin(steel.x*33.4+steel.y*.73);
+ float oxide=sin(patina*21.+steel.x*1.8+steel.y*.18)+.6*sin(steel.x*7.53+sin(steel.y*2.7))+.37*sin(steel.x*33.4+steel.y*.73);
+ float drip=smoothstep(.72,1.55,sin(steel.x*4.6+patina*37.)+.65*sin(steel.x*9.4+steel.y*.18));
+ diffuseColor.rgb*=1.+sidewall*(patina-.5)*.24;
+ oxide+=drip*detail*(.4+patina)*smoothstep(1.,6.,steel.y);
  float salt=exp(-abs(steel.y-1.08+.16*oxide)*1.5);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.069,.021),sidewall*smoothstep(.86,1.91,oxide)*(.24+.54*salt));
  diffuseColor.rgb+=vec3(.035,.043,.039)*salt*sidewall*(.35+.65*scale);
@@ -589,6 +628,9 @@ export function shipModel(kind:number){
  }
  const ship=new T.Mesh(mergeGeometries(pieces),material)
  const xyz=ship.geometry.attributes.position,point=new T.Vector3(),ids=new Uint16Array(xyz.count/3)
+ const rudder=new Uint8Array(xyz.count)
+ rudder.fill(1,bladeStart,bladeEnd)
+ ship.geometry.setAttribute('rudder',new T.BufferAttribute(rudder,1))
  for(const section of sections){
  for(const [a,b] of section.runs){
  ids.fill(section.id,a/3,b/3)
@@ -597,6 +639,8 @@ export function shipModel(kind:number){
  section.center=section.bounds.getCenter(new T.Vector3())
  section.size=section.bounds.getSize(new T.Vector3())
  section.kind=section.name.split(' ')[0]
+ const start=section.runs[0][0]
+ if(start>=bladeStart&&start<driveEnd)section.kind=start<bladeEnd?'rudder':'sternframe'
  }
  layouts.set(kind,{sections,ids,geometry:ship.geometry})
  cache.set(kind,ship)
