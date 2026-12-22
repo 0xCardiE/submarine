@@ -9,7 +9,7 @@ await click('encounter');await p.locator('[data-episode="7"]').click();await cli
 await click('menu');await click('home');await click('new');await click('sail');await click('decline');await watch();console.log(await p.locator('#date').innerText());await click('menu');await click('home')
 await click('encounter');await click('training');await p.waitForSelector('#capture')
 await click('capture');await click('chart');await watch();assert.match(await p.locator('#detail').innerText(),/\/ 4/);assert.match(await p.locator('#loadText').innerText(),/load/i)
-await p.locator('#rates button').nth(2).click();await p.waitForFunction(()=>document.querySelector('#loadText').textContent.includes('4 ready'))
+await p.locator('#rates button').nth(2).click();await p.waitForFunction(()=>document.querySelector('#loadText').textContent.includes('3 ready'))
 await click('scope');await watch();assert.equal(await p.locator('#rates button:visible').count(),0)
 assert.deepEqual(errors,[]);console.log('PASS')
 }finally{await b.close()}})()

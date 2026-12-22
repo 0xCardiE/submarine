@@ -14,7 +14,7 @@ Download `Eternal-Patrol-Adriatic.html` and open it in a browser with WebGL 2. T
 
 Choose **Take the scope** to start stopped at 8 m with ships already crossing your bow. One hit unlocks **Finish patrol**. The second watch adds a destroyer and two decoys. After your attack, four steps on the patrol panel show you how to escape. Port departures begin on patrol three.
 
-A torpedo runs at 70 kt, so you must fire ahead of a ship. On Easy and Normal, a **LEAD** flag in the scope shows the necessary bow angle.
+A torpedo runs at 70 kt, so you must fire ahead of a ship. On Easy, a **LEAD** flag in the scope shows the necessary bow angle. Use **Bow** and **Stern**, or press **C**, to choose the tubes that fire.
 
 From patrol three, Command compares the tonnage that you sink with a target. **Standing** is the trust that Command has in you, from zero to five. A missed target or a lost boat decreases your standing. At zero, your career ends. On Easy, standing cannot fall below one. Sunk tonnage and completed patrols give you yard credits. Spend them on upgrades in **Naval station → Yard shop**. You lose the upgrades if you lose the boat.
 
@@ -28,7 +28,7 @@ Saves are local to the browser. Use **Export** and **Import** to move a patrol b
 
 [Download the matched motion comparison](output/Trials.html?raw=true) and open it locally. Step through the same fire, splash and sinking scenes in both builds. The evidence page includes the measurement method and rendering cost.
 
-One captain controls the boat. Automatic repair priorities replace duty assignments. Use **Watch menu → Watch replay** for the most recent 150 seconds in memory. In **Sound**, drag the listening dial over a trace. **Logbook → Radio traffic** keeps the latest messages. **Naval station → War room** shows disrupted ports and hull finishes.
+One captain controls the boat. One repair crew does one job at a time, in the order that you choose. Use **Watch menu → Watch replay** for the most recent 150 seconds in memory. In **Sound**, drag the listening dial over a trace. **Logbook → Radio traffic** keeps the latest messages. **Naval station → War room** shows disrupted ports and hull finishes.
 
 ## Graphics
 
@@ -40,7 +40,7 @@ From the **Watch menu**, choose Low, Medium, High (default) or Cinematic. For ma
 
 [Download the before-and-after comparison](output/Comparison.html?raw=true) and open it locally to compare eight scenes. Drag across the image to switch between the two renders.
 
-In **Stations → Damage**, use **Fit plate** for temporary repairs below 95% hull. At debrief, compare boats and shore leave periods to see their effects on departure condition. The watch menu lets you turn music off separately from other sounds.
+In **Stations → Repairs**, select **Fix first** to choose what the crew repairs first. Use **Fit plate** for temporary repairs below 95% hull. At debrief, compare boats and shore leave periods to see their effects on departure condition. The watch menu lets you turn music off separately from other sounds.
 
 ## Special assignments and shore leave
 

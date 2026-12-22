@@ -24,10 +24,12 @@ STYLEHERE</style>
 <button aria-label="Stations" id="stations" aria-expanded="false">@grid<span>Stations</span></button>
 </nav>
 <div id="locker" hidden>
-<button id="systems">Control room</button>
+<small>Go to</small>
 <button id="engine" data-station="engine">@battery Engine</button>
-<button data-station="sound">@waves Sound</button><button data-station="boat">@helm Damage</button>
-<button id="captives">Survivors · 0</button><button id="aaOrder">AA · Auto</button><button id="log">@book Logbook</button>
+<button data-station="sound">@waves Sound</button><button id="damage" data-station="boat">@helm Repairs<b></b></button>
+<button id="log">@book Logbook</button>
+<small>Orders</small>
+<button id="aaOrder">Flak crew</button><button id="captives" hidden>Survivors</button>
 </div>
 <div class="row"><span id="clock" class="time"></span><div class="group" id="rates"><button class="on">1×</button><button>5×</button><button>15×</button><button>30×</button><button>60×</button></div><button id="inspect" aria-label="Inspect submarine" aria-pressed="false">@camera</button><button id="audio" aria-label="Toggle sound">@sound</button><button id="menu" aria-label="Patrol menu and help">@menu</button></div></header>
 <div id="departure"><div><small>CASTING OFF &nbsp; / &nbsp; PEN 02</small><strong id="departurePort"></strong></div><button id="skipPen">Skip &nbsp; ›</button></div>
@@ -39,7 +41,7 @@ STYLEHERE</style>
 <div class="wing" id="starWing">
 <canvas id="telegraph"></canvas><div class="twins"><canvas id="bearingDial"></canvas><canvas id="compassDial"></canvas></div>
 </div>
-<div id="quick" class="group"><button id="manFlak" hidden>Man the flak</button><button id="pd">Scope · 8 m</button><button id="up">Surface</button><button id="crash">Dive</button></div>
+<div id="quick" class="group"><button id="manFlak" hidden>Man the flak</button><button id="repairNow" hidden>Repairs</button><button id="pd">Scope · 8 m</button><button id="up">Surface</button><button id="crash">Dive</button></div>
 <section id="panel" hidden><div id="console"></div></section>
 <div id="watch"></div>
 <div id="task" class="box"><small id="mission"></small><h2 id="goal"></h2><p id="detail"></p><small id="exposure" hidden></small><div id="pilot" hidden></div><div id="keelNote" hidden></div><button id="moor" hidden></button><button id="lessonAct" hidden></button><button id="quietNow" hidden>Slow to 3 kt</button><button id="drift" hidden>Decoy</button><button id="deepView" hidden>Below water</button><button id="sceneView" hidden>Watch sinking</button><button id="rescue" hidden>Rescue</button><button id="serviceAct" hidden></button><button id="extraAct" hidden>Rescue 3 more · 24 s · +75</button><button id="returnPort" hidden>Return</button></div>
@@ -50,6 +52,6 @@ STYLEHERE</style>
 <button id="align">Align</button><div><small>Offset</small><strong id="offset"></strong></div></div>
 <div id="orbitPanel" hidden><button id="outLens" aria-label="Zoom out">−</button><button id="wide">Orbit</button><button id="stern">Stern</button><button id="inLens" aria-label="Zoom in">+</button></div>
 <button id="right" aria-label="Rotate right">›</button></div>
-<div id="strike" hidden></div><div id="arcBox" class="box" hidden><div id="reach"><strong id="reachNow"></strong><small id="reachNote"></small></div><small id="gunState"></small></div>
+<div id="mouseHint" hidden></div><div id="strike" hidden></div><div id="arcBox" class="box" hidden><div id="reach"><strong id="reachNow"></strong><small id="reachNote"></small></div><small id="gunState"></small></div>
 <div id="zoom" class="group"><button class="on">1×</button><button>2×</button><button>4×</button><button id="binocs" hidden>Binoculars</button></div><div id="maptools" class="group" hidden><button id="passage">Plan</button><button id="outlook" aria-label="Weather forecast">WX</button><button id="register">Ports</button><button id="queue" aria-label="Queue waypoints">Route +</button><button id="all">All</button><button id="center">Boat</button><button id="minus">−</button><button id="plus">+</button></div><div id="toast" class="box" hidden></div><section id="enginePanel" hidden><div id="machinery"><small>Engineering &nbsp; / &nbsp; <span id="boat"></span></small><h2 id="mode"></h2><div id="shaft"></div><div id="power"></div><div class="row"><label>Engine</label><button id="astern">Astern</button><button id="stop">Stop</button><button id="cruise">Cruise</button><button id="full">Full</button></div><div class="row"><label>Ballast</label><button id="surface">Surface</button><button id="glass">Scope · 8 m</button><button id="deep">Dive · 36 m</button><button id="level">Level off</button></div></div></section><div id="smoke"></div></main>
-<footer><div id="stats"></div><div id="action"><label id="type"></label><div id="contact"></div><div id="loadRow"><i></i><i></i><i></i><i></i><span id="loadText"></span></div><div class="row"><button id="capture" class="gold"></button><button id="gun">Deck gun</button></div></div></footer><dialog><button aria-label="Close" id="close">✕</button><article></article></dialog><input type="file" id="load" accept=".json" hidden><script>BUNDLE</script></html>
+<footer><div id="stats"></div><div id="action"><label id="type"></label><div id="contact"></div><div id="loadRow"><button id="bowEnd" aria-label="Bow tubes">Bow <b></b><i></i><i></i><i></i></button><button id="sternEnd" aria-label="Stern tube">Stern <b></b><i></i></button><span id="loadText"></span></div><div class="row"><button id="capture" class="gold"></button><button id="gun">Deck gun</button></div></div></footer><dialog><button aria-label="Close" id="close">✕</button><article></article></dialog><input type="file" id="load" accept=".json" hidden><script>BUNDLE</script></html>

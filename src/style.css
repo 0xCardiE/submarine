@@ -448,39 +448,47 @@ header h1{font-size:21px;line-height:1}
 header .theatre{display:block;font:10px/1 M;letter-spacing:4px;margin-top:4px}
 @media(max-height:550px){#title h2 .theatre{font-size:13px}}
 
-/* Control room */
-#locker #systems{grid-column:1/-1;color:var(--gold);justify-content:center}
+/* Stations menu */
+#locker small{grid-column:1/-1;font:11px M;letter-spacing:1.4px;text-transform:uppercase;color:#a6c1c6;padding:9px 3px 5px}
+#locker small:first-child{padding-top:0}
+#locker #aaOrder,#locker #captives{grid-column:1/-1}
+#locker #damage b{margin-left:auto;min-width:22px;text-align:center;border-radius:11px;background:#bd5939;color:#fff;font:13px/22px M;letter-spacing:0}
+#locker #damage b:empty{display:none}
 #locker{max-height:78dvh;overflow:auto}
-.redWatch header,.redWatch footer{filter:sepia(1) saturate(4) hue-rotate(-35deg)}
-dialog:has(#systemsPanel){width:min(920px,96vw);background:linear-gradient(145deg,#172e38,#081922)}
-#systemsPanel{font:13px/1.5 M;color:#dfedea}
-#systemsPanel .stabs,#systemsPanel .sgrid,#systemsPanel .parts{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:12px 0}
-#systemsPanel button{font:17px B;min-height:39px;letter-spacing:.7px;padding:8px 11px;justify-content:center;white-space:normal}
-#systemsPanel button.on{background:#eeb966;color:#0b1c22}
-#systemsPanel .sgrid,#systemsPanel .parts{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
-#systemsPanel .readout,#systemsPanel .parts>div,#systemsPanel label{display:grid;gap:3px;padding:10px 13px;border:1px solid #33505a;border-radius:4px;background:#071821}
-#systemsPanel small,#systemsPanel label,.sfoot{font:11px M;letter-spacing:.7px;text-transform:uppercase;color:#a6c1c6}
-#systemsPanel strong{font:23px B;color:#ffda99}
-#systemsPanel .sbar{height:4px;background:#334650}
-.sbar i{display:block;height:100%;background:#83dfcf}
-#systemsPanel .srow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #a9eff121}
-#systemsPanel .srow b{margin-right:auto}
-#systemsPanel p{font:13px/1.6 M;color:#bad3d8;margin:14px 0}
-#systemsPanel .parts span{color:#8edbc3}
-#systemsPanel .parts .fault{color:#ffa375}
-#systemsPanel input{min-width:0;width:100%;font:20px M;background:#112935;color:#ffe1a9;border:1px solid #5e7779;padding:5px}
-.cutaway{width:100%;background:linear-gradient(#86b5c409 1px,transparent 1px),linear-gradient(90deg,#86b5c409 1px,transparent 1px),#071821;background-size:22px 22px;display:block;border:1px solid #31515e}
-.cutaway text{text-anchor:middle;fill:#fff0d6;font:18px B;letter-spacing:1px}
-.sfoot{text-align:right;margin-top:18px}
-@media(max-width:750px){
- #systemsPanel .stabs{grid-template-columns:repeat(3,1fr)}
- #systemsPanel button{font-size:15px;padding:6px;min-height:36px}
- #systemsPanel .sgrid,#systemsPanel .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
- #systemsPanel .readout,#systemsPanel .parts>div,#systemsPanel label{padding:7px}
- #systemsPanel .srow{gap:5px}
- #systemsPanel strong{font-size:19px}
-}
-#systemsPanel svg.cutaway{height:auto;max-height:none;aspect-ratio:800/158}
+/* Repair list */
+#jobs{margin:14px auto;text-align:left}
+#jobs header{position:static;height:auto;display:flex;align-items:center;gap:12px;padding:0 2px 7px;background:none;border:0;box-shadow:none}
+#jobs header b{font:20px B;color:#f3cb80}
+#jobs header small{font:12px M;letter-spacing:0;text-transform:none;color:#a6c1c6}
+#jobs header button{margin-left:auto}
+#jobs>div{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 104px 118px;align-items:center;gap:12px;padding:8px 10px;border:1px solid #42504f;border-bottom:0;background:#0b1418cc}
+#jobs>div:last-child{border-bottom:1px solid #42504f}
+#jobs>div.now{background:#3a2f1bdd;border-left:3px solid var(--gold)}
+#jobs>div.wait{opacity:.62}
+#jobs em{font:20px B;color:var(--gold);text-align:center}
+#jobs span b{display:block;font:17px B;letter-spacing:.5px;color:#f2ecda}
+#jobs span small{font:12px M;letter-spacing:0;text-transform:none;color:#a9babb}
+#jobs i{font:12px M;font-style:normal;color:#cfdad8;text-align:right}
+#jobs progress{width:100%;height:6px;grid-area:auto;margin:0}
+#console:has(#jobs) canvas{max-width:780px}
+#jobs strong{font:15px B;letter-spacing:1px;color:#8adbb6;text-align:center}
+#jobs button{padding:7px 8px}
+#jobs p{text-align:center}
+@media(max-width:690px){#jobs>div{grid-template-columns:20px minmax(0,1fr) 62px 92px;gap:7px;padding:6px}#jobs progress{display:none}#jobs header small{display:none}#jobs span b{font-size:15px}#jobs button{font-size:13px;letter-spacing:.3px}}
+/* Torpedo tubes: choose the end of the boat that fires. */
+#action #loadRow button{display:flex;align-items:center;gap:4px;flex:1;margin:0;padding:4px 7px;font:13px B;letter-spacing:.5px;border:1px solid #56605c;background:#10191d;color:#a9b7b5}
+#action #loadRow button:first-child{flex:1.5}
+#action #loadRow button.on{border-color:#85c9bb;background:#193b3c;color:#a3ecdb}
+#action #loadRow b{font:13px B}
+#action:has(#loadRow:not([hidden])) #contact{margin:0;line-height:1.15}
+#action #loadRow{margin-top:3px}
+#action:has(#loadRow:not([hidden])) .row button{margin-top:4px;padding-block:6px}
+#action #loadRow i{height:6px;min-width:5px}
+#repairNow{color:#ffb98a}
+#mouseHint{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:2;padding:5px 11px;font:12px M;color:#e8d9b8;background:#090e10ce;border:1px solid #99744899;border-radius:3px;pointer-events:none;white-space:nowrap}
+main[data-mode=flak] #mouseHint{bottom:16px}
+@media(max-width:690px){#action #loadRow button{padding:3px 4px;font-size:11px;justify-content:center}#action #loadRow i,#action #loadText{display:none}}
+@media(max-height:520px){#action #loadRow{display:flex}#loadText,#action:has(#loadRow:not([hidden])) #type{display:none}}
 
 /* Career report, yard shop and firing cue */
 #verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}

@@ -78,12 +78,12 @@ Battery exhausted|Verify automatic ascent and normal time.
 Air supply|Check depletion below, forced ascent and recovery above.
 Power lost|Exhaust fuel and battery and verify the loss report.
 Damage drill|Start a drill and inspect fire, water and blackout indicators.
-Bulkheads|Close a gate and check water stops moving across it.
-Leak repair|Assign the affected compartment and check leak rate falls.
+Bulkheads|Shut the doors and check that water stops between rooms.
+Leak repair|Put the leak first and check that the leak rate falls.
 Pumping|Watch water drain and trim change.
 Fire control|Check smoke, air loss, extinguishing and ventilation.
 Power restoration|Check limited propulsion, blackout and restoration call.
-Temporary patch|Assign a plate to a dry compartment and verify repair and inventory.
+Temporary patch|Order a hull plate and verify repair and inventory.
 Test depth|Check reduced depth limit and hull loss below it.
 Hull failure|Check the watch ends and the report preserves the last events.
 #Environment and cameras

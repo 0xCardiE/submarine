@@ -1,13 +1,11 @@
 import {clamp,rad,dist,wrap,delta,move} from './world'
-import {intercept,setting} from './torpedo'
+import {setting} from './torpedo'
 // Indices are stable in patrol saves. Rooms run stern to bow.
 export const parts=['Port motor','Starboard motor','Port screw','Starboard screw','Rudder','Aft planes','Aft tubes','Diesels','Aft cells','Fuel bunker','Pressure hull','Main bus','Hydrophones','Periscope','Radio','Pumps','Air bottles','Ballast','Forward cells','Deck gun','Bow planes','Bow tubes']
 export const zone=[0,0,0,0,0,0,0,1,1,1,2,2,2,2,2,2,3,3,3,3,4,4]
-export const effects=['Port drive','Starboard drive','Port thrust','Starboard thrust','Turning rate','Depth control','Stern reload','Surface power','Battery endurance','Fuel loss','Safe depth','Electrical load','Listening range','Optical visibility','Forecast messages','Drain rate','Emergency reserve','Trim control','Battery endurance','Gun cycle','Depth control','Bow reload']
 export const surfaceJobs=[2,3,4,5,13,14,19,20]
-export const electrical=[0,1,8,11,12,13,14,18]
 export function plant(p){
- if(!p.systems)p.systems={loss:parts.map(()=>0),air:100,policy:0,orders:[-1,-1],shafts:[p.propPhase||0,p.propPhase||0],tube:-1}
+ if(!p.systems)p.systems={loss:parts.map(()=>0),air:100,work:-1,shafts:[p.propPhase||0,p.propPhase||0]}
  return p.systems
 }
 export const damageAt=(p,i)=>p.systems?.loss?.[i]||0
@@ -32,24 +30,23 @@ export function strike(p,room,amount,record,rng=Math.random){
 }
 export const condition=n=>n>=100?'Destroyed':n>=80?'Disabled':n>=55?'Critical':n>15?'Damaged':n>0?'Patched':'Ready'
 export const blocked=(p,i)=>damageAt(p,i)>=100?'Shipyard only':p.flood[zone[i]]>=35?'Drain first':p.fire===zone[i]?'Fire first':p.depth>0&&surfaceJobs.includes(i)?'Surface first':''
-export function teams(p){
- const m=plant(p)
- return [0,1].map(t=>{
- if(m.policy===4)return m.orders[t]
- const priority=[[],[10,15,16,17,11],[4,0,1,2,3,7,5,20],[21,6,19,13,12]][m.policy]||[]
- const rank=i=>m.loss[i]+(priority.includes(i)?150:0)
- return parts.map((_,i)=>i).filter(i=>Number(electrical.includes(i))===t&&m.loss[i]>15&&!blocked(p,i)).sort((a,b)=>rank(b)-rank(a))[0]??-1
- })
-}
+// A repair at sea leaves a patch. Full condition needs a port.
+export const patched=15
+export const repairRate=p=>p.blackout?.65:1.6
+// Three tubes forward and one aft. Torpedoes cannot be moved between the ends.
+export const endOf=i=>i<3?0:1
+export const tubes=[[0,1,2],[3]]
+export const stow=n=>{const aft=Math.round(n/4);return [n-aft,aft]}
+export const load=bank=>[0,1,2,3].map(i=>bank[endOf(i)]>tubes[endOf(i)].indexOf(i)?0:-1)
 export function upkeep(p,dt,record){
  const m=plant(p)
  m.leakRoom=p.leaks.findIndex(v=>v>.1)
  m.noise=(m.pumps?.34:0)+(m.blow?.48:m.crash?.18:0)
- for(const i of teams(p)){
- if(i<0||m.loss[i]<=15||blocked(p,i))continue
- m.noise+=.065
- m.loss[i]=Math.max(15,m.loss[i]-dt*(p.blackout?.32:.8))
- if(m.loss[i]===15)record(parts[i]+' · Temporary repair')
+ const i=m.work??-1
+ if(i>=0&&m.loss[i]>patched&&!blocked(p,i)){
+ m.noise+=.1
+ m.loss[i]=Math.max(patched,m.loss[i]-dt*repairRate(p))
+ if(m.loss[i]===patched)record(parts[i]+' · Repaired')
  }
  if(p.depth===0)m.air=Math.min(100,m.air+dt*1.6*efficiency(p,16))
  m.air=Math.max(0,m.air-dt*damageAt(p,16)*.002)
@@ -58,23 +55,16 @@ export function upkeep(p,dt,record){
  if(m.pumps)p.battery=Math.max(0,p.battery-dt*.07)
  if(m.blow&&(!p.depth||p.dive>0))m.blow=false
  if(m.crash&&p.depth>=p.dive)m.crash=false
- if(!m.isolate&&Math.max(p.flood[1],p.flood[3])>55){
+ if(Math.max(p.flood[1],p.flood[3])>55){
  m.loss[11]=Math.min(100,m.loss[11]+dt*.65)
  p.blackout=Math.max(2,p.blackout)
  }
  for(let i=0;i<2;i++)m.shafts[i]=(m.shafts[i]+dt*p.speed*.78*shaft(p,i))%(Math.PI*200)
 }
-export function tubeReady(p,i){return p.flood[i<2?4:0]<10&&efficiency(p,i<2?21:6)>0}
-export const compute=intercept
-export function adjustShot(p,q,i,j,count){
- const t=plant(p).solution
- const a=t?compute(t):null
- const axis=wrap(p.heading+(i>=2?180:0))
- const bearing=a?a.angle+(j-(count-1)/2)*t.spread:axis
- q.to=move(q.from,bearing,a?.reach||setting().reach)
- if(a){q.when=q.start+a.reach/a.v;q.runDepth=t.depth}
- return q
-}
+export const tubePart=i=>endOf(i)?6:21
+export function tubeReady(p,i){return p.flood[endOf(i)?0:4]<10&&efficiency(p,tubePart(i))>0}
+export const axis=p=>wrap(p.heading+(p.aft?180:0))
+export function aimShot(p,q){q.to=move(q.from,axis(p),setting().reach);return q}
 
 // Older patrols have no plant. Reject malformed optional state before using it in the controls.
 export function validPlant(m){
@@ -82,10 +72,10 @@ export function validPlant(m){
  const index=(v,hi)=>Number.isInteger(v)&&range(v,-1,hi)
  const array=(xs,n,ok)=>Array.isArray(xs)&&xs.length===n&&xs.every(ok)
  if(!m||!index(m.leakRoom??-1,4)||!array(m.loss,parts.length,x=>range(x,0,100))||!array(m.shafts,2,Number.isFinite)||
- !array(m.orders,2,(i,t)=>index(i,parts.length-1)&&(i===-1||Number(electrical.includes(i))===t))||
- !range(m.air,0,100)||!range(m.trim??0,-10,10)||!index(m.tube,3)||!index(m.policy,4)||m.policy<0||
+ !range(m.air,0,100)||!range(m.trim??0,-10,10)||!index(m.work??-1,parts.length-1)||
  !range(m.noise??0,0,1)||!index(m.last??-1,parts.length-1))return false
- const t=m.solution
- return !t||(m.tube>=0&&range(t.bearing,0,360)&&range(t.course,0,360)&&range(t.range,1,20000)&&
- range(t.speed,0,45)&&range(t.depth,1,8)&&range(t.spread,0,12)&&typeof t.fast==='boolean'&&typeof t.pair==='boolean')
+ // Orders from the old control room no longer exist.
+ for(const k of ['policy','orders','tube','solution','red','vent','isolate','crash'])delete m[k]
+ delete m.trim
+ return true
 }

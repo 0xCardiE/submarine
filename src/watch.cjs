@@ -13,6 +13,6 @@ assert.equal(await p.locator('[data-station=crewroom]').count(),0);await station
 await click('menu');await click('saveGame');await click('slot1');const q=await p.evaluate(()=>JSON.parse(localStorage.getItem('aw2-1')))
 assert.equal(q.crew,undefined);assert.equal(q.command,1);assert(q.ships.length>70);assert(q.leaks.some(v=>v>0));assert(q.time>86400)
 await click('menu');await click('loadGame');await click('slot1');await station('boat');await watch()
-assert.match(await p.locator('#crew').innerText(),/Leaks/)
+assert.match(await p.locator('#jobs').innerText(),/Leak/)
 assert.deepEqual(errors,[]);console.log('PASS')
 }finally{await b.close()}})()

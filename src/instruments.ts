@@ -1,4 +1,5 @@
 import {drawOrder,periscopeMark} from './orders'
+import {zone} from './plant'
 const el=(s):any=>document.getElementById(s)
 const tau=2*Math.PI
 export const rooms=['Motors','Diesels','Control','Quarters','Stores']
@@ -62,7 +63,7 @@ export function diagram(p,t){
  c.strokeStyle=metal;c.lineWidth=7;c.stroke();c.save();c.clip();rect(0,70,900,110,'#101e24')
  for(let j=0;j<5;j++){
  let x=50+j*160
- rect(x,82,151,82,p.party===j?'#423925':'#263337')
+ rect(x,82,151,82,(p.party===j||zone[p.systems?.work]===j)?'#423925':'#263337')
  for(let k=0;k<8;k++){rect(x+5+k*18,84,2,80,'#3c494b');rect(x+6+k*17,90,5,3,k%3===0?gold:'#80918f')}
  rect(x+2,150,144,6,metal)
  for(let k=0;k<4;k++){

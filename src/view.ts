@@ -223,7 +223,7 @@ const surfaceEffects=`
 `
 const shared=`
 uniform float spectral;
-uniform float tiltUp;uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
+uniform float tiltUp,cover,slices;uniform vec4 skyDrift;uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
 uniform sampler2D tex,mirror;
 uniform float mist,immersion,optics,sightSea;uniform vec2 driftOrigin;
 uniform float exterior;uniform vec4 courses[5],wakes[5];
@@ -252,47 +252,80 @@ void main(){
  vec3 c=mix(vec3(1.,.65,.39),vec3(.10,.196,.31),smoothstep(.015,.245,h));
  c=mix(c,vec3(.43,.58,.65),.52*smoothstep(.15,1.3,sx));
  vec2 p=vec2(sin(a)*5.+cos(a)*3.,h*18.);
- // Two wind layers in a continuous sky projection, including the north seam.
- vec2 dome=vec2(sin(a),cos(a))/(max(h,0.)+.19);
- vec2 drift=dome*1.19+vec2(.009,-.004)*t;
- float low=f(drift);
- float cirrus=f(dome*vec2(1.7,4.2)+vec2(.003,.002)*t);
- float clouds=.91*low+.24*cirrus+.07*f(drift*6.);
- float volume=0.;
- for(int k=0;k<5;k++){
- vec2 cell=drift*(1.+float(k)*.036)+vec2(.049,.024)*float(k);
- volume+=smoothstep(.39,.75,n(cell)+.19*n(cell*3.1))*.2;
+ // Cumulus fill a slab above the sea. March the view ray through it, so near
+ // clouds show their undersides and far ones close up towards the horizon.
+ vec2 ray=vec2(sin(a),cos(a)),toSun=vec2(sin(sun),cos(sun));
+ float up=max(h,0.),alpha=0.,edge=0.,low=.5,grey=0.;
+ vec2 dome=ray/(up+.19);
+ if(h>-.004){
+ float through=1.,limit=mix(.63,.33,cover),jitter=n(gl_FragCoord.xy+.5);
+ float slant=1.55/(up+.085);
+ for(int k=0;k<22;k++){
+ if(float(k)>=slices)break;
+ float y=(float(k)+jitter)/slices;
+ vec2 q=ray*slant*(1.+.27*y)+skyDrift.xy;
+ float mass=n(q*.83)*.56+n(q*1.94+skyDrift.zw)*.27+n(q*4.3-skyDrift.zw)*.17;
+ low=k==0?mass:low;
+ // Flat bases, domed tops, and wisps where the edge is thin.
+ float body=mass-limit-.20*y*y-.035*(1.-smoothstep(0.,.13,y));
+ if(body<=0.)continue;
+ // Drift the detail with height, so slices never repeat the same ragged edge.
+ float fine=mix(n(q*7.3+vec2(y*2.6,-y*1.9)+skyDrift.zw*2.)*.62+n(q*16.+vec2(-y*4.1,y*5.3))*.38,.5,smoothstep(5.,13.,slant));
+ float dense=smoothstep(.0,.13,body-.075*fine);
+ float part=1.-exp(-dense*11./slices);
+ vec2 s=q+toSun*.34;
+ float shade=n(s*.83)*.56+n(s*1.94+skyDrift.zw)*.44-limit;
+ float lit=exp(-max(0.,shade)*4.6)*(.52+.48*y)+.11*fine;
+ edge+=through*part*clamp(lit,0.,1.);
+ through*=1.-part;
+ if(through<.03)break;
  }
- clouds=mix(clouds,.27+.58*volume+.24*cirrus,.46);
- // Compare optical thickness along the sun direction for self-shadowed clouds.
- vec2 lightStep=vec2(sin(sun),cos(sun))*.24;
- float edge=clamp(.5+(low-(.64*n(drift+lightStep)+.36*n((drift+lightStep)*2.08)))*1.6,.0,1.);
- clouds+=.12*(n(drift*4.2+cirrus)-.5);
- float bank=smoothstep(.48,.73,clouds);
- float silver=bank*(1.-smoothstep(.59,.7,clouds))*exp(-d*3.);
- c=mix(c,mix(vec3(.99,.61,.39),vec3(.135,.205,.28),smoothstep(.04,.205,h)),smoothstep(.46,.69,clouds)*.83);
- c+=vec3(.32,.145,.05)*smoothstep(.53,.67,clouds)*(1.-smoothstep(.59,.71,clouds));
+ alpha=1.-through;edge/=max(alpha,.02);
+ grey=1.-edge;
+ }
+ // High ice cloud, combed out by a faster wind.
+ vec2 high=dome*1.3+skyDrift.xy*.42;
+ vec2 comb=vec2(high.x*.55+high.y*.35,high.y*2.3-high.x*1.4);
+ float cirrus=f(comb+.55*n(high*.8));
+ float veil=smoothstep(.46,.78,cirrus)*smoothstep(.36,.62,n(high*.37+7.))*smoothstep(.03,.2,h)*(.5+.3*cover);
+ // Distance swallows the lowest band in haze.
+ float bank=alpha*smoothstep(-.004,.05,h);
+ float clouds=mix(.46,.74-.12*edge,bank);
+ float silver=bank*(1.-bank)*3.*exp(-d*3.);
+ // Low sun: ice catches the light first, then the edges and undersides facing it.
+ float facing=exp(-sx*1.15);
+ c=mix(c,mix(vec3(.93,.66,.55),vec3(1.,.74,.45),facing),veil*.62);
+ vec3 dusky=mix(vec3(.60,.42,.39),vec3(.145,.195,.265),smoothstep(.02,.22,h));
+ c=mix(c,mix(dusky,mix(vec3(.80,.55,.48),vec3(1.,.64,.35),facing),edge*edge*1.15),bank*.93);
  c+=amber*.48*exp(-d*8.)+cream*.76*exp(-d*36.);
  c=mix(c,vec3(1.,1.,.9),1.-smoothstep(.018,.0195,d));
 
  float noon=smoothstep(.15,.72,elevation);
  vec3 blueSky=mix(vec3(.79,.88,.92),vec3(.135,.39,.61),smoothstep(.0,.42,h));
- vec3 cloudColour=mix(vec3(.43,.51,.61),vec3(.99,.97,.92),edge);
+ vec3 cloudColour=mix(mix(vec3(.50,.58,.67),vec3(.36,.42,.50),cover),vec3(1.,.985,.95),smoothstep(.12,.86,edge));
+ // Far cloud takes on the colour of the air in front of it.
+ cloudColour=mix(vec3(.76,.84,.88),cloudColour,smoothstep(-.01,.16,h));
+ blueSky=mix(blueSky,vec3(.93,.96,.98),veil*.7);
+ blueSky+=vec3(.30,.27,.20)*exp(-d*3.4)+vec3(.9,.86,.7)*exp(-d*17.);
+ blueSky=mix(blueSky,vec3(1.,1.,.96),1.-smoothstep(.019,.024,d));
  c=mix(c,mix(blueSky,cloudColour,bank),noon*.94);
- c+=vec3(.97,.44,.17)*bank*edge*.46*(1.-noon);
+ c+=vec3(.97,.44,.17)*bank*edge*.16*facing*(1.-noon);
  vec3 night=mix(vec3(.16,.233,.31),vec3(.012,.036,.088),smoothstep(0.,.43,h));
  vec2 stars=vec2(a,h)*255.;
- float star=step(.994,n(floor(stars)+.5))*(1.-smoothstep(.01,.17,length(fract(stars)-.5)));
+ float seed=n(floor(stars)+.5);
+ float star=step(.994,seed)*(1.-smoothstep(.01,.17,length(fract(stars)-.5)));
+ // Stars near the horizon shimmer through more air.
+ star*=.72+.28*sin(t*(2.1+fract(seed*991.)*4.)+seed*6283.)*(1.-.7*smoothstep(.1,.7,h));
  float moon=length(vec2(sx,h-.155));
  float galaxy=exp(-abs(h-.23-.18*sin(a*2.))*16.);
  vec2 dust=vec2(sin(a)*17.,h*29.);
  night+=galaxy*vec3(.21,.17,.26)*pow(f(dust),2.)+.5*galaxy*step(.987,n(floor(stars*2.8)));
- night+=vec3(.65,.83,1.)*(star+.81*(1.-smoothstep(.014,.015,moon))+.28*exp(-moon*22.));
- night=mix(night,vec3(.063,.099,.149)+.095*exp(-moon*4.),bank*.74);
+ night+=vec3(.65,.83,1.)*(star*(1.-smoothstep(.016,.014,moon))+(.86-.3*smoothstep(.45,.62,n(vec2(x,h)*330.)))*(1.-smoothstep(.0142,.0152,moon))+.28*exp(-moon*22.));
+ night=mix(night,vec3(.17,.21,.27),veil*.22);
+ night=mix(night,mix(vec3(.035,.055,.088),vec3(.105,.142,.195),edge)+vec3(.24,.27,.31)*edge*exp(-moon*4.5),bank*.93);
  c=mix(night,c,day);
  c+=vec3(.98,.77,.53)*silver*day;
- c*=1.-.17*smoothstep(.64,.9,clouds)*day;
- vec3 squall=mix(vec3(.52,.62,.65),vec3(.12,.19,.24),smoothstep(.02,.31,h))+(clouds-.52)*.38;
+ vec3 squall=mix(vec3(.52,.62,.65),vec3(.12,.19,.24),smoothstep(.02,.31,h))+(low-.5)*.42-.10*grey*bank;
  float curtainDensity=n(vec2(sin(a)*4.7+cos(a)*2.+.018*t,.55+cos(a)*3.1));
  float rainVeil=smoothstep(.47,.86,curtainDensity)*smoothstep(.24,.91,storm)*(1.-smoothstep(.01,.32,h));
  float sheets=f(vec2(a*128.+h*38.-t*.52,h*2.+t*.26));
@@ -300,7 +333,7 @@ void main(){
  c=mix(c,(squall+vec3(.24,.23,.21)*(edge-.55)*bank)*(.21+.79*day),smoothstep(.05,.88,storm));
  c=mix(c,vec3(.32,.39,.45)*(.24+.76*day),rainVeil*(.48+.38*sheets));
  c+=swell*(1.-smoothstep(.0008,.006,bolt))*vec3(3.,3.,5.);
- float curtain=smoothstep(.45,.74,low+.09*n(drift*vec2(14.,1.4)));
+ float curtain=smoothstep(.45,.74,low+.09*n((dome*1.19+skyDrift.xy)*vec2(14.,1.4)));
  c=mix(c,vec3(.37,.45,.51)*(.21+.79*day),storm*curtain*(1.-smoothstep(.0,.21,h))*.62);
  if(h<0.&&spectral<.5&&sub<.5){
  float z=eye/max(-h,.0003);
@@ -727,7 +760,8 @@ export function createView(canvas,height){
  const activity=surfaceLife(scene,seaSpray(),u.pools.value)
  u.pen={value:new T.Vector4()}
  const shelters=penView(scene,u.pen.value)
- u.spectral={value:0};u.tiltUp={value:0};u.viewport={value:new T.Vector2()}
+ u.spectral={value:0};u.cover={value:.3};u.slices={value:16};u.skyDrift={value:new T.Vector4(3.1,7.7,0,0)};let skyClock=null;
+ u.tiltUp={value:0};u.viewport={value:new T.Vector2()}
  const ocean=makeOcean(u,waves)
  scene.add(ocean.mesh)
  sky.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:shader,depthTest:false,depthWrite:false})))
@@ -1213,6 +1247,17 @@ export function createView(canvas,height){
  }
 
  if(launch?.aimY!=null)bob=.053+(eye-launch.aimY)/(radiusBoat*spread*h/w)
+ // Clouds ride the wind. Add up small steps, so a change of wind bends their path
+ // instead of moving the whole sky at once. Long gaps are skipped.
+ const elapsedSky=skyClock==null?0:t-skyClock;skyClock=t
+ if(elapsedSky>0&&elapsedSky<2){
+ const v=u.skyDrift.value,pace=.032+.06*storm,course=.72+.25*Math.sin(t*.0021)
+ v.x-=pace*Math.sin(course)*elapsedSky;v.y-=pace*Math.cos(course)*elapsedSky
+ // Slow shear between the noise layers makes clouds grow and dissolve.
+ v.z+=.0061*elapsedSky;v.w-=.0043*elapsedSky
+ }
+ u.slices.value=[9,13,18,22][level]??18
+ u.cover.value=T.MathUtils.clamp(.24+1.25*storm+.12*Math.sin((p.time||0)*.0013),.12,1)
  Object.entries({ar:h/w,angle:a,t,spread,sun:day<.5?phase+1.66:phase-.069,elevation:sunHeight,eye,light,offset:bob,sub:p.depth>12||below?1:0,storm,day,swell:flash}).forEach(([k,v])=>u[k].value=v)
  floor(p,t,below,east,north,eye)
  cam.fov=2*Math.atan(spread*h/w/2)/rad;cam.aspect=w/h;cam.updateProjectionMatrix()

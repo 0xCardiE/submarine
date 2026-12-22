@@ -13,7 +13,6 @@ export function damageRoom(p,i){
  if(i===2||i===1)p.blackout=36
 }
 export function standWatch(p,dt,record){
- if(p.party<0||p.fire>=0)p.party=p.fire>=0?p.fire:p.leaks.findIndex(v=>v>0)
  const eff=skill(p,2)
  p.smoke=clamp(p.smoke+dt*(p.fire>=0?2.45:p.depth>0?-.08:-.86),0,100)
  p.blackout=Math.max(0,p.blackout-dt*eff*(p.party===2?3:1))
