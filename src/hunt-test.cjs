@@ -34,7 +34,7 @@ loadWorld().then(()=>{
  fast.speed=1;watch(fast,6);assert(fast.searching)
  // Keep running after detection. Check the guard can close on a moving
  // submarine and reach an attack position under its own steering.
- const launcher=approach(2000,8)
+ const launcher=approach(800,8)
  const listener=launcher.ships[0]
  assert(!contactSense(launcher,listener))
  launcher.launchUntil=launcher.time+4

@@ -373,6 +373,15 @@ export function updateWatch(p,dt,record,speak){
  }
  if(!source||p.escort)return false
  if(p.suspicion<1){
+ // The nearest escort leaves station to look at a doubtful contact.
+ if(p.difficulty&&old<.45&&p.suspicion>=.45&&p.mode!=='training'){
+ const scout=p.ships.filter(s=>isEscort(s)&&s.sunk===null&&!s.docked&&!s.disabled&&!s.engineDamage&&!s.excursion&&s.convoy===source.convoy&&dist(s,p)<3800).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ if(scout){
+ scout.excursion={x:scout.x,z:scout.z}
+ scout.hunt={...move(p,temperament(scout)*360,260),time:p.time,until:p.time+75}
+ record('Escort turning to investigate');return true
+ }
+ }
  if(old<.25&&p.suspicion>=.25){record(p.sensor+' · possible detection');return true}
  return false
  }
@@ -412,7 +421,7 @@ export function firstWatch(p){
  const first=p.patrol===1
  const [line,along,side]=crossings[p.zone]
  const point=lineAt(line,along),heading=wrap(point.course+side*90)
- const gap=first?580:760,lead=first?25:44,knots=first?5:7
+ const gap=first?580:760,lead=first?62:112,knots=first?5:7
  Object.assign(p,move(point,heading+180,gap))
  Object.assign(p,{depth:8,dive:8,speed:0,throttle:0,heading,course:heading,front:first?0:1,way:null,route:[],ground:null})
  const a=p.assignment

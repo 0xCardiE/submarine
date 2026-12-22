@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {batch} from './life'
 import {ferries} from './traffic'
+import {exposed} from './airraid'
 import {land,dist,ports,move} from './world'
 
 const rad=Math.PI/180
@@ -109,9 +110,10 @@ export function crossings(scene){
  }
  if(!fly||fly.start>t||t-fly.start>185)fly={x:p.x,z:p.z,start:t}
  const run=t-fly.start
- if(p.flight?.at||p.mode!=='career'&&run>38&&run<123){
- const q=p.flight?.at||move(fly,72,(run-80)*63)
- at(q,193+12*Math.sin(run*.16),(p.flight?.heading??72)*rad,.07*Math.sin(run*.48))
+ // A distant friendly patrol, only where no air raids are flown.
+ if(p.mode!=='career'&&!p.raid&&!p.war?.planes?.length&&!exposed(p)&&run>38&&run<123){
+ const q=move(fly,72,(run-80)*63)
+ at(q,193+12*Math.sin(run*.16),72*rad,.07*Math.sin(run*.48))
  shape(0,0,.93,-4,.84,.82,1.94,0x243943)
  for(const s of [-1,1]){
  shape(0,s*4,0,-5,1.65,1.65,.054,0x565956)

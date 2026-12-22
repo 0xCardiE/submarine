@@ -30,7 +30,7 @@ async function run(){
  for(let t=0;t<40;t++){p.time+=.25;stepGuard(g,p,.25)}
  if(!lead)offset+=Math.abs(delta(g.course-az(g,p)))
  p.heading=az(p,g)
- if(lead)p.heading+=Math.asin(17*Math.sin(delta(g.course-p.heading)*Math.PI/180)/(3950/38))*180/Math.PI
+ if(lead)p.heading+=Math.asin((g.motionSpeed??g.pace)*Math.sin(delta(g.course-p.heading)*Math.PI/180)/(70*.51444))*180/Math.PI
  const q=play(p,false,1);p.runs.push(q)
  for(let t=0;t<480;t++){
  const prev=new Map([[g,{...g}]])
@@ -46,7 +46,7 @@ async function run(){
  const b=boat(level),s=escort(b,125,i*15,0)
  b.heading=az(b,s)
  const r=play(b,false,1);b.runs.push(r)
- for(let n=0;n<10;n++){b.time+=.25;stepGuard(s,b,.25);if(sweep(r,b,.25)?.ship){close++;break}}
+ for(let n=0;n<20;n++){b.time+=.25;stepGuard(s,b,.25);if(sweep(r,b,.25)?.ship){close++;break}}
  }
  let returns=0,maxTurn=0
  for(let j=0;j<12;j++){

@@ -1,4 +1,4 @@
-#title{position:fixed;inset:0;z-index:6;background:linear-gradient(90deg,#03131ddd,transparent 65%),linear-gradient(0deg,#02121af2,transparent 29%),url(data:image/png;base64,COVERART) center/cover;display:flex;align-items:center;padding:5vh 8vw;overflow:auto}
+#title{position:fixed;inset:0;z-index:6;background:linear-gradient(90deg,#03131ddd,transparent 65%),linear-gradient(0deg,#02121af2,transparent 29%),url(data:image/jpeg;base64,COVERART) center/cover;display:flex;align-items:center;padding:5vh 8vw;overflow:auto}
 #front{width:min(430px,91vw);margin:auto 0}
 #title h2{font:clamp(72px,min(12vw,14vh),150px)/.86 B;letter-spacing:.015em;text-shadow:0 6px 25px #02101966;margin:2.5vh 0 5vh}
 #title h2 em{display:block}
@@ -481,3 +481,54 @@ dialog:has(#systemsPanel){width:min(920px,96vw);background:linear-gradient(145de
  #systemsPanel strong{font-size:19px}
 }
 #systemsPanel svg.cutaway{height:auto;max-height:none;aspect-ratio:800/158}
+
+/* Career report, yard shop and firing cue */
+#verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+#verdict>div{padding:10px 13px;border:1px solid #7a6a45;border-radius:4px;background:#071821}
+#verdict strong{display:block;font:23px B;color:#ffda99;letter-spacing:1px;margin-top:3px}
+#verdictNotes p,#standing{color:#ffd9a0}
+#office{margin-bottom:14px}
+.upgrade{display:grid!important;grid-template-columns:1fr auto;gap:2px 14px;width:100%;margin:7px 0;padding:11px 14px;text-align:left}
+.upgrade strong{font:19px B}.upgrade b{font:14px M}.upgrade small{grid-column:1/-1;text-transform:none;letter-spacing:0;font-size:12px}
+#lessonAct{display:block;pointer-events:auto;font:17px B;margin-top:7px;padding:8px 14px;background:linear-gradient(#ffda90,#edb45e);color:#182128}
+#capture.ready{box-shadow:0 0 0 2px #82f8df,0 0 16px #82f8dfaa}
+
+/* Phones: the report is one slim strip above the glass, and every control is
+   large enough for a thumb. */
+@media(max-width:590px) and (min-height:551px){
+ header{height:54px}
+ header .row button,header #rates button{min-height:44px}
+ header #inspect,header #audio,header #menu{min-width:40px}
+ header .row svg{width:21px;height:21px}
+ nav button{min-width:44px}
+ main:not([data-mode=chart]) #task{top:6px;left:6px;right:6px;width:auto;max-width:none;min-height:0;padding:5px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:1px 10px}
+ main:not([data-mode=chart]) #task #mission{display:none}
+ main:not([data-mode=chart]) #task h2{font-size:15px;margin:0;line-height:1.15;white-space:nowrap}
+ main:not([data-mode=chart]) #task p{font-size:11px;margin:0}
+ main:not([data-mode=chart]) #task #exposure{font-size:10px;margin:0 0 0 auto;letter-spacing:.4px}
+ main:not([data-mode=chart]) #task button{margin:3px 0;min-height:36px}
+ main:not([data-mode=chart]) #info,main:not([data-mode=chart]) #watch{display:none}
+ main #quick button,main #zoom button{min-height:40px;min-width:40px}
+ main #turn button{min-height:40px}
+ main #maptools{gap:3px;background:none;border:none;box-shadow:none;justify-content:flex-end;flex-wrap:wrap}
+ main #maptools button{min-height:40px;min-width:38px;padding:4px 6px;font-size:13px}
+ footer{height:172px;padding-bottom:34px;align-items:center}
+ footer .controls button{width:36px;height:36px}
+ footer .dial button.order{min-height:24px}
+ footer #action button{min-height:44px}
+}
+@media(max-width:350px){footer .controls button{width:31px}}
+/* The chart header also holds the time controls, so narrow phones tighten it. */
+@media(max-width:380px) and (min-height:551px){
+ header{gap:0}
+ header nav button{min-width:36px;padding-inline:3px}
+ header #inspect,header #audio,header #menu{min-width:34px}
+}
+@media(max-width:340px) and (min-height:551px){header nav button{min-width:33px}header #inspect,header #audio,header #menu{min-width:29px;padding:2px}}
+
+#quick #manFlak{background:linear-gradient(115deg,#a8432a,#f08a5c 40%,#c95a38);color:#1c0a05;font-weight:700;animation:flakCall 1.1s ease-in-out infinite}
+@keyframes flakCall{50%{filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){#quick #manFlak{animation:none}}
+#strike.air{top:13%;background:#1c1510d9;border-color:#d99a55;font-size:15px}
+#turn.off{display:none}
+main[data-mode=flak] #strike{top:12%}

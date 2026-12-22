@@ -1,3 +1,5 @@
+import {wreckage} from './wreckage'
+import {warView} from './warView'
 import {details} from './details'
 import {surfaceLife} from './surfaceLife'
 import {propulsion,screwAngle} from './propulsion'
@@ -6,6 +8,8 @@ import {barrelReach} from './gunner'
 import {swimmer} from './rescue'
 import {tornSteel} from './steel'
 import {hullPose,bedField} from './resting'
+import {airScene,lineOfSight} from './airview'
+import {recoil as flakKick} from './flak'
 import {shellPoint} from './shell'
 import {casualty} from './damage'
 import {profile,level,resolution,supersample} from './graphics'
@@ -219,7 +223,7 @@ const surfaceEffects=`
 `
 const shared=`
 uniform float spectral;
-uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
+uniform float tiltUp;uniform float t,ar,angle,spread,sun,light,offset,sub,elevation,eye,storm,day,swell;
 uniform sampler2D tex,mirror;
 uniform float mist,immersion,optics,sightSea;uniform vec2 driftOrigin;
 uniform float exterior;uniform vec4 courses[5],wakes[5];
@@ -239,6 +243,8 @@ const shader=shared+oceanglsl+`
 varying vec2 v;
 void main(){
  vec2 uv=vec2(v.x-.5,(v.y-.447-offset)*ar)*spread;
+ // The flak sight tips the whole camera, so look along the tilted ray.
+ if(tiltUp>0.)uv=vec2(uv.x,uv.y*cos(tiltUp)+sin(tiltUp))/max(.03,cos(tiltUp)-uv.y*sin(tiltUp));
  float a=angle+atan(uv.x),h=uv.y/sqrt(1.+uv.x*uv.x);
  float x=sin(a-sun),sx=length(vec2(x,1.-cos(a-sun)));
  float d=length(vec2(sx,h-elevation));
@@ -599,6 +605,39 @@ function freighter(i){
  g.add(wake);g.userData.wake=wake
  return g
 }
+// Warship crew stations: [along, height, side, facing, length of beat].
+const deckhands={6:[
+ [-63.8,16,1.4,0,0],[-55.5,16,7.6,1.6,0],[-53.6,16,1,0,2.2],[-47,16,-3.4,3,0],[-45,16,-6.4,2.4,0],[-40,16,-.8,0,0],
+ [-29.5,16,2.6,-1.2,0],[-24.4,16,2.2,-1.4,0],[-18.6,16,1.4,0,3],[-14.4,16,-3.4,1,0],[-3,16,2.4,-1.5,0],[2.4,16,-1.2,0,3.4],[7.4,16,-2,.4,0],
+ [18.8,16,.6,2.6,0],[20.4,16,8,1,0],[27.8,16,3.2,0,0],[29,16,-4.4,0,1.2],[33.5,9.75,-3.6,1,0],
+ [-9.4,26.3,-11.2,1.6,0],[-6,26.3,-8.7,-1.6,0],[-9,23.62,-7.6,-1.6,0],[-6,23.62,-12.4,1.6,0]
+],7:[
+ [-61.4,10,5.2,.4,0],[-59.6,9.85,-4.6,2.8,0],[-42,9.05,8.4,0,2.4],[-37,9,-8,0,2.6],[-26.5,12.45,3.6,0,0],[-26.4,12.45,-3.4,0,0],
+ [-6.6,12.45,1,0,1.2],[-1,12.45,-6.4,1.4,0],[2.4,12.45,6.6,-1.4,0],[11.6,12.45,4.4,1,0],[13.4,12.45,3.2,.4,0],[18,12.45,-2.6,2.7,0],
+ [37.5,9,8.4,0,2.8],[43.2,9,-7.6,0,2],[54,9.15,4,0,1.4],[57.4,9.2,-3.4,.7,0],[63,9.4,.8,0,1.6],
+ [-18.8,26.25,1.7,0,0],[-17,26.25,-3.3,1.6,0],[25.4,19.05,2.3,-1.6,0]
+],8:[
+ [-60.6,9.95,3.4,.4,0],[-57,9.7,-1.4,2.8,0],[-42.4,9.05,6.2,0,2],[-37,9,-6,0,2.6],[-25.4,12.45,1.4,0,0],[-24.6,12.45,-2.6,.4,0],
+ [-2,12.45,.2,0,1.6],[8.9,12.45,4.6,1.2,0],[10.2,12.45,-2.8,.4,0],[14.6,12.45,2.8,2.4,0],
+ [38,9,6,0,2.6],[43.6,9,-5.4,0,2],[54,9.15,2.6,0,1.4],[62,9.35,-1.2,0,1.6],
+ [-20.8,23.25,-1.6,0,0],[-13.8,26.05,2,-1.6,0],[-17.3,26.05,-1.4,1.6,0],[-19.2,16.15,4.2,-1.5,0]
+],3:[
+ [-58.4,9.95,2.4,.4,0],[-47.6,9.1,-3.6,2.8,0],[-44,9.05,4.6,0,1.8],[-7.2,12.45,-.2,0,1.8],[4.4,12.45,-1.8,1.2,0],[13.4,12.45,2.4,.4,0],
+ [21.6,12.45,.6,0,1.6],[30.6,9.05,-2.4,.4,0],[36.6,9.05,3.8,0,1.6],[53,9.05,2.6,.7,0],[62.4,9.35,-2.4,0,1.4],[62.8,9.4,1.6,2.2,0],[-14.4,16,1.6,-1.5,0],[-25,19.3,.8,0,0]
+],9:[
+ [-58.4,9.95,2.4,.4,0],[-47.6,9.1,-3.6,2.8,0],[-44,9.05,4.6,0,1.8],[-7.2,12.45,-.2,0,1.8],[4.4,12.45,-1.8,1.2,0],[13.4,12.45,2.4,.4,0],
+ [21.6,12.45,.6,0,1.6],[30.6,9.05,-2.4,.4,0],[36.6,9.05,3.8,0,1.6],[53,9.05,2.6,.7,0],[62.4,9.35,-2.4,0,1.4],[62.8,9.4,1.6,2.2,0],[-14.4,16,1.6,-1.5,0],[-25,19.3,.8,0,0]
+],0:[
+ [-8,15.95,8.4,-1.5,0],[-8.4,15.95,-8.4,1.5,0],[-30,9,6.4,0,2],[25,9,-6.6,0,2.4],[-1,12.55,7.2,0,1.6],[-9.4,19.35,-1.4,0,0]
+],1:[
+ [-16,13.95,7.8,-1.5,0],[-16.4,13.95,-7.8,1.5,0],[-30,10.35,.3,0,3],[20,10.35,-.3,0,3.4],[5,7,4.2,1.2,0],[26,7,-7.6,.4,0]
+],2:[
+ [-35,23,7.6,-1.5,0],[-35.4,23,-7.6,1.5,0],[-22,19.55,5.6,0,3],[12,19.55,-5.4,0,3],[-20,16.05,6.8,0,3],[8,16.05,-6.7,0,4],[24,16.05,6.8,0,3],[-6,12.55,7.3,0,4],[26,12.55,-7.3,0,4],[34.6,23,3,2.4,0],[-46.6,12.55,1,0,0]
+],4:[
+ [28.6,18.25,7.6,-1.5,0],[28.6,18.25,-7.6,1.5,0],[-22,9,8,0,0],[-6,9,-8.4,0,2.6]
+],5:[
+ [-4,19.25,6.6,-1.5,0],[-4.2,19.25,-6.6,1.5,0],[-30,9,6.6,0,2],[24,9,-6.4,0,2.4],[1,12.55,7.1,0,1.8],[-61.8,14.6,1.6,0,0],[58.8,13.4,-1.4,0,0]
+]}
 function dress(g,i){
  let group=new T.Group();g.add(group)
  const cube=new T.BoxGeometry()
@@ -606,27 +645,37 @@ function dress(g,i){
  const box=new T.Mesh(cube,m);box.position.set(x,y,z);box.scale.set(w,h,d);parent.add(box);return box
  }
  g.userData.topside=group
- const people=watchmen(group,10)
+ const people=watchmen(group,10+(deckhands[i]?.length||0))
  const lit=new T.MeshBasicMaterial({color:0xffc97e})
  const lamps=[]
  for(const side of [-1,1])for(let j=-2;j<=2;j++){
- const x=[-5,-15,-29,-21,30,-3,-5,-16,-16,-21][i]+2*j
- lamps.push(piece(group,x,[21.6,15.6,25,21.6,21.1,21.6,22,21.6,21.6,21.6][i],(i===6?-10:0)+side*[6.18,8.18,7.18,7.68,8.68,7.68,2.1,7.68,6.18,7.68][i],1.22,1.08,.1,lit))
+ const step=[1.25,1.4,1.6,1.4,1,.85,2,2,2,1.4][i]
+ const x=[-8,-15.4,-33.5,-22,29.2,-2.15,-5,-16,-16,-22][i]+step*j
+ lamps.push(piece(group,x,[17.94,15.88,24.94,17.8,20.72,21.12,22,21.6,21.6,17.8][i],(i===6?-10:0)+side*[4.76,4.96,5.16,4.04,5.36,4.16,2.1,7.68,6.18,4.04][i],Math.min(1.22,step*.72),1.08,.1,lit))
  }
  return (s,t,day,age,watchTime)=>{
  people.clear()
  if(s.hp>0&&(s.d??0)<1550)for(let j=0;j<6;j++){
  const side=j%2?1:-1,phase=.24*t+1.5*j
- const x=(j<2?-31:j<4?18:39)+(j<4?5*Math.sin(phase):0)
+ const x=(j<2?i===6?-41:-31:j<4?18:39)+(j<4?5*Math.sin(phase):0)
  const width=classes[i].beam*Math.pow(1-Math.pow(Math.abs(x)/75,x<0?2.75:3.85),x<0?1.06:.58)
  const moving=j<4
  people.pose(j,t,x,i===1?7:i===6?16:9,side*(width-.72),moving?Math.cos(phase)>0?0:Math.PI:-side*1.57,1/sizeOf[i],moving?Math.abs(Math.cos(phase)):0,s.burning||j===4)
  }
- if(i>=7&&s.hp>0&&!lost(s,'house')&&(s.d??0)<1800){
+ // Working parties keep to their stations. Officers watch from the bridge.
+ if(deckhands[i]&&s.hp>0&&(s.d??0)<1550){
+ for(let k=0;k<deckhands[i].length;k++){
+ const [x,y,z,yaw,walk]=deckhands[i][k],j=k+10
+ if(y>(i===6?16:9.5)&&lost(s,'house'))continue
+ const phase=t*.21+j*1.7,moving=walk&&!s.burning
+ people.pose(j,t,x+(walk?walk*Math.sin(phase):0),y,z,moving?Math.cos(phase)>0?0:Math.PI:yaw,1/sizeOf[i],moving?Math.abs(Math.cos(phase)):0,s.burning||!walk&&Math.sin(t*.6+j)>.8,y<17)
+ }
+ }
+ if((i===3||i>=7)&&s.hp>0&&!lost(s,'house')&&(s.d??0)<1800){
  for(let j=6;j<10;j++){
  const side=j%2?1:-1
- const destroyer=i===9
- people.pose(j,t,destroyer?-23+(j-6): -21+(j-6)*3,23.24,side*(i===8?5.7:7.08),-side*1.57,1/sizeOf[i],0,s.burning||j===7&&Math.sin(t*.73)>.64)
+ const destroyer=i===3||i===9
+ people.pose(j,t,destroyer?-23+(j-6): -21+(j-6)*3,destroyer?19.3:23.24,side*(destroyer?4.4:i===8?5.7:7.08),-side*1.57,1/sizeOf[i],0,s.burning||j===7&&Math.sin(t*.73)>.64)
  }
  }
  people.finish()
@@ -678,7 +727,7 @@ export function createView(canvas,height){
  const activity=surfaceLife(scene,seaSpray(),u.pools.value)
  u.pen={value:new T.Vector4()}
  const shelters=penView(scene,u.pen.value)
- u.spectral={value:0};u.viewport={value:new T.Vector2()}
+ u.spectral={value:0};u.tiltUp={value:0};u.viewport={value:new T.Vector2()}
  const ocean=makeOcean(u,waves)
  scene.add(ocean.mesh)
  sky.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:shader,depthTest:false,depthWrite:false})))
@@ -823,6 +872,7 @@ export function createView(canvas,height){
  scene.add(...charges)
  const tracer=new T.Mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:0xffdd85,fog:false}))
  scene.add(tracer)
+ const battle=warView(scene,seaSpray(),exhaust())
  const shellTrail=Array.from({length:16},(_,i)=>{
  const tail=new T.Mesh(tracer.geometry,new T.MeshBasicMaterial({color:0xff9a41,transparent:true,opacity:.8*(1-i/16),depthWrite:false,fog:false}))
  tracer.add(tail)
@@ -832,6 +882,7 @@ export function createView(canvas,height){
  const powder=new T.Sprite(new T.SpriteMaterial({map:exhaust(),transparent:true,depthWrite:false,color:0xcbc8bf}))
  muzzle.layers.set(1);powder.layers.set(1);scene.add(muzzle,powder)
  const own=vessel();scene.add(own.group)
+ const air=airScene(scene)
  const mount=deckModel();own.group.add(mount.base)
  let ride:ReturnType<typeof settleHull>
  let lensWet=0,lastBoat,shotAt=-1,burst=10,previous=0,lastLook=null,sway=0
@@ -840,6 +891,7 @@ export function createView(canvas,height){
  Object.assign(sun.shadow.camera,{left:-88,right:88,top:88,bottom:-88,near:1,far:410})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.09;sun.shadow.bias=-.00015
  own.group.traverse(o=>{if(o.isMesh)o.receiveShadow=o.castShadow=true})
+ let ruin=null
  // Shared transient light for fuel on the water. Keep the light count stable.
  const poolLight=new T.PointLight(0xff7629,0,85,2)
  scene.add(poolLight)
@@ -855,7 +907,7 @@ export function createView(canvas,height){
  const wet=body.material=paint.clone()
  wet.customProgramCacheKey=()=> 'fleet-waterline-v1'
  wet.userData.patina={value:.45};wet.userData.dent={value:new T.Vector4()};wet.userData.helm={value:new T.Vector4()};wet.userData.hits={value:Array.from({length:16},()=>new T.Vector4())}
- wet.userData.train={value:new T.Vector4()};wet.userData.livery={value:0}
+ wet.userData.train={value:new T.Vector4(0,0,0,0)};wet.userData.livery={value:0}
  wet.userData.part={value:0};wet.userData.buckle={value:0};wet.userData.under={value:0}
  wet.onBeforeCompile=function(shader){
  shader.uniforms.train=wet.userData.train;shader.uniforms.livery=wet.userData.livery
@@ -873,7 +925,7 @@ export function createView(canvas,height){
  float c=cos(helm.x),s=sin(helm.x);
  objectNormal.xz=mat2(c,s,-s,c)*objectNormal.xz;
  }`).replace('#include <project_vertex>',`
- if((mount==-52.||mount==58.)&&position.y>13.5&&position.y<15.5){
+ if((mount==-52.||mount==58.)&&position.y>12.&&position.y<14.2||(mount==-37.||mount==46.)&&position.y>16.&&position.y<18.){
  float reach=(position.x-mount)*sign(mount);
  if(reach>3.){
  transformed.x-=sign(mount)*train.z;
@@ -890,7 +942,7 @@ export function createView(canvas,height){
  if(mount>90.&&transformed.x>70.&&transformed.y>13.){
  float reach=clamp((transformed.x-70.)/3.92,0.,1.);
  float flutter=reach*7.-waveClock*(4.+helm.w*3.)+.45*transformed.y;
- transformed.z=reach*(helm.z*2.1+(.28+.32*helm.w)*sin(flutter)+.12*sin(flutter*2.3));
+ transformed.z=(position.z<-5.?-10.9:0.)+reach*(helm.z*2.1+(.28+.32*helm.w)*sin(flutter)+.12*sin(flutter*2.3));
  transformed.y+=reach*(.54*helm.w+.18*cos(flutter));
  }
  if(dent.w>0.){
@@ -959,8 +1011,8 @@ export function createView(canvas,height){
  focusDepth=-pose.parts.reduce((sum,v)=>sum+v.y,0)/pose.parts.length
  p={...p,x:follow.x,z:follow.z,depth:Math.max(4,Math.min(bottom(follow.x,follow.z)-3,focusDepth+6))}
  }
- const scope=station==='scope',deck=station==='deck',bridge=station==='bridge'||deck,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(p.depth>10.55||!!p.projectile||!!launch?.keel)
- const waterline=outside&&!follow&&!p.projectile&&!launch?.keel?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
+ const scope=station==='scope',deck=station==='deck',flak=station==='flak',bridge=station==='bridge'||deck||flak,outside=station==='view',rear=outside&&sternView,below=deep||outside&&!follow&&(p.depth>10.55||!!p.projectile||!!launch?.keel||!!launch?.under)
+ const waterline=outside&&!follow&&!p.projectile&&!launch?.keel&&!launch?.under?T.MathUtils.smoothstep(p.depth,2,7)*(1-T.MathUtils.smoothstep(p.depth,10.55,16)):0
  const fired=p.gunReady-3.6
  if(lastBoat!==boat){
  ride=undefined
@@ -989,8 +1041,8 @@ export function createView(canvas,height){
  if(outside)spread/=lens
  // Allow room to see the breech and ejected brass on wide screens.
  const setback=deck&&zoom===3?1.2:3.92+2.05*T.MathUtils.smoothstep(w/h,.83,1.8)
- const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-setback*Math.sin(a)+sway*Math.cos(a):bridge?4.16*Math.sin(yaw)+.43*Math.cos(yaw):0
- const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-setback*Math.cos(a)-sway*Math.sin(a):bridge?4.16*Math.cos(yaw)-.43*Math.sin(yaw):0
+ const east=outside?(launch?.dx||0)+(launch?.walk||0)*Math.sin(yaw)+focusX-Math.sin(a)*radiusBoat-(32*close*Math.sin(yaw)):deck?18*Math.sin(yaw)-setback*Math.sin(a)+sway*Math.cos(a):flak?-6.4*Math.sin(yaw):bridge?4.16*Math.sin(yaw)+.43*Math.cos(yaw):0
+ const north=outside?(launch?.dz||0)+(launch?.walk||0)*Math.cos(yaw)+focusZ-Math.cos(a)*radiusBoat-(32*close*Math.cos(yaw)):deck?18*Math.cos(yaw)-setback*Math.cos(a)-sway*Math.sin(a):flak?-6.4*Math.cos(yaw):bridge?4.16*Math.cos(yaw)-.43*Math.sin(yaw):0
 
  if(Math.hypot(p.x-ox,p.z-oz)>470)rebuild(p)
  surface.position.set(ox-p.x,0,p.z-oz);surface.material.uniforms.modelOffset.value.set(ox-p.x,p.z-oz);surface.visible=p.depth<=12
@@ -1012,6 +1064,14 @@ export function createView(canvas,height){
  const {from,to,start,when}=threat,dx=to.x-from.x,dz=to.z-from.z,len=Math.hypot(dx,dz)||1
  u.courses.value[4].set(from.x-p.x-east,from.z-p.z-north,dx/len,dz/len)
  u.wakes.value[4].set(len*(p.time-start)/(when-start),102,1,0)
+ }
+ // Air-dropped torpedoes borrow the wake slots that our own shots leave free.
+ let slot=Math.min(4,p.runs.filter(q=>!q.gun).length+(p.fade?1:0))
+ for(const f of p.raid?.fish||[]){
+ if(slot>3)break
+ if(f.y>0||!f.from)continue
+ u.courses.value[slot].set(f.from.x-p.x-east,f.from.z-p.z-north,Math.sin(f.heading*rad),Math.cos(f.heading*rad))
+ u.wakes.value[slot++].set(f.run,1140,1,0)
  }
  u.exterior.value=waterline
  if(fx&&p.time-fx.time<4)u.splash.value.set(fx.x-p.x-east,fx.z-p.z-north,p.time-fx.time)
@@ -1070,7 +1130,8 @@ export function createView(canvas,height){
  const wave=trim.rise*coupling
  const lift=outside?radiusBoat*rise*h/w*spread:0
  let eye=rear&&below?lift-3.02:outside?lift+1:bridge?(deck?3.5:7.32)+wave:1.65+Math.max(0,1-p.depth/8)*4
- if(scope||bridge&&!deck){
+ if(flak)eye=7.9+wave-6.4*trim.pitch*coupling
+ else if(scope||bridge&&!deck){
  // The observer rides the settled hull. Keep the angular sight independent
  // of magnification and use lens height for near-water parallax.
  const running=Math.min(1,Math.abs(p.speed)/15)
@@ -1092,6 +1153,13 @@ export function createView(canvas,height){
  bob=glass?.053+eye*w/(h*spread*(180+barrelReach(p.arc)+setback+16.2*p.arc))+.22*heave(t,storm):bob+.003+.075*p.arc/100
  bob+=recoil*(.058+.016*Math.cos(age*56))+.004*Math.sin(38*age)*Math.exp(-age*3)
  }
+ let lift3=0
+ if(flak){
+ // Low angles shift the picture. Steep ones tip the camera to avoid stretching.
+ const kick=flakKick(),aim=lineOfSight(p)+.0045*kick*Math.sin(t*71)
+ const low=Math.min(.16,aim);lift3=aim-low
+ bob=.053-Math.tan(low)*w/(h*spread)
+ }
  if(outside){
  const crest=activeOcean?ocean.height(p.x+east,p.z+north):0
  if(rear&&!below)eye=Math.max(crest+1.6,3.8+lift)
@@ -1105,9 +1173,20 @@ export function createView(canvas,height){
  if(own.group.visible){
  const clearance=activeOcean&&p.depth<2?ocean.height(p.x+34*Math.sin(yaw),p.z+34*Math.cos(yaw))-wave+34*trim.pitch*coupling:0
  own.finish(p.paint||0)
- own.show(bridge&&!deck,below,storm,p.propPhase||0,p.speed,p.depth,p.hull,activeOcean,t,clearance,p.vertical||0,p.yaw||0,p.systems,p)
+ own.show(bridge&&!deck&&!flak,below,storm,p.propPhase||0,p.speed,p.depth,p.hull,activeOcean,t,clearance,p.vertical||0,p.yaw||0,p.systems,p)
+ own.mount.visible=!flak
  own.group.position.set(0,below?0:wave-p.depth,0)
  own.group.rotation.set(-trim.pitch*coupling,-yaw,trim.roll*coupling+(p.yaw||0)*Math.min(1,Math.abs(p.speed)/10)*.012*coupling,'YXZ')
+ }
+ if(ruin)ruin.group.visible=!!launch?.wreck
+ if(launch?.wreck){
+ if(!ruin){ruin=wreckage(own,mount.base);scene.add(ruin.group)}
+ own.finish(p.paint||0)
+ own.show(false,below,storm,p.propPhase||0,0,p.depth,0,activeOcean,t)
+ ruin.group.visible=true
+ ruin.group.position.set(0,below?0:wave,0);ruin.group.rotation.set(0,-yaw,0)
+ ruin.update(launch.wreck,launch.age,{depth:p.depth},below)
+ if(!below)ruin.group.position.y-=p.depth
  }
  if(below){
  if(deep){
@@ -1138,11 +1217,12 @@ export function createView(canvas,height){
  floor(p,t,below,east,north,eye)
  cam.fov=2*Math.atan(spread*h/w/2)/rad;cam.aspect=w/h;cam.updateProjectionMatrix()
  cam.projectionMatrix.elements[9]=.106-2*bob
- cam.position.set(east,eye,-north);cam.rotation.y=-a
+ cam.position.set(east,eye,-north);cam.rotation.set(lift3,-a,0,'YXZ');u.tiltUp.value=lift3
  sun.position.set(Math.sin(u.sun.value),Math.max(.18,sunHeight),-Math.cos(u.sun.value))
  ambient.intensity=rear&&below?3.5:below?2.45:1.65*light;sun.intensity=rear&&below?3.15:below?2.45:3.2*light*(1-.64*storm)
  ambient.color.setHex(below?0x8be4f3:day<.5?0x94b9ed:0xe6efff)
  if(!below&&day<.5)ambient.intensity+=.29*(1-day)
+ if(launch?.wreck&&below){ambient.intensity*=1.45;sun.intensity*=1.3}
  sun.color.setHex(below?0xb5e7ee:day<.5?0xa9d2ff:storm>.3?0xddedfb:sunHeight<.3?0xffbe80:0xffebcc)
  if(launch?.inside){sun.intensity*=.17;ambient.intensity*=.72;ambient.color.setHex(0xffcc88)}
  const wind=breeze(t,storm)
@@ -1203,7 +1283,7 @@ export function createView(canvas,height){
  const ahead=dx*Math.sin(a)+dz*Math.cos(a),margin=220*sizeOf[s.type]+110
  if(!deep&&s!==follow&&(ahead < -margin||Math.abs(dx*Math.cos(a)-dz*Math.sin(a))>Math.max(0,ahead)*spread*.53+margin))return
  const i=s.type,actor=getActor(s),{g,core,update}=actor
- const tiny=ahead*spread>[950,1700,2900,4700][level]*sizeOf[i]&&s.sunk===null
+ const tiny=ahead*spread>[950,1700,2900,4700][level]*sizeOf[i]*(i===3||i>=6?.6:1)&&s.sunk===null
  g.userData.fullHull??=g.children[0].geometry
   const damaged=!!s.breakage?.length
  g.children[0].geometry=damaged?damagedMesh(g,s,p.time):tiny&&!s.fires?.some(m=>m.anchor)&&!s.scars?.some(m=>m.anchor)?distantHull(i):g.userData.fullHull
@@ -1261,14 +1341,15 @@ export function createView(canvas,height){
  paint.livery.value=(i===3||i>=7)&&((s.i||0)*13+i*7+(s.name?.charCodeAt(0)||0)+(p.episode||0))%6===0?1:0
  // Train only on an observed surface contact. Rest on the centreline when lost.
  if(i===3||i>=7){
- const seen=!launch?.subject&&p.depth<=1&&p.escort&&!p.searching&&!sinking&&!s.disabled&&p.ships[p.guard]?.convoy===s.convoy
+ const gunned=s.gunUntil>p.time&&p.depth<=8.5
+ const seen=!launch?.subject&&(gunned||p.depth<=1&&p.escort&&!p.searching&&!sinking&&!s.disabled&&p.ships[p.guard]?.convoy===s.convoy)
  const rel=seen?Math.atan2(p.x-s.x,p.z-s.z)-s.course*rad:0
  const yaw=Math.atan2(Math.sin(rel),Math.cos(rel))
  const aft=seen?Math.atan2(-Math.sin(rel),-Math.cos(rel)):0
  const step=Math.min(.25,elapsed)*(i===7?.052:i===8?.09:.21)
- const approach=(v,q)=>damaged?0:v+T.MathUtils.clamp((Math.abs(q)<1.95?q:0)-v,-step,step)
+ const approach=(v,q)=>damaged&&!gunned?0:v+T.MathUtils.clamp((Math.abs(q)<1.95?q:0)-v,-step,step)
  const firing=salvo?.source===s.i&&!sinking&&!below
- const since=firing?p.time-salvo.start:10
+ const since=Math.min(firing?p.time-salvo.start:10,s.lastGun!=null&&p.time>=s.lastGun?p.time-s.lastGun:10)
  const kick=Math.exp(-since*6)*Math.min(1,since*40)
  const elevation=seen?Math.min(.085,Math.hypot(dx,dz)*.00007):0
  const pitch=paint.train.value.w+T.MathUtils.clamp(elevation-paint.train.value.w,-step*.4,step*.4)
@@ -1305,7 +1386,7 @@ export function createView(canvas,height){
  const x=front?-52:58,length=front?-9:9
  if(!lost(s,'mount',x)){
  g.updateMatrixWorld(true)
- muzzle.position.set(x+length*Math.cos(angle),15.1+9*paint.train.value.w,length*Math.sin(angle)).applyMatrix4(g.matrixWorld)
+ muzzle.position.set(x+length*Math.cos(angle),13.2+9*paint.train.value.w,length*Math.sin(angle)).applyMatrix4(g.matrixWorld)
  muzzle.visible=age<.27
  muzzle.scale.setScalar(5+age*18);muzzle.material.opacity=Math.max(0,1-age/.27)
  powder.visible=true;powder.position.copy(muzzle.position)
@@ -1319,8 +1400,9 @@ export function createView(canvas,height){
  drive.group.visible=below||sinking
  drive.update(screwAngle(s,p.time,speed),below,p.depth,s)
  fittings.ship(g,s,p,t,below,wind,activeOcean?ocean.height:()=>0,speed)
+ if(!below)battle.ship(s,g)
  poses?.set(s.i,pose)
- let hit=p.time-s.flash;update(s,t,day,hit,p.time)
+ let hit=p.time-s.flash;update(launch?.subject?.i===s.i?{...s,d:0}:s,t,day,hit,p.time)
  const explosion=s.blast&&Math.abs(s.flash-s.sunk-(s.blastAt??0))<.5
  const latest=s.scars?.at(-1)
  g.visible=below||p.depth<=12&&s.visible
@@ -1457,7 +1539,9 @@ export function createView(canvas,height){
  breakers.material.uniforms.size.value=ratio*w*.4/spread
  breakers.material.uniforms.opacity.value=.18+.5*day
  }
+ battle.update(p,t,below,day,wind,activeOcean?ocean.height:undefined)
  fittings.finish()
+ air.draw(p,t,{east,north,eye,day,storm,scale:ratio*w/spread,below,flak,yaw:a,lift:flak?lineOfSight(p):0,height:activeOcean?ocean.height:()=>0})
  // Nearby fishing craft use spare wake slots after the convoy.
  for(const boat of skiffs){
  if(u.hullCount.value===6)break
@@ -1483,7 +1567,7 @@ export function createView(canvas,height){
  // Look up from the mirrored eye so the hull and its reflection meet
  // at the sea plane, even when the bow is lifted far above the water.
  reflectedEye.copy(cam)
- reflectedEye.position.y=-eye
+ reflectedEye.position.y=-eye;reflectedEye.rotation.x=-lift3
  reflectedEye.projectionMatrix.elements[9]*=-1
  reflectedEye.projectionMatrixInverse.copy(reflectedEye.projectionMatrix).invert()
  renderer.clippingPlanes=waterClip
@@ -1502,6 +1586,12 @@ export function createView(canvas,height){
  }
  if(scope)renderer.setScissorTest(false)
  if(scope)return {wash:lensWet}
+ if(flak)return {place:q=>{
+ // cam.matrixWorldInverse is current after the render above.
+ const v=new T.Vector3(q.x-p.x,q.y,p.z-q.z).applyMatrix4(cam.matrixWorldInverse),ahead=v.z<-1
+ v.applyMatrix4(cam.projectionMatrix)
+ return {x:(1+v.x)*w/2,y:(1-v.y)*h/2,ahead}
+ }}
  if(deck){
  const pos=mount.tip.getWorldPosition(new T.Vector3()).project(cam)
  const shot=p.runs.find(r=>r.gun)

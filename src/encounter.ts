@@ -6,6 +6,7 @@ import {listenForBoat,trackBoat} from './lookout'
 import {barrelReach} from './gunner'
 export {projectileSweep as sweep} from './shell'
 import {classes,cruise,knot} from './ships'
+import {setting,runTime} from './torpedo'
 import {dist,move,az,land,clamp,delta,wrap} from './world'
 export const hearts=classes.map(c=>c.hp)
 export const vitality=s=>s.hp/(s.maxHp||2)
@@ -45,9 +46,9 @@ export function splashReport(p,shot,point){
 }
 export const gameReach=(arc=30)=>Math.round(180+16.2*arc)
 export function play(p,gun,count){
- const span=gun?1.8:38
+ const span=gun?1.8:runTime()
  const from=gun?move(move(p,p.heading,18),p.bearing,barrelReach(p.arc)):{x:p.x,z:p.z}
- return {arc:p.arc??30,damage:gun?1:4*count,when:p.time+span,start:p.time,gun,count,foam:p.foam,from,to:move(from,gun?p.bearing:p.heading,gun?gameReach(p.arc):3950),dud:!gun&&p.unreliable&&Math.random()<.14}
+ return {arc:p.arc??30,damage:gun?1:4*count,when:p.time+span,start:p.time,gun,count,foam:p.foam,from,to:move(from,gun?p.bearing:p.heading,gun?gameReach(p.arc):setting().reach),dud:!gun&&p.unreliable&&Math.random()<.14}
 }
 export const fraction=(q,time)=>clamp((time-q.start)/(q.when-q.start),0,1)
 export function at(q,time){
@@ -78,10 +79,15 @@ export function alertGroup(p,s,fix=p){
  p.sensor='Alert';p.suspicion=0;p.salvo=0
  const confirmed=listenForBoat(p,guard)
  p.lock=confirmed?1:0;p.searching=!confirmed;p.reportedSearch=false
- p.lastSignal={x:fix.x,z:fix.z,time:p.time};p.guard=guard.i;p.escort=138+clamp((dist(guard,fix)-1400)/14,0,48);p.pulse=0;p.pass=0
+ p.lastSignal={x:fix.x,z:fix.z,time:p.time};p.guard=guard.i;p.escort=[138,155,170,185][p.difficulty??1]+clamp((dist(guard,fix)-1400)/14,0,48);p.pulse=0;p.pass=0
  return true
 }
 export function recall(p){
+ // Losing the boat ends the tracking, not the search. The last pursuers sweep the area.
+ if(p.escort>0&&p.lastSignal&&p.difficulty)for(const i of [p.guard,p.screen?.i]){
+ const s=p.ships[i],fix=p.diversion&&p.time-p.diversion.time<1?p.diversion:p.lastSignal
+ if(s&&s.sunk===null&&!s.disabled&&s.excursion)s.hunt={x:fix.x,z:fix.z,time:p.time,until:p.time+[0,30,36,42][p.difficulty]+Math.min(60,dist(s,fix)/9)}
+ }
  p.searching=false;p.lock=0;p.reportedSearch=false
  delete p.screen
  p.suspicion=0;delete p.sensor
@@ -141,6 +147,20 @@ export function stepGuard(s,p,dt){
  const order=steerClear(p,s,dodge??az(s,goal),pace,[],dodge!=null)
  sail(s,order.angle,order.scale*(dodge!=null?pace:Math.min(pace,dist(s,goal)*.12)),dt)
  decide(s,p,'Cover','Local convoy warning')
+ return true
+ }
+ }
+ // Extra hunters circle the last fix instead of guarding a merchant.
+ if(!chasing&&p.screen?.i!==s.i&&s.hunt){
+ if(p.time>s.hunt.until||s.engineDamage||vitality(s)<.3)delete s.hunt
+ else{
+ const fix=p.escort&&p.lastSignal?p.lastSignal:s.hunt
+ const goal=move(fix,137*s.i+(p.time*6)%360,!p.escort?330:p.searching?190:120)
+ const dodge=wakeTurn(p,s)
+ const order=steerClear(p,s,dodge??az(s,goal),pace,[],dodge!=null)
+ const reach=dodge!=null?pace:Math.max(5,Math.min(shipSpeed(s,top),dist(s,goal)*.09))
+ sail(s,order.angle,order.scale*reach,dt)
+ decide(s,p,'Search','Joining the hunt')
  return true
  }
  }
@@ -208,7 +228,7 @@ export function pressure(p,dt){
  const withdrawing=!!g.engineDamage||vitality(g)<.3
  const convoy=p.ships.filter(a=>a.convoy===g.convoy&&!isEscort(a)&&a.sunk===null&&!a.disabled)
  const gap=convoy.reduce((d,a)=>Math.min(d,dist(a,g)),Infinity)
- const leash=(p.screen?2600:1550)+(captain(g)==='Bold'?450:captain(g)==='Protective'?-300:0)
+ const leash=(p.screen?2600:1550)+[0,300,700,1100][p.difficulty]+(captain(g)==='Bold'?450:captain(g)==='Protective'?-300:0)
  const detached=convoy.length&&gap>leash&&p.time-g.sortie>28
  if(withdrawing||detached&&(p.searching||gap>leash+650)){
  decide(g,p,'Return',withdrawing?'Hull or propulsion damage':'Convoy beyond cover')

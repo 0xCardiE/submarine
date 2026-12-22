@@ -1,4 +1,5 @@
 import {tornSteel} from './steel'
+import {commonFittings,classFittings} from './outfit'
 import * as T from 'three'
 import {mergeGeometries,mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -345,7 +346,19 @@ export function vessel(){
  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  roughnessFactor=mix(.25,.65,smoothstep(.4,2.,localPos.y));`)
  }
- const body=new T.Mesh(mergeGeometries(parts),mat)
+ const kit={piece,box,disc,rod,ring,vec,width,radius}
+ commonFittings(kit)
+ const common=mergeGeometries(parts.splice(0)),classes=[]
+ const body=new T.Mesh(new T.BufferGeometry(),mat)
+ let fitted=-1
+ // Each class shares the common hull and adds its own fittings when needed.
+ function outfit(model){
+ if(model===fitted)return
+ fitted=model
+ if(!classes[model]){classFittings(model,kit);classes[model]=mergeGeometries([common,...parts.splice(0)])}
+ body.geometry=classes[model]
+ }
+ outfit(1)
  const aerials=new T.Mesh(mergeGeometries(aerialParts),mat)
  group.add(body,aerials)
  const mount=new T.Group()
@@ -383,11 +396,12 @@ export function vessel(){
  vent.geometry.setAttribute('position',stream);vent.frustumCulled=false;group.add(vent)
  let wetUntil=-10
  const waterline=new T.Plane(vec(0,1,0),0)
- return {group,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0,yaw=0,systems=null,boat=null)=>{
+ return {group,outfit,skin:mat,body,rudder,screws,mount,finish:i=>mat.color.setHex([0xffffff,0x91bbda,0xf5bd82][i]??0xffffff),show:(bridge,below,storm,phase,speed,depth,hull,spectral=false,t=0,clearance=0,vertical=0,yaw=0,systems=null,boat=null)=>{
  const twin=boat?.model===2
+ if(boat&&Number.isInteger(boat.model))outfit(boat.model)
  receivers[1].visible=twin
  receivers[0].position.x=twin?-.19:0;receivers[1].position.x=.19
- const flight=boat?.flight
+ const flight=boat?.raid?.aiming?boat.raid:boat?.aa
  const active=flight?.aiming&&depth===0&&!boat.holdAA
  mount.rotation.order='YXZ'
  mount.rotation.y=active?flight.aaYaw:0

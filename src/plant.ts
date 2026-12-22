@@ -1,4 +1,5 @@
 import {clamp,rad,dist,wrap,delta,move} from './world'
+import {intercept,setting} from './torpedo'
 // Indices are stable in patrol saves. Rooms run stern to bow.
 export const parts=['Port motor','Starboard motor','Port screw','Starboard screw','Rudder','Aft planes','Aft tubes','Diesels','Aft cells','Fuel bunker','Pressure hull','Main bus','Hydrophones','Periscope','Radio','Pumps','Air bottles','Ballast','Forward cells','Deck gun','Bow planes','Bow tubes']
 export const zone=[0,0,0,0,0,0,0,1,1,1,2,2,2,2,2,2,3,3,3,3,4,4]
@@ -64,20 +65,13 @@ export function upkeep(p,dt,record){
  for(let i=0;i<2;i++)m.shafts[i]=(m.shafts[i]+dt*p.speed*.78*shaft(p,i))%(Math.PI*200)
 }
 export function tubeReady(p,i){return p.flood[i<2?4:0]<10&&efficiency(p,i<2?21:6)>0}
-export function compute(t){
- const v=t.fast?3950/38:78
- const theta=delta(t.course-t.bearing)*rad
- const cross=t.speed*.51444*Math.sin(theta)
- const lead=Math.asin(clamp(cross/v,-1,1))/rad
- const seconds=t.range/(v*Math.cos(lead*rad)-t.speed*.51444*Math.cos(theta))
- return {angle:wrap(t.bearing+lead),seconds,reach:t.fast?3950:5100,v}
-}
+export const compute=intercept
 export function adjustShot(p,q,i,j,count){
  const t=plant(p).solution
  const a=t?compute(t):null
  const axis=wrap(p.heading+(i>=2?180:0))
  const bearing=a?a.angle+(j-(count-1)/2)*t.spread:axis
- q.to=move(q.from,bearing,a?.reach||3950)
+ q.to=move(q.from,bearing,a?.reach||setting().reach)
  if(a){q.when=q.start+a.reach/a.v;q.runDepth=t.depth}
  return q
 }

@@ -2,6 +2,7 @@ import {isEscort} from './ships'
 import {az,clamp,delta,dist,land,move,wrap,rad} from './world'
 import {conditions} from './conditions'
 import {clearWater} from './lookout'
+import {has} from './career'
 
 // Each captain keeps the same preferences over a pursuit and across saves.
 export function temperament(s){
@@ -35,9 +36,9 @@ export function wakeTurn(p,s){
  const u=(p.time-q.start)/(q.when-q.start),dx=q.to.x-q.from.x,dz=q.to.z-q.from.z
  const point={x:q.from.x+dx*u,z:q.from.z+dz*u}
  const d=dist(s,point)
- if(d>1050)continue
+ if(d>620)continue
  const w=conditions(p),style=temperament(s)
- const reach=(320+level*165+(isEscort(s)?145:0)+100*style)*(1-.45*w.storm-.23*(1-w.day)-.24*w.fog)
+ const reach=(190+level*70+(isEscort(s)?70:0)+60*style)*(1-.45*w.storm-.23*(1-w.day)-.24*w.fog)*(has(p,'electric')?.55:1)
  if(d>reach||!clearWater(point,s))continue
  const track=az(q.from,point),angle=delta(az(point,s)-track)
  if(Math.abs(angle)>56||Math.abs(Math.sin(angle*rad)*d)>145)continue

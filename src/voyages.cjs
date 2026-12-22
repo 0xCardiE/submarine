@@ -38,6 +38,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  console.log(result)
  if(result[1]!=='Patrol complete')errors.push('assignment '+i)
  if(!result[1])await click('menu')
+ // A lost boat shows its sinking scene before the report.
+ if(await page.evaluate(()=>!document.getElementById('home')))await click('skipPen')
  await click('home')
  }
  await shot('title')
@@ -55,10 +57,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await click('sceneView','deepView')
  await shot('deep')
  await click('sceneView')
- await page.evaluate(()=>{sim.boat.score=600;sim.finish('Patrol complete')})
+ await page.evaluate(()=>{sim.boat.score=600;sim.boat.cmd={standing:3,credits:20,tons:0,review:5,target:8000,fitted:{},lost:0};sim.finish('Patrol complete')})
  await click('office')
  await shot('quay')
- await page.evaluate(()=>{let tabs=document.querySelectorAll('#rooms button');tabs[2].click();document.querySelector('#story button:last-child').click();document.querySelectorAll('#rooms button')[3].click();document.querySelectorAll('#story button')[1].click()})
+ await page.evaluate(()=>{let tabs=document.querySelectorAll('#rooms button');tabs[2].click();document.querySelector('[data-upgrade=series]').click();document.querySelectorAll('#rooms button')[3].click();document.querySelectorAll('#story button')[1].click()})
  await click('backOffice','home','resume','again')
  assert(await page.evaluate(()=>sim.boat.history.length===1&&sim.boat.veteran&&sim.boat.paint===1&&!sim.boat.crew))
  assert.deepEqual(errors,[])

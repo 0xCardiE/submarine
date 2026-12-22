@@ -78,13 +78,17 @@ export function mix(p,playing,station='view'){
  nextScrew=now+signature(q.s,'hydro',0,pan,q.signal)
  }
  }
- if(p.flight?.at&&now>nextFly){
+ if((p.raid||p.war?.planes?.length)&&now>nextFly){
  nextFly=now+.29
- const d=dist(p,p.flight.at)
- const amp=Math.max(0,1-d/2350)*(under?.22:1)
- const pass=Math.tanh(((p.flight.at.x-p.x)*Math.sin(p.flight.heading*Math.PI/180)+(p.flight.at.z-p.z)*Math.cos(p.flight.heading*Math.PI/180))/380)
- detail('plane',0,bearingPan(p,p.flight.at),amp,0,1-pass*.16)
+ const heard=[...(p.raid?.planes||[]),...(p.war?.planes||[])].map(q=>({q,d:Math.hypot(dist(p,q),q.y)})).filter(v=>v.d<2350).sort((a,b)=>a.d-b.d).slice(0,2)
+ for(const {q,d} of heard){
+ const amp=Math.pow(1-d/2350,1.6)*1.5*(under?.2:1),ang=q.heading*Math.PI/180
+ const pass=Math.tanh(((q.x-p.x)*Math.sin(ang)+(q.z-p.z)*Math.cos(ang))/260)
+ // A falling aircraft screams as it gathers speed.
+ detail('plane',0,bearingPan(p,q),amp,0,(q.kind==='torpedo'?1.17:q.kind?1:1.3)*(1-pass*.19)*(q.state==='falling'?1.25+Math.min(.7,(q.fall||0)*.16):q.leg==='fall'?1.45:1))
  }
+ }
+
  if(Math.abs(p.speed)>.3&&now>=nextProp){
  nextProp=now+(detail('screw',0,0,Math.min(.74,Math.abs(p.speed)/20),3,.62+Math.abs(p.speed)*.063,p.flood?.[4]>10)??.5)
  }
@@ -197,6 +201,16 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  ringSteel(835,.019*a,.31,1.35,pan)
  return
  }
+ if(kind==='burst'||kind==='aa'){
+ // Six rounds of a heavy machine gun.
+ const own=kind==='aa',edge=a/(1+d/900)
+ for(let i=0;i<6;i++){
+ const at=lag+i*.075+Math.random()*.012
+ layer(own?1450:1900,.8,(own?.75:.95)*edge,.001,.07,at,pan)
+ layer(own?210:260,.9,1.5*edge,.002,.12,at,pan)
+ }
+ return
+ }
  const strike=lag
  if(kind==='charge'||kind==='torpedo'||kind==='storm'||kind==='fire'){
  detail(kind,d,pan,1,0,1,false,lag);return
@@ -210,6 +224,14 @@ export function soundEvent(kind,d=0,pan=0,parts:string[]=[]){
  layer(1060,12,1.9*a,.13,1.25,lag+.04,pan,.38)
  return
  }
+ if(kind==='flak'){
+ const pitch=.93+.14*Math.random(),b=1/(1+d/260)
+ layer(2900*pitch,.7,1.05*b,.001,.055,lag,pan,.42);layer(640*pitch,.7,1.9*b,.001,.1,lag,pan,.4)
+ layer(150*pitch,.8,3.1*b,.003,.17,lag+.004,pan,.42);layer(1900,6,.3*b,.002,.05,lag+.06,pan)
+ return
+ }
+ if(kind==='strikes'){layer(3300,9,.5,.001,.09,.05,pan,.5);layer(1250,7,.5,.001,.12,.06,pan,.45);return}
+ if(kind==='whistle'){sweep(1850,620,2.7,.028*a,lag,pan);return}
  if(kind==='shell'){
  // The pressure front arrives first. Air absorbs the sharp edge at range.
  const pitch=.91+.18*Math.random(),edge=a/(1+d/680)

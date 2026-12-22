@@ -12,7 +12,11 @@ Choose a captain’s name in New career or Missions. Completed patrols appear in
 
 Download `Eternal-Patrol-Adriatic.html` and open it in a browser with WebGL 2. The file includes the game, map, fonts and sounds. For a first session, choose **New career**. For a shorter session choose **Missions → Practice run**. The **Captain’s Manual** covers the controls and patrol modes.
 
-Choose **Take the scope** to start stopped at 8 m with ships already crossing your bow. One hit unlocks **Finish patrol**. The second watch adds a destroyer and two decoys. Port departures begin on patrol three.
+Choose **Take the scope** to start stopped at 8 m with ships already crossing your bow. One hit unlocks **Finish patrol**. The second watch adds a destroyer and two decoys. After your attack, four steps on the patrol panel show you how to escape. Port departures begin on patrol three.
+
+A torpedo runs at 70 kt, so you must fire ahead of a ship. On Easy and Normal, a **LEAD** flag in the scope shows the necessary bow angle.
+
+From patrol three, Command compares the tonnage that you sink with a target. **Standing** is the trust that Command has in you, from zero to five. A missed target or a lost boat decreases your standing. At zero, your career ends. On Easy, standing cannot fall below one. Sunk tonnage and completed patrols give you yard credits. Spend them on upgrades in **Naval station → Yard shop**. You lose the upgrades if you lose the boat.
 
 Standalone convoy missions count every ship, including the escort. Choose **Continue playing** after victory to stay at sea. Choose **Finish** on the chart to file the report later.
 
@@ -44,7 +48,7 @@ In **Stations → Damage**, use **Fit plate** for temporary repairs below 95% hu
 
 Choose **Missions → Special assignments** to try nine rescue, courier, supply, investigation, reconnaissance, emergency, storm, evacuation and return voyages. The opening two career watches still start with an approaching convoy. After those watches, request a posting through **Naval station → Orders** or follow automatic orders.
 
-At the naval station, inspect the boat from the quay, review shipping disruption, choose a refit and review earlier patrols. The watch menu includes a torpedo follow camera and a photo mode. During a sinking you can switch between surface and underwater views.
+At the naval station, inspect the boat from the quay, review shipping disruption, buy upgrades and review earlier patrols. The watch menu includes a torpedo follow camera and a photo mode. During a sinking you can switch between surface and underwater views.
 
 ## Exterior and lookout
 
@@ -57,6 +61,10 @@ Press **X** to inspect your boat. At 8 m the orbit camera follows the raised per
 The log shows metres travelled this patrol. The first tab changes from Scope to Bridge at the surface. Choose **Binoculars** or press **B** on the bridge to raise and lower the glasses. Gun Deck appears alongside Bridge until you order a dive. In all three views the lookout reports estimated distance and speed for the ship in view, adding class and tonnage once identified. Practice ships are stationary. Choose a mission or career to watch moving ships.
 
 On **Gun Deck**, drag to aim. Up increases range. Adjust by 10 m with the wheel or ↑ / ↓. Right-click, press Z or tap **Sight 3×** to switch to 5 m steps. Click the view, press Space or tap **Fire**. Target is an estimate and Gun is your manual setting. More difficult watches give slower, less precise range reports and fewer corrections after a miss.
+
+**Aircraft** attack surfaced boats by day. In a career, the attacks start on patrol three. In other missions, they start on Normal difficulty. Bombers drop three bombs on each pass. Torpedo planes fly low and drop one torpedo. To avoid the torpedo, turn the bow toward its track or dive below 7 m.
+
+The **flak gun** is the small, fast gun behind the bridge. Select **Flak** or press **T** on the surface. Move the mouse to aim. Hold the mouse button or Space to fire. Press R to change the drum. On a touch screen, drag to aim and hold the Fire button. Aim ahead of an aircraft that crosses your view. The crew fires the gun when you are at a different station.
 
 ## Coastal towns
 

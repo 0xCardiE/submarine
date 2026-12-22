@@ -16,8 +16,9 @@ const q=play({...p,unreliable:true},false,1)
 Math.random=random
 p.time=6
 const ship={...at(q,6),type:0,course:0,sunk:null}
-p.ships=[ship];assert.equal(sweep(q,p,.2).reason,'Dud')
-ship.z+=300;assert(!sweep(q,p,.2))
+p.ships=[ship];// The step must start outside the hull, so that the torpedo crosses its side.
+assert.equal(sweep(q,p,.6).reason,'Dud')
+ship.z+=300;assert(!sweep(q,p,.6))
 const other={...at(q,6),type:3,course:0,sunk:null}
 p.ships.push(other);assert.equal(sweep({...q,dud:false},p,.2).ship,other)
 console.log('PASS · fixed courses, empty water, moving pieces, dud, crossing, durability, sinking time')

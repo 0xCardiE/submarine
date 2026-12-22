@@ -45,7 +45,7 @@ Radio traffic|Check weather, harbour notices and distress updates against the cl
 Detection|Compare exposure on the surface and below it.
 Escort pursuit|Check the escort breaks away and closes on the last report.
 Escort withdrawal|Wait for contact to lapse and check the warning clears.
-Air patrol|Check approach warning, detection, bomb splash and departure.
+Air patrol|Three aircraft attack. Man the flak, dodge bombs and a torpedo, and shoot one down.
 #Weapons and defence
 Tube release|Fire on open water. Check alarm, stores, bow bearing and track.
 Multiple runs|Fire successive tubes and verify independent tracks.

@@ -9,6 +9,7 @@ __pycache__/
 /src/data.json
 /src/lanes.cjs
 /src/*.jpg
+!/src/cover.jpg
 /test-results/
 /playwright-report/
 

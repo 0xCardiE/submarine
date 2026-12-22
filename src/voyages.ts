@@ -90,11 +90,11 @@ export function collect(p,extra=false){
  if(i===6)p.gale=false
  return true
 }
-export function archive(p,date){
+export function archive(p,date,award0=''){
  const h=p.history??=[]
  const previous=h.at(-1)
  if(previous?.patrol===p.patrol)return
- const award=p.saved?'Lifesaving medal':p.hull>=90?'Seamanship ribbon':p.hull<45?'Endurance citation':'Patrol star'
+ const award=award0||(p.saved?'Lifesaving medal':p.hull>=90?'Seamanship ribbon':p.hull<45?'Endurance citation':'Patrol star')
  const rank=p.score>=3600?'Captain':p.score>=1600?'Commander':p.score>=600?'Lieutenant commander':'Lieutenant'
  const d={date,patrol:p.patrol,boat:fleet[p.model].name+(p.veteran?' II':''),hull:p.hull,port:p.assignment?.port,kills:p.kills,saved:p.saved||0,tons:p.tonnage,miles:Math.round(p.logMetres/1852),award,rank,log:p.events.slice(0,18),bulletin:p.bulletin,order:p.assignment?.task}
  p.rank=rank

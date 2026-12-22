@@ -1,5 +1,7 @@
 import {coast,ports} from './world'
 import {voyages} from './voyages'
+import {upgrades,has,buy,command,standingLabel,progress} from './career'
+import {fleet} from './endurance'
 export function drawBrief(canvas,a){
  const c=canvas.getContext('2d')
  const pts=[...a.route,a.point],x=pts.map(q=>q.x),y=pts.map(q=>q.z)
@@ -21,6 +23,24 @@ export function drawBrief(canvas,a){
  }
  draw(0)
 }
+// Upgrades stay with the hull. Losing that boat loses them.
+export function shopList(p,host,refresh,model=p.model){
+ const c=command(p),seen=p.model
+ const intro=document.createElement('p')
+ intro.textContent=c.credits+' yard credits · fitting '+fleet[model].name+'. Upgrades stay with this boat until it is lost.'
+ host.append(intro)
+ for(const u of upgrades){
+ p.model=model
+ const owned=has(p,u.id),locked='score' in u&&p.score<u.score
+ const b=document.createElement('button');b.className='upgrade';b.dataset.upgrade=u.id
+ b.innerHTML='<strong></strong><b></b><small></small>'
+ b.children[0].textContent=u.name;b.children[1].textContent=owned?'Fitted':u.cost+' credits';b.children[2].textContent=u.note
+ b.classList.toggle('on',owned);b.disabled=!owned&&(locked||c.credits<u.cost)
+ b.onclick=()=>{p.model=model;const ok=buy(p,u.id);p.model=seen;p.veteran=has(p,'series');if(ok)refresh()}
+ host.append(b)
+ p.model=seen
+ }
+}
 export function shoreOffice(p,open,back,save,orders,dispatch,walk,ended){
  const $=id=>document.getElementById(id) as any
  const h=p.history||[]
@@ -34,13 +54,15 @@ export function shoreOffice(p,open,back,save,orders,dispatch,walk,ended){
  const b=document.createElement('button');b.textContent=name;b.onclick=action;b.classList.toggle('on',chosen);$(where).append(b)
  }
  const para=text=>{const el=document.createElement('p');el.textContent=text;$('story').append(el)}
- ;['Quay','Orders','Refit','War room','Press','Film'].forEach((label,i)=>add(label,()=>show(i),'rooms',i===page))
+ ;['Quay','Orders','Yard shop','War room','Press','Film'].forEach((label,i)=>add(label,()=>show(i),'rooms',i===page))
  if(page===0){
  para('Berth inspection · Walk along the quay or step back for a view of the harbour.')
  for(const [label,d] of [['Stern',-31],['Midships',0],['Bow',31],['Harbour',null]] as const)add(label,()=>walk(d))
  para(h.length+' patrols completed · '+h.reduce((n,r)=>n+r.miles,0)+' nautical miles · '+h.reduce((n,r)=>n+r.saved,0)+' rescued')
  }else if(page===1){
  para(dispatch)
+ const c=command(p)
+ if(!ended)para('Command review after patrol '+c.review+' · '+progress(c)+' · Standing '+standingLabel(c))
  if(ended)para('No further orders.')
  else if(p.patrol<2)para('Escorted crossing · A second watch to complete your induction.')
  else{
@@ -52,10 +74,8 @@ export function shoreOffice(p,open,back,save,orders,dispatch,walk,ended){
  }else if(page===2){
  para(p.receipt||'Inspection pending')
  if(!ended){
- para('Fit one package for the next patrol.')
- for(const [key,name] of [['cells','Battery'],['tank','Fuel tank'],['pumps','Pumps']])add(name,()=>{p.refit=key;save();show(2)},'story',p.refit===key)
- if(p.score>=600)add('Series II · 20% more endurance',()=>{p.veteran=!p.veteran;save();show(2)},'story',p.veteran)
- else para('Series II commands unlock at 600 points.')
+ for(const [i,b] of fleet.entries())add(b.name,()=>{p.shopFor=i;show(2)},'story',i===(p.shopFor??p.model))
+ shopList(p,$('story'),()=>{save();show(2)},p.shopFor??p.model)
  }
  }else if(page===3){
  const map=document.createElement('canvas')

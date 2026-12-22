@@ -1,6 +1,8 @@
 import {isEscort} from './ships'
 import {dist,land,clamp,move} from './world'
 import {conditions,visibility} from './conditions'
+import {launchRange} from './torpedo'
+import {has} from './career'
 
 export function clearWater(a,b){
  const d=dist(a,b)
@@ -13,14 +15,14 @@ export const runningQuiet=p=>Math.abs(p.speed||0)<=quietSpeed
 export const quietGain=p=>clamp(1-(Math.abs(p.speed||0)-quietSpeed)/3,0,1)
 export function machinery(p){
  const drive=clamp(Math.abs(p.speed||0)/10,0,1)
- return clamp((.19-.145*quietGain(p))+drive**1.7*.77+(p.fire>=0?.12:0)+(p.systems?.noise||0),0,1)
+ return clamp(((.19-.145*quietGain(p))+drive**1.7*.77)*(has(p,'mounts')?.75:1)+(p.fire>=0?.12:0)+(p.systems?.noise||0),0,1)
 }
 // Game sensor ranges. Radar sees exposed hulls only. Passive listening
 // depends on machinery, while a brief active echo can reveal a quiet boat.
 export function contactSense(p,g,w=conditions(p.front==null?{...p,front:0,start:p.start??43200}:p)){
  const d=dist(p,g),escort=isEscort(g),level=p.difficulty??1
  // A launch transient is audible even with the motors stopped.
- if(escort&&level&&p.time<p.launchUntil&&d<(p.launchPair?3500:3000)*(1-.22*w.storm)*(g.bridgeDamage?.75:1)&&clearWater(p,g))
+ if(escort&&level&&p.time<p.launchUntil&&d<launchRange(level,p.launchPair)*(1-.22*w.storm)*(g.bridgeDamage?.75:1)&&clearWater(p,g))
  return {kind:'Launch noise',strength:.95}
  const sensors=g.bridgeDamage?.56:1
  const visual=visibility(w).boat*sensors*(p.depth<=1?1:p.depth<=8.5?.105:0)

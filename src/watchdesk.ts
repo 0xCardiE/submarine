@@ -1,3 +1,4 @@
+import {has} from './career'
 import {dist,move,az,wrap,clamp,sounding,draft} from './world'
 import {discharge} from './endurance'
 import {knot} from './ships'
@@ -24,7 +25,7 @@ export function logReports(p,found,identify){
 }
 export function demand(p,b,speed,under){
  const load=Math.min(1,Math.abs(speed)/b.max)**3
- return {burn:under||!p.fuel?0:(.18+1.35*load+(p.battery<100?.2:0))*(p.ships.some(s=>s.flee>p.time)?4:1)/(b.cap*(p.refit==='tank'?1.3:1)),charge:under?-discharge(b,speed,p.refit==='cells'):p.fuel&&p.battery<100?22*(1-load)/(b.cap*(p.refit==='cells'?1.35:1)):0}
+ return {burn:under||!p.fuel?0:(.18+1.35*load+(p.battery<100?.2:0))*(p.ships.some(s=>s.flee>p.time)?4:1)/(b.cap*(has(p,'tank')?1.3:1)),charge:under?-discharge(b,speed,has(p,'cells')):p.fuel&&p.battery<100?22*(1-load)/(b.cap*(has(p,'cells')?1.35:1)):0}
 }
 export function passagePlan(p,b,speed){
  let prev=p,depth=p.dive,hours=0,fuel=p.fuel,battery=p.battery,air=p.air

@@ -1,6 +1,6 @@
 import {isEscort} from './ships'
 import * as T from 'three'
-import {layouts,shipModel,hullWidth,deckHeight} from './fleet'
+import {layouts,shipModel,hullWidth,deckHeight,sizeOf} from './fleet'
 
 // Damage records contain section IDs and onset times only. The shared class
 // geometry is immutable. Replay and save files never carry triangle buffers.
@@ -9,7 +9,27 @@ export function plan(type){
  return layouts.get(type)
 }
 const tower=new Set(['mast','funnel','derrick'])
-const heavy=new Set(['mount','hatch','house'])
+const heavy=new Set(['mount','turret','hatch','house'])
+// Tall fittings on a superstructure settle on whatever still stands below:
+// [lost support, resting height], lowest support first.
+const perches={
+ 6:{mast:[['house -3 15',12.5],['house -3 16',17.5],['house -5 19',20.5]]},
+ 7:{mast:[['house -19 9',10],['house -15 12',13],['house -16 16',16.5]],'mast 21':[['house 19 9',10],['house 24 12',13],['house 24 16',16.5]],funnel:[['house 0 9',9.5]]},
+ 8:{mast:[['house -18 9',10],['house -16 12',13],['house -17 16',16.5]],'mast 23':[['house 18 9',9.5]],'funnel 5':[['house 0 9',9.5]],'funnel 19':[['house 18 9',9.5]]},
+ 3:{'mast -11':[['house 0 9',9.5]],'mast 39':[['house 45 9',9.5]],'funnel 10':[['house 18 9',9.5]]}
+}
+perches[9]={...perches[3],'funnel 25':[['house 18 9',9.5]]}
+perches[6].funnel=perches[6].mast
+// Elsewhere the lowest crushed deckhouse beneath the foot sets the height.
+function floorLeft(s,sections,v){
+ let rest=null
+ for(const e of s.breakage)for(const id of e.ids){
+ const q=sections[id]
+ if(q?.kind!=='house'||q.bounds.min.y>v.bounds.min.y-1||q.bounds.min.x>v.center.x+.5||q.bounds.max.x<v.center.x-.5)continue
+ rest=Math.min(rest??99,q.bounds.min.y+.6)
+ }
+ return rest
+}
 export function fracture(s,mark,face=-1,blast=false){
  const {sections,ids}=plan(s.type)
  const point=new T.Vector3(mark.x,mark.y,mark.z??mark.side*7)
@@ -57,6 +77,7 @@ export function fracture(s,mark,face=-1,blast=false){
  if(prior.has(q.id)||broken.has(q.id))continue
  if(v.kind==='davit'&&q.name===v.name.replace('davit','boat'))add(q)
  if(v.kind==='mast'&&q.name.startsWith('derrick '+key+' '))add(q)
+ if(v.kind==='mast'&&q.kind==='aerial'&&q.name.split(' ').slice(1,3).some(x=>Math.abs(Number(x)-Number(key))<1.6))add(q)
  if(q.kind==='fitting'&&q.bounds.distanceToPoint(v.center)<=v.size.length()*.54&&
  q.bounds.intersectsBox(v.bounds)&&q.center.y>v.bounds.min.y+.3)add(q)
  if(v.kind==='mast'&&q.kind==='fitting'&&q.size.x>12&&q.bounds.max.y>v.bounds.max.y-2&&
@@ -158,7 +179,7 @@ export function damagedMesh(owner,s,time){
  const tall=tower.has(kind),fixed=heavy.has(kind)
  const plate=kind==='plate'||kind==='deck'
  const fly=!fixed&&!tall
- const stay=kind==='fitting'&&size.length()>12
+ const stay=(kind==='fitting'||kind==='aerial')&&size.length()>12
  const gone=fly&&(u>2.6||plate&&u>.46||stay&&u>.29)
  pivot.copy(center);offset.set(0,0,0)
  if(kind==='rudder')pivot.set(s.type===2||isEscort(s)||s.type>=6?71:73,-3.82,0)
@@ -169,7 +190,13 @@ export function damagedMesh(owner,s,time){
  if(kind==='derrick'&&!mast)pivot.x=Number(v.name.split(' ')[1])
  angle=side*(1.46+.16*seed)*fall
  offset.y=-.63*fall
- if(kind==='funnel'&&s.bridgeDamage)offset.y-=Math.max(0,bounds.min.y-(s.type===1?10:12))*fall
+ const perch=perches[s.type]?.[v.name]||perches[s.type]?.[kind]
+ const under=perch?null:floorLeft(s,sections,hinge)
+ if(under!=null)offset.y-=Math.max(0,hinge.bounds.min.y-under)*fall
+ else if(perch){
+ const rest=perch.find(([name])=>s.breakage.some(q=>q.ids.some(id=>sections[id]?.name===name)))?.[1]??bounds.min.y
+ offset.y-=Math.max(0,bounds.min.y-rest)*fall
+ }else if(kind==='funnel'&&s.bridgeDamage)offset.y-=Math.max(0,bounds.min.y-(s.type===1?10:12))*fall
  }else if(fixed){
  pivot.y=bounds.min.y
  squash=1-(kind==='house'?.68:.53)*fall
@@ -247,4 +274,26 @@ export function weaken(s,time){
  if(affected.length)failed=true
  }
  return failed
+}
+
+// Saves name damaged parts by number. When the ship models change, replay the
+// recorded hits against the new parts instead. Raise this with each rebuild.
+export const hullRevision=2
+export function refit(q){
+ q.hulls=hullRevision
+ if(!Array.isArray(q.ships))return
+ for(const s of q.ships){
+ if(!s||!s.breakage&&!s.scars&&!s.fires)continue
+ const events=Array.isArray(s.breakage)?s.breakage:[]
+ delete s.breakage
+ for(const list of [s.scars,s.fires])if(Array.isArray(list))for(const m of list)if(m)delete m.anchor
+ if(s.lossMark)delete s.lossMark.anchor
+ if(!Number.isInteger(s.type)||s.type<0||s.type>=sizeOf.length)continue
+ for(const e of events)if(Array.isArray(e?.origin)&&e.origin.every(Number.isFinite)&&Number.isFinite(e.radius)&&Number.isFinite(e.time))
+ fracture(s,{x:e.origin[0],y:e.origin[1],z:e.origin[2],r:e.radius,side:e.side||1,time:e.time})
+ }
+ if(Array.isArray(q.wrecks))for(const w of q.wrecks)if(w?.breakage){
+ const s=q.ships.find(s=>s?.sunk!=null&&s.sunk===w.time&&s.type===w.type)
+ if(s?.breakage)w.breakage=s.breakage;else delete w.breakage
+ }
 }

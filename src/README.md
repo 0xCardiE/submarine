@@ -30,7 +30,7 @@ Open http://localhost:3000/ in a browser. The Playwright check uses /usr/bin/chr
 - sound.ts synthesizes the engine, water, ballast and action sounds.
 - manual.ts contains the 19 chapters of the in-game guide.
 - index.html and style.css define the instrument panels, menus and layout.
-- cover.png is original generated menu art.
+- cover.jpg is original generated menu art.
 
 ## Chart data and licenses
 
@@ -114,7 +114,7 @@ Run `node pens-view.cjs` to check the seven launch paths and render the shelters
 
 - `voyages.ts` defines nine service orders, boarding and observation rules, and the career archive. The first two watches still begin at an interception. The first optional posting can be requested after the second watch.
 - `presentation.ts` draws a schematic briefing and runs the naval station, illustrated using the same real-time renderer as the main menu. The quay camera travels between fixed bow, midships and stern viewpoints.
-- `adriatic.ts` renders ambient traffic, wildlife, rescue markers and debris. Ferries are scenic. Career air patrols use patrol.ts. Port-specific architecture in `landmarks.ts` uses approximate local silhouettes on available building plots. The sky and water effects are procedural.
+- `adriatic.ts` renders ambient traffic, wildlife, rescue markers and debris. Ferries are scenic. `airraid.ts` moves the aircraft, the bombs and the air-dropped torpedoes. `flak.ts` moves the flak shells and holds the ammunition. `airview.ts` draws all of them. Run `node air-test.cjs` to test the raids and the flak gun. Port-specific architecture in `landmarks.ts` uses approximate local silhouettes on available building plots. The sky and water effects are procedural.
 - The follow camera and photo mode are optional in the watch menu. The career film uses log entries, and patrol replay uses sampled positions. Neither records video.
 - Run `node voyages.cjs` from this folder to exercise all nine routes with accelerated test ticks, then inspect camera transitions and career save/resume. Set CAPTURE to a path prefix for screenshots. Like the other browser checks, this uses Chromium and Playwright.
 
@@ -157,3 +157,5 @@ Gun rounds use the rendered hull's roll, pitch and independently settling tanker
 Review 19 shows multiple structural failures, 20 shows a non-igniting impact, 26 cycles through gun elevation, and 91 starts with a ship one hit from sinking for repeat fire. Run `node shell-test.cjs` for collision, damage and wildlife checks. Run `node exercise-test.cjs` for the two-shot exercise and scoring assertions.
 
 Run `node destruction-test.cjs` to check geometry isolation, save round-trips, sighted funnel removal, deck loss and muzzle movement.
+
+Run `node torpedo-lead-test.cjs` to fire at each convoy crossing with and without lead at all four difficulty levels. Run `node career-test.cjs` to check the career rules and the escape watch in all six areas. Run `node career-ui.cjs` with the game on port 3000 to check the yard shop, a lost boat and saved games in a browser. Run `node wreckage-test.cjs` to check how the lost boat breaks, sinks and lands in all six areas.

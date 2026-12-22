@@ -1,4 +1,5 @@
 import * as S from './plant'
+import {setting} from './torpedo'
 import {az,delta,wrap,clamp} from './world'
 
 const pages=['Damage','Repairs','Emergency','Engineering','Tubes','TDC']
@@ -92,7 +93,7 @@ export function controlRoom(p,api){
  const field=(key,label,min,max,step=1)=>'<label>'+label+'<input type="number" data-field="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+Number(t[key].toFixed(2))+'"></label>'
  return note('Torpedo data computer · '+(manual?'Manual settings':contact?['Measured contact','Estimated contact','Coarse estimate'][level]:'Manual entry required')+' · Boat '+deg(p.heading)+' / '+p.speed.toFixed(1)+' kt')+
  group(field('bearing','Bearing °',0,359.99,.1),field('range','Range m',1,20000),field('course','Target course °',0,359.99,.1),field('speed','Target kt',0,45,.1),field('depth','Run depth m',1,8,.1),field('spread','Pair spread °',0,12,.5))+
- '<section id="solutionReadout">'+row(button(t.fast?'Fast · 3950 m':'Long · 5100 m',()=>t.fast=!t.fast),button(t.pair?'Pair':'Single',()=>t.pair=!t.pair),nav(4))+
+ '<section id="solutionReadout">'+row(button(['Fast','Long'][+!t.fast]+' · '+Math.round(setting(t.fast).speed/.51444)+' kt · '+setting(t.fast).reach+' m',()=>t.fast=!t.fast),button(t.pair?'Pair':'Single',()=>t.pair=!t.pair),nav(4))+
  group(tile('Intercept',deg(a.angle)),tile('Run time',a.seconds.toFixed(1)+' s'),tile(bank(i)+' gyro',gyro.toFixed(1)+'°'),tile('Check',reason))+
  note('Solution assumes steady target motion. Set it for the next shot, then fire from the watch. Align changes heading and cancels your route.')+
  row(button('Align boat',()=>{p.way=null;p.route=[];p.course=wrap(a.angle-(i>=2?180:0));m.tube=i;m.solution=null;dlg.close()},false,p.ground),button('Set next shot',()=>{m.tube=i;m.solution={...t};record('TDC · '+deg(a.angle));dlg.close();station(p.depth?'scope':'bridge')},false,reason!=='Within arc'))+'</section>'
