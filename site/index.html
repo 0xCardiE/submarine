@@ -30,7 +30,7 @@ h1 small{display:block;font:500 clamp(17px,2.2vw,26px)/1 ui-monospace,Menlo,mono
 main{max-width:1120px;margin:auto;padding:5vh 6vw}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
 figure{margin:0}
-figure img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:4px}
+figure img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:4px}
 figcaption{font-size:.92em;padding:.5em 0 0;opacity:.88}
 footer{max-width:1120px;margin:auto;padding:2vh 6vw 7vh;font-size:.84em;opacity:.8}
 </style>
@@ -43,7 +43,14 @@ footer{max-width:1120px;margin:auto;padding:2vh 6vw 7vh;font-size:.84em;opacity:
 <p class="note">The game is free and has no account. The download is about 10 MB. A computer with a mouse gives the best results.</p>
 </div>
 <main>
-<!--SHOTS-->
+<div class="shots">
+<figure><img src="shots/periscope.jpg" width="1280" height="720" loading="lazy" alt="The periscope view. The player aims a torpedo at a tanker."><figcaption>The periscope view. The player aims a torpedo at a tanker.</figcaption></figure>
+<figure><img src="shots/tanker.jpg" width="1280" height="720" loading="lazy" alt="A torpedo hit splits the tanker into two parts."><figcaption>A torpedo hit splits the tanker into two parts.</figcaption></figure>
+<figure><img src="shots/aircraft.jpg" width="1280" height="720" loading="lazy" alt="Bombers attack the submarine on the surface."><figcaption>Bombers attack the submarine on the surface.</figcaption></figure>
+<figure><img src="shots/flak.jpg" width="1280" height="720" loading="lazy" alt="The crew uses the flak gun, a gun against aircraft."><figcaption>The crew uses the flak gun, a gun against aircraft.</figcaption></figure>
+<figure><img src="shots/battleship.jpg" width="1280" height="720" loading="lazy" alt="Fire destroys a battleship at sunset."><figcaption>Fire destroys a battleship at sunset.</figcaption></figure>
+<figure><img src="shots/wreck.jpg" width="1280" height="720" loading="lazy" alt="A sunk ship goes down to the seabed."><figcaption>A sunk ship goes down to the seabed.</figcaption></figure>
+</div>
 </main>
 <footer>
 <p><a href="https://github.com/0xCardiE/submarine">Source code on GitHub</a> · <a href="NOTICES.txt">Third-party notices</a></p>
