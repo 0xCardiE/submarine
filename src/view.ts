@@ -528,22 +528,56 @@ function seaSpray(){
  sprayMap=new T.CanvasTexture(c)
  return sprayMap
 }
-// Shared sunlit soot clusters. Opacity falls away along the plume.
+// Fractal density and soft directional light baked once, shared by every funnel.
 let sootMap:T.CanvasTexture
 function exhaust(){
  if(sootMap)return sootMap
- const c=document.createElement('canvas');c.width=c.height=128
- const ctx=c.getContext('2d')
- for(let j=0;j<110;j++){
- const a=j*2.4,r=41*Math.sqrt(j/110),x=64+r*Math.cos(a),y=64+r*Math.sin(a)
- const l=141+Math.floor((128-y)*.77+18*Math.cos(17*j))
- const g=ctx.createRadialGradient(x,y,0,x,y,12+11*Math.cos(j*.46)**2)
- g.addColorStop(0,'rgba('+l+','+l+','+l+',.48)')
- g.addColorStop(1,'rgba(100,100,100,0)')
- ctx.fillStyle=g;ctx.fillRect(0,0,128,128)
+ const c=document.createElement('canvas');c.width=c.height=256
+ const ctx=c.getContext('2d'),img=ctx.createImageData(256,256)
+ const hash=(x,y)=>((Math.imul(x,9973)^Math.imul(y,11717))*16807>>>0)%65521/65521
+ function noise(x,y){
+ const i=Math.floor(x),j=Math.floor(y)
+ let a=x-i,b=y-j
+ a*=a*(3-2*a);b*=b*(3-2*b)
+ return (1-b)*((1-a)*hash(i,j)+a*hash(i+1,j))+b*((1-a)*hash(i,j+1)+a*hash(i+1,j+1))
  }
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+ const u=(x-128)/128,v=(y-128)/128,r=Math.hypot(u,v)
+ let n=0
+ for(let f=4;f<=128;f*=2)n+=(noise(u*f+17,v*f+6)-.5)*Math.pow(4/f,.69)
+ const a=4*(y*256+x),light=164-42*v+82*n
+ img.data.fill(light,a,a+3)
+ img.data[a+3]=255*(1-T.MathUtils.smoothstep(r,.64,1))*T.MathUtils.smoothstep(.86-r+.58*n,0,.68)
+ }
+ ctx.putImageData(img,0,0)
  sootMap=new T.CanvasTexture(c)
  return sootMap
+}
+
+// Keep the last eight seconds of motion in world coordinates. A turn should
+// leave old exhaust behind the ship instead of swinging it around the mast.
+function trackFunnel(g,s,time,speed){
+ const history=g.userData.plume??=[],last=history.at(-1)
+ if(last&&(time<last.time||time-last.time>2||Math.hypot(s.x-last.x,s.z-last.z)>65))history.length=0
+ if(!history.length||time-last.time>=.2){
+ history.push({time,x:s.x,z:s.z,course:s.course*rad,speed})
+ if(history.length>42)history.shift()
+ }
+ return history
+}
+function plumeOffset(track,s,age,time,stack,span){
+ const when=time-age
+ let j=track.length-1
+ while(j>0&&track[j].time>when)j--
+ const a=track[j],b=track[j+1]||s
+ const u=Math.max(0,(when-a.time)/Math.max(.001,(b===s?time:b.time)-a.time))
+ const behind=Math.max(0,a.time-when)*a.speed
+ const angle=b===s?s.course*rad:b.course
+ const yaw=a.course+u*Math.atan2(Math.sin(angle-a.course),Math.cos(angle-a.course))
+ const x=a.x+(b.x-a.x)*u-s.x-(behind+stack*span)*Math.sin(yaw)
+ const z=a.z+(b.z-a.z)*u-s.z-(behind+stack*span)*Math.cos(yaw)
+ const h=s.course*rad
+ return [-(x*Math.sin(h)+z*Math.cos(h))/span,(z*Math.sin(h)-x*Math.cos(h))/span]
 }
 function freighter(i){
  const g=new T.Group()
@@ -1363,22 +1397,40 @@ export function createView(canvas,height){
  v.material.opacity=.55*strength*T.MathUtils.smoothstep(u,0,.08)*(1-u)*(swift?.79:.46)*(.37+.63*day)*(.27+.73*Math.abs(Math.sin((s.bearing-s.course)*rad)))
  })
  railInverse.copy(g.matrixWorld).invert()
+ const track=trackFunnel(g,s,p.time,speed)
+ const twin=i===2||i===8||i===9
+ const load=Math.min(1,strength*.74+Math.max(0,g.userData.pressure)*.42)
  g.children.slice(1,45).forEach((b:any,k)=>{
- let r=((k+t*1.6)%20)/20
- if(k<20){b.visible=!s.burning&&sink<.28;const [x0,y0]=funnel[i]
- const x=k%2?(i===2?-14:i===8?19:i===9?25:x0):x0
- if(lost(s,"funnel",x)){b.visible=false;return}
- // Keep the first exhaust puffs touching each funnel, even as the others drift.
- if(k===0||[2,8,9].includes(i)&&k===1)r=.006
- else r=r*r
- const yaw=g.rotation.y
- const east=wind.x*43*r,north=wind.z*43*r
- b.position.set(x+speed*3*r+east*Math.cos(yaw)-north*Math.sin(yaw),y0+Math.sqrt(r)*20+2*r*Math.sin(19*r+t),(i===6?-10:0)+east*Math.sin(yaw)+north*Math.cos(yaw)+r*4*Math.sin(t*.62+r*9))
+ if(k<20){
+ const second=twin&&k%2===1
+ const x=second?(i===2?-14:i===8?19:25):funnel[i][0]
+ b.visible=!s.burning&&sink<.28&&!lost(s,'funnel',x)
+ if(!b.visible)return
+ // Dense continuous core, then widening eddies as the exhaust cools.
+ const count=twin?10:20,index=twin?k>>1:k
+ const seed=(s.i??0)*2.71+x*.41
+ const u=index===0?0:((index-1+p.time*2.35+count)% (count-1))/(count-1)
+ const age=7.6*u*u,phase=p.time-age
+ const [aft,side]=plumeOffset(track,s,age,p.time,x,span)
+ const drift=age*(1-Math.exp(-age*1.6))
+ const wind=breeze(phase+age*.5,storm),yaw=g.rotation.y
+ const east=wind.x*12*drift/span,north=wind.z*12*drift/span
+ const lift=9.4*Math.log1p(age*1.65)
+ const swirl=seed+phase*1.83
+ const rise=lift+u*(2.5*Math.sin(swirl)+1.2*Math.sin(phase*3.1+seed))
+ const top=second&&i===9?25:funnel[i][1]
+ b.position.set(aft+east*Math.cos(yaw)-north*Math.sin(yaw)+u*Math.sin(swirl*.72),
+ top+.5+rise,(i===6?-10:0)+side+east*Math.sin(yaw)+north*Math.cos(yaw)+u*3.4*Math.sin(swirl*.82))
  b.material.map=exhaust()
- b.material.rotation=.5*Math.sin(k*7.7+t*.62)+r
- b.material.color.setScalar((.032+.13*r)*(.31+.69*day))
- const load=Math.min(1,strength*.7+Math.max(0,g.userData.pressure)*.4)
- b.scale.set(4+r*(17+12*load),5+r*(14+10*load),1);b.material.opacity=(s.docked?.08:s.engineDamage?.44+.32*Math.sin(t*4.3+k*.36):.16+.31*load)*(1-r)*(1-T.MathUtils.smoothstep(sink,.06,.28))}
+ b.material.rotation=.61*Math.sin(swirl*.47)+.4*Math.sin(k*43)+age*.31
+ const width=(i===6?3.6:i===9?4.7:6.4)+u*(12+16*u)*(1+.18*Math.cos(swirl))
+ b.scale.set(width*(1+.36*u),width,1)
+ const soot=(.043+.21*u*u)*(.32+.68*day)*(1-.32*load)
+ b.material.color.setRGB(soot,soot*1.02,soot*1.04)
+ const pulse=.89+.11*Math.cos(phase*3.7+seed)
+ const density=s.docked?.055:s.engineDamage?.65+.21*Math.sin(phase*3):.145+.25*load
+ b.material.opacity=density*pulse*(twin?1.42:1)*(.78+.46*u)*(1-T.MathUtils.smoothstep(u,.45,1))*(1-T.MathUtils.smoothstep(sink,.06,.28))
+ }
  else {
  // Both rails carry foam. A head-on crossing must never flip a whole row of sprites.
  const side=k<32?1:-1,u=(((k-20)%12)/12+g.userData.flow/144)%1,x=-72+144*u
