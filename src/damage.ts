@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {admit,pump} from './flood'
 import {classes} from './ships'
 import {clamp,rad} from './world'
@@ -29,7 +30,7 @@ export function scar(s,x,z,gun,time,local=null,rng=Math.random){
  const mark={anchor:local?.anchor,x:local?.x??clamp(along,-66,66),y:local?.y??(gun?4.7:1.2),z:local?.z??side*classes[s.type].beam*.9,
  r:gun?1.9+rng()*1.25:5.7,side,time}
  s.scars=[...(s.scars||[]).slice(-15),mark]
- const machinery=Math.abs(mark.x-([10,51,14,10,47,8][s.type]))<13
+ const machinery=Math.abs(mark.x-([10,51,14,10,47,8,4,8,5,10][s.type]))<13
  const oil=s.type===1&&Math.abs(mark.x)<42
  const chance=(oil?.67:machinery?.44:Math.abs(mark.x)>53?.055:mark.y>9?.14:.23)*(gun?1:1.4)
  if(rng()<chance)ignite(s,gun?mark:{...mark,y:s.type===1?7:9})
@@ -37,7 +38,7 @@ export function scar(s,x,z,gun,time,local=null,rng=Math.random){
 }
 export function casualty(s){
  const hit=s.lossMark??s.scars?.at(-1)
- return hit||{x:[-27,-15,-28,-20,-34,-36][s.type],y:3,r:4,side:-1,time:s.sunk??s.flash}
+ return hit||{x:[-27,-15,-28,-20,-34,-36,-24,-35,-30,-20][s.type],y:3,r:4,side:-1,time:s.sunk??s.flash}
 }
 const ease=(x,a,b)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)}
 export function flooding(s,f){
@@ -45,7 +46,7 @@ export function flooding(s,f){
  const c=s.control
  const trim=c?.trim||0,heel=c?.list||0
  const stern=Math.abs(trim)>.045?trim<0:hit.x>12,side=Math.abs(heel)>.025?Math.sign(heel):hit.side
- const capsize=Math.abs(heel)>.18&&Math.abs(trim)<.075||Math.abs(hit.x)<18&&Math.abs(trim)<.045&&(s.type===3||bias>.14)
+ const capsize=Math.abs(heel)>.18&&Math.abs(trim)<.075||Math.abs(hit.x)<18&&Math.abs(trim)<.045&&(isEscort(s)||bias>.14)
  const early=ease(f,0,.36),late=ease(f,.16,.78),slide=ease(f,.60,.965)
  const list=capsize?1.31:.33+.12*bias+Math.min(.24,Math.abs(heel))
  const pitch=(stern?-1:1)*(.081*early+(capsize?.19:.68+.13*bias)*late+.22*slide)
@@ -123,7 +124,7 @@ function spread(s,sites,time){
  if(s.secondary||sites.length>=3)return
  for(const [i,m] of sites.entries()){
  const oil=s.type===1&&Math.abs(m.x)<42
- const hot=Math.abs(m.x-[10,51,14,10,47,8][s.type])<12
+ const hot=Math.abs(m.x-[10,51,14,10,47,8,4,8,5,10][s.type])<12
  const next=s.scars?.find(v=>Math.abs(v.x-m.x)>7&&Math.abs(v.x-m.x)<22&&
  !sites.some(a=>Math.abs(a.x-v.x)<6))
  if(!oil&&!hot&&!next)continue

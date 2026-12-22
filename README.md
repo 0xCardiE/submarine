@@ -66,7 +66,7 @@ Look toward Komiža through the binoculars to see tiled roofs, stone quays and m
 
 ## Ship gallery
 
-Choose **Ship gallery** to rotate and zoom all six vessels. Open **Recognition school** for a shuffled six-ship challenge. Try **The island pair**, **Midnight express** and **Liberty run** for three different convoy speeds. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.
+Choose **Ship gallery** to rotate and zoom all ten vessels. Open **Recognition school** for a shuffled ten-ship challenge. Explore fictional naval crossings in **Flight deck**, **Iron line** and **Fast division**. Try **The island pair**, **Midnight express** and **Liberty run** for three different convoy speeds. Patrols begin submerged. Watch the status on the patrol panel for changes during encounters. The voice reports are rendered locally with Kokoro and play offline.
 
 ![Liberty ship in the ship gallery](docs/fleet.jpg)
 

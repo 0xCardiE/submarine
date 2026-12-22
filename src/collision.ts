@@ -133,7 +133,7 @@ export function damage(speed,type){
  // Game balance in hull points. Scraping contact must not drain HP each tick.
  const force=Math.max(0,speed-.4)
  return {
- sub:Math.min(100,Math.round(force*(type===3?3.8:2.9)+.062*force*force)),
+ sub:Math.min(100,Math.round(force*((type===3||type===9)?3.8:2.9)+.062*force*force)),
  ship:Math.min(6,Math.floor(force*.38+.15))
  }
 }

@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {az,clamp,delta,dist,land,move,wrap,rad} from './world'
 import {conditions} from './conditions'
 import {clearWater} from './lookout'
@@ -36,16 +37,16 @@ export function wakeTurn(p,s){
  const d=dist(s,point)
  if(d>1050)continue
  const w=conditions(p),style=temperament(s)
- const reach=(320+level*165+(s.type===3?145:0)+100*style)*(1-.45*w.storm-.23*(1-w.day)-.24*w.fog)
+ const reach=(320+level*165+(isEscort(s)?145:0)+100*style)*(1-.45*w.storm-.23*(1-w.day)-.24*w.fog)
  if(d>reach||!clearWater(point,s))continue
  const track=az(q.from,point),angle=delta(az(point,s)-track)
  if(Math.abs(angle)>56||Math.abs(Math.sin(angle*rad)*d)>145)continue
  s.seenWake=q.start
- const delay=Math.max(.55,2.9-.59*level+style-(s.type===3?.6:0))+(s.bridgeDamage?3:0)
+ const delay=Math.max(.55,2.9-.59*level+style-(isEscort(s)?.6:0))+(s.bridgeDamage?3:0)
  const side=Math.sin((s.course-track)*rad)
  const sign=Math.abs(side)>.24?Math.sign(side):Math.abs(angle)>2?Math.sign(angle):style<.5?-1:1
  // A beam-on merchant has more to gain by turning end-on.
- const heading=Math.abs(side)>.78&&s.type!==3?track+180:track+sign*114
+ const heading=Math.abs(side)>.78&&!isEscort(s)?track+180:track+sign*114
  s.evasion={origin:move(point,track+180,620),begin:p.time+delay,end:p.time+delay+5+style*3,heading:wrap(heading)}
  break
  }

@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import * as T from 'three'
 import {stays,deckHeight,hullWidth,sizeOf} from './fleet'
 import {lost,fireRoot} from './breakage'
@@ -35,7 +36,7 @@ export function details(scene){
  const mat=x=>(x>0&&g.userData.half?.visible?g.userData.half:g.children[0]).matrixWorld
  const span=sizeOf[s.type],surface=below?p.depth:0
  if(below){
- const twin=s.type===2||s.type===3
+ const twin=s.type===2||isEscort(s)||s.type>=6
  for(const sign of twin?[-1,1]:[1]){
  if(s.failedSide===sign||s.disabled)continue
  const power=Math.min(1,speed/6)

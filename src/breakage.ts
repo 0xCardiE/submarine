@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import * as T from 'three'
 import {layouts,shipModel,hullWidth,deckHeight} from './fleet'
 
@@ -160,7 +161,7 @@ export function damagedMesh(owner,s,time){
  const stay=kind==='fitting'&&size.length()>12
  const gone=fly&&(u>2.6||plate&&u>.46||stay&&u>.29)
  pivot.copy(center);offset.set(0,0,0)
- if(kind==='rudder')pivot.set(s.type===2||s.type===3?71:73,-3.82,0)
+ if(kind==='rudder')pivot.set(s.type===2||isEscort(s)||s.type>=6?71:73,-3.82,0)
  let squash=1,angle=0
  axis.set(1,0,.24*seed).normalize()
  if(tall){

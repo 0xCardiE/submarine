@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {coast,dist,clamp,delta,rad} from './world'
 
 // Time, east, north, depth, hull, heading, then nearby hulls indexed by patrol ID.
@@ -149,7 +150,7 @@ export function battleReplay(p,open,back){
  const terminal=s.sunk!=null&&next[0]>=s.sunk
  const q=next[6].find(a=>a[0]===id)||(terminal?[id,s.x,s.z,s.course]:[id,a,b,h])
  const k=terminal?clamp((time-f[0])/(s.sunk-f[0]||1),0,1):u
- const px=a+(q[1]-a)*k,pz=b+(q[2]-b)*k,col=s.type===3?red:gold
+ const px=a+(q[1]-a)*k,pz=b+(q[2]-b)*k,col=isEscort(s)?red:gold
  const trail=[[px,pz]]
  for(let j=i;j>=0&&time-frames[j][0]<240;j--){
  const r=frames[j][6].find(a=>a[0]===id);if(!r)break

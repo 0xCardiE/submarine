@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {helm as steer,engine,underway} from './handling'
 import {captain,condition,decide,escapeIntent,remember,risks,safeLeg,seaLeg,steerClear} from './decisions'
 import {escapeHelm,wakeTurn,alertHelm,temperament} from './seamanship'
@@ -77,7 +78,7 @@ function rejoin(p,s,threats){
  return best
 }
 function breakAway(p,s,dt){
- if(s.type===3||(!s.breakAt&&!s.returning))return false
+ if(isEscort(s)||(!s.breakAt&&!s.returning))return false
  const elapsed=p.time-s.breakAt
  if(s.danger&&p.depth<=1&&p.time-s.danger.time>=12&&dist(s,p)<Math.min(1450,visibility(conditions(p)).boat)&&clearWater(s,p)){
  remember(s,p,p)
@@ -123,7 +124,7 @@ function breakAway(p,s,dt){
  // One nearby master can stand by a damaged merchant after the threat
  // recedes. Break off on a new alarm or when the casualty is beyond help.
  if((p.difficulty>=2||captain(s)==="Protective")&&s.type!==2&&s.danger&&p.time-s.danger.time>55&&dist(s,s.danger)>950&&s.hp>.75*s.maxHp){
- const casualty=p.ships.find(a=>a.convoy===s.convoy&&a.type!==3&&a.sunk===null&&a.hp<.48*a.maxHp&&
+ const casualty=p.ships.find(a=>a.convoy===s.convoy&&!isEscort(a)&&a.sunk===null&&a.hp<.48*a.maxHp&&
  a.hp>.16*a.maxHp&&dist(s,a)<510&&!a.burning&&(!a.helperUntil||a.helperUntil>p.time&&a.helper===s.i))
  if(casualty){
  casualty.helper=s.i;casualty.helperUntil??=p.time+24+24*temperament(s)
@@ -205,7 +206,8 @@ export function populate(p,prev=null){
  for(let line=0;line<lanes.services;line++){
  const r=routes[line]
  for(let j=0;j<3;j++){
- const pair=pairs[line%pairs.length],type=j===2?3:pair[j]
+ const pair=line===15?[8,1]:pairs[line%pairs.length]
+ const type=j===2?(line%4===3?9:3):pair[j]
  const i=p.ships.length,pace=Math.min(serviceSpeed(line,pair[0]),serviceSpeed(line,pair[1]))
  const independent=serviceSpeed(line,type),layover=1200+600*(line%4)
  const s={i,hp:2,course:0,goal:0,pace,flee:0,change:0,sunk:null,flash:-25,name:roll[line*3+j],type,independent,layover,convoy:line+1,line,known:false,observed:0,progress:(line%4===0?10:((line*.618+0.12)%1)*r.length)+j*420+pace*p.time}
@@ -240,7 +242,7 @@ export function advanceTraffic(p,dt,record){
  const evade=wakeTurn(p,s)
  if(evade!=null){
  const wake=s.evasion.origin??s
- if(s.type===3){
+ if(isEscort(s)){
  s.excursion={x:s.x,z:s.z}
  decide(s,p,'Evade','Incoming wake')
  }else{
@@ -253,9 +255,9 @@ export function advanceTraffic(p,dt,record){
  if(s.excursion){
  const back={...s}
  if(!p.escort||s.i!==p.guard&&s.i!==p.screen?.i){
- const peers=p.ships.filter(a=>a.convoy===s.convoy&&a.line===s.line&&a.type!==3&&a.sunk===null&&!a.disabled&&!a.breakAt&&!a.docked)
+ const peers=p.ships.filter(a=>a.convoy===s.convoy&&a.line===s.line&&!isEscort(a)&&a.sunk===null&&!a.disabled&&!a.breakAt&&!a.docked)
  if(peers.length){
- const front=p.ships.find(a=>a.convoy===s.convoy&&a.type===3&&a.sunk===null&&!a.disabled)
+ const front=p.ships.find(a=>a.convoy===s.convoy&&isEscort(a)&&a.sunk===null&&!a.disabled)
  back.progress=front===s?Math.max(...peers.map(a=>a.progress))+360:Math.min(...peers.map(a=>a.progress))-360
  }
  }
@@ -265,7 +267,7 @@ export function advanceTraffic(p,dt,record){
  if(stepGuard(s,p,dt))continue
  }
  if(s.line==null){s.line=lanes.groups[p.zone][s.i%4];s.progress=0}
- if(!s.docked&&s.type!==3&&!s.breakAt&&s.reports?.length&&p.time>=(s.reviewLane||0)){
+ if(!s.docked&&!isEscort(s)&&!s.breakAt&&s.reports?.length&&p.time>=(s.reviewLane||0)){
  s.reviewLane=p.time+10
  const ahead={...s,progress:s.progress+850};locate(ahead,0)
  const hazards=risks(s,p)
@@ -338,7 +340,7 @@ export function updateWatch(p,dt,record,speak){
  let source=null
  for(const s of p.ships){
  if(s.sunk!==null||s.docked||s.disabled||p.assignment?.intro&&s.convoy)continue
- const guard=s.type===3,d=dist(p,s)
+ const guard=isEscort(s),d=dist(p,s)
  if(d>3500){s.alertness=0;continue}
  if(guard&&p.difficulty&&!s.bridgeDamage&&p.depth>1&&d<850&&
  (p.escort&&(p.guard===s.i||p.screen?.i===s.i)||s.alertness>.32||p.difficulty>=2&&d<470)){
@@ -399,7 +401,10 @@ const crossings=[
  [15,30600,1,1410,865,[9,11,16],[1,5,2]],
  [9,9100,-1,965,390,[5,8],[4,4]],
  [0,64500,1,1120,1390,[20],[2]],
- [3,17200,-1,1170,870,[11,13],[5,1]]
+ [3,17200,-1,1170,870,[11,13],[5,1]],
+ [15,30600,1,1480,950,[17,12],[6,1]],
+ [15,23000,-1,1550,1320,[22,26],[7,8]],
+ [3,17200,1,1250,1540,[27],[8]]
 ] as const
 // Patrols one and two start after the outbound passage on a surveyed lane.
 // Reserve the exercise area so unrelated traffic cannot trigger an early alarm.
@@ -415,7 +420,7 @@ export function firstWatch(p){
  const r=routes[line]
  p.crossing={x:point.x,z:point.z,at:p.time+lead/(knots*knot),side:side===1?'right to left':'left to right',route:r.origin+' → '+r.destination,knots}
  for(const s of p.ships.filter(s=>!s.convoy)){
- const type=s.type===3?3:first?(s.i?0:4):(s.i?1:0)
+ const type=isEscort(s)?3:first?(s.i?0:4):(s.i?1:0)
  Object.assign(s,{line,type,name:classes[type].example,known:s.i===0,pace:knots*knot,independent:cruise(type,p.zone+s.i),progress:along-lead+(type===3?710:-s.i*285),lesson:true})
  locate(s,0)
  }
@@ -431,15 +436,16 @@ export function openCrossing(p){
  const pace=Math.min(...knots)*knot
  let slot=0
  for(const s of p.ships){
- if(s.type!==3)s.type=types[slot]
+ if(!isEscort(s))s.type=types[slot]
+ else if(p.episode>=11)s.type=9
  s.name=classes[s.type].example
  if(slot>0&&s.type===types[0])s.name='Vela'
- s.independent=s.type===3?cruise(3,p.episode):knots[slot]*knot
- const offset=s.type===3?285:-slot++*325
+ s.independent=isEscort(s)?cruise(s.type,p.episode):knots[slot]*knot
+ const offset=isEscort(s)?285:-slot++*325
  s.line=line;s.pace=pace;s.progress=along-lead+offset
  locate(s,0)
  }
- if(p.difficulty>=1&&types.length>=3||p.difficulty>=2&&types.length===2&&!p.assignment)rearEscort(p)
+ if(p.difficulty>=1&&(types.length>=3||p.episode===11||p.episode===12)||p.difficulty>=2&&types.length===2&&!p.assignment)rearEscort(p)
  p.bearing=az(p,p.ships[0])
  const r=routes[line]
  p.crossing={x:centre.x,z:centre.z,at:p.time+lead/pace,side:side===1?'right to left':'left to right',route:r.origin+' → '+r.destination,knots:Math.min(...knots)}
@@ -453,7 +459,7 @@ export function inspectionRun(p,subSpeed){
  const delay=(a.d-a.offset)/(subSpeed*knot)+125
  for(const s of p.ships.filter(v=>v.convoy===0)){
  s.line=a.index;s.pace=pace
- const offset=s.type===3?285:-s.i*325
+ const offset=isEscort(s)?285:-s.i*325
  s.progress=2*r.length+dwell(s)-a.d-pace*delay+offset
  locate(s,0)
  }
@@ -477,10 +483,10 @@ export function ferries(time){
 // Place a rear escort on the same navigable lane behind the last merchant.
 export function rearEscort(p){
  const group=p.ships.filter(s=>!s.convoy)
- const guard=group.find(s=>s.type===3)
- if(!guard||group.filter(s=>s.type===3).length>1)return
+ const guard=group.find(s=>isEscort(s))
+ if(!guard||group.filter(s=>isEscort(s)).length>1)return
  const progress=Math.min(...group.map(s=>s.progress))-330
- const rear={...guard,name:'Bora',i:p.ships.length,progress,independent:cruise(3,p.episode+3)}
+ const rear={...guard,type:3,name:'Bora',i:p.ships.length,progress,independent:cruise(3,p.episode+3)}
  locate(rear,0)
  p.ships.push(rear)
  if(p.mode==='battle')p.quota=p.ships.length

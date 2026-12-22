@@ -4,9 +4,9 @@ const api={}
 const src=require('esbuild').buildSync({stdin:{contents:"export * from './breakage';export {shipModel} from './fleet';export {propulsion} from './propulsion';export {Vector3,Raycaster,Box3} from 'three'",resolveDir:process.cwd()},bundle:true,platform:'node',write:false})
 new Function('module',src.outputFiles[0].text)(api)
 const {shipModel,propulsion,plan,fracture,Raycaster,Vector3,Box3}=api.exports
-for(let type=0;type<6;type++){
+for(let type=0;type<10;type++){
  const mesh=shipModel(type),{sections,ids,geometry}=plan(type)
- const pivot=type===2||type===3?71:73
+ const pivot=type===2||type===3||type>=6?71:73
  const {position:p,rudder}=geometry.attributes
  const ray=new Raycaster(new Vector3(pivot,4.35,-15),new Vector3(0,0,1))
  const hits=ray.intersectObject(mesh,false)

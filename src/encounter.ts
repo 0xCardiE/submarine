@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {sail,underway} from './handling'
 import {remember,decide,steerClear,captain} from './decisions'
 import {alertHelm,approachAngle,temperament,wakeTurn} from './seamanship'
@@ -56,7 +57,7 @@ export function at(q,time){
 // Escort characters take a turn, then retrace their excursion to the route.
 export function alertGroup(p,s,fix=p){
  if(p.mode==='training'||p.escort||p.time<(p.coolOff||0))return false
- const guard=p.ships.filter(a=>a.convoy===s.convoy&&a.type===3&&a.sunk===null&&!a.disabled&&!a.engineDamage&&!a.docked&&vitality(a)>.28)
+ const guard=p.ships.filter(a=>a.convoy===s.convoy&&isEscort(a)&&a.sunk===null&&!a.disabled&&!a.engineDamage&&!a.docked&&vitality(a)>.28)
  .sort((a,b)=>a===s?-1:b===s?1:dist(fix,a)-dist(fix,b))[0]
  if(!guard)return false
  delete guard.coverReport
@@ -66,7 +67,7 @@ export function alertGroup(p,s,fix=p){
  const relative=delta(guard.course-az(guard,fix))
  guard.flank=Math.abs(relative)>12&&Math.abs(relative)<160?Math.sign(relative):temperament(guard)<.5?-1:1
  if(p.difficulty>=1){
- const rear=p.ships.filter(a=>a.type===3&&a!==guard&&a.sunk===null&&!a.disabled&&!a.excursion&&!a.docked&&vitality(a)>.32&&(a.convoy===s.convoy||p.difficulty>=2)&&dist(a,s)<3100)
+ const rear=p.ships.filter(a=>isEscort(a)&&a!==guard&&a.sunk===null&&!a.disabled&&!a.excursion&&!a.docked&&vitality(a)>.32&&(a.convoy===s.convoy||p.difficulty>=2)&&dist(a,s)<3100)
  .sort((a,b)=>Number(b.convoy===s.convoy)-Number(a.convoy===s.convoy)||dist(a,s)-dist(b,s))[0]
  if(rear){
  rear.excursion={x:rear.x,z:rear.z};rear.flank=-guard.flank
@@ -100,7 +101,7 @@ function screenGoal(p,s){
  }
  if(!team.report&&p.time-p.lastSignal.time>2&&listenForBoat(p,s))
  team.report={x:p.x,z:p.z,time:p.time,course:p.heading,speed:p.speed}
- const cargo=p.ships.filter(a=>a.convoy===team.convoy&&a.type!==3&&a.sunk===null)
+ const cargo=p.ships.filter(a=>a.convoy===team.convoy&&!isEscort(a)&&a.sunk===null)
  .sort((a,b)=>vitality(a)-vitality(b)||dist(s,a)-dist(s,b))[0]
  team.protect=cargo?.i
  const last=p.lastSignal
@@ -131,7 +132,7 @@ export function stepGuard(s,p,dt){
  // independently. Only the active pair use the player's attack warning queue.
  if(!chasing&&p.screen?.i!==s.i&&s.coverReport){
  const fix=s.coverReport
- const cargo=p.ships.filter(a=>a.convoy===s.convoy&&a.type!==3&&a.sunk===null&&!a.docked)
+ const cargo=p.ships.filter(a=>a.convoy===s.convoy&&!isEscort(a)&&a.sunk===null&&!a.docked)
  .sort((a,b)=>vitality(a)-vitality(b)||dist(s,a)-dist(s,b))[0]
  if(!cargo||p.time>fix.time+105||s.engineDamage||vitality(s)<.3)delete s.coverReport
  else{
@@ -205,7 +206,7 @@ export function pressure(p,dt){
  }
  if(!g||g.sunk!==null||g.disabled&&!p.incoming){recall(p);return 0}
  const withdrawing=!!g.engineDamage||vitality(g)<.3
- const convoy=p.ships.filter(a=>a.convoy===g.convoy&&a.type!==3&&a.sunk===null&&!a.disabled)
+ const convoy=p.ships.filter(a=>a.convoy===g.convoy&&!isEscort(a)&&a.sunk===null&&!a.disabled)
  const gap=convoy.reduce((d,a)=>Math.min(d,dist(a,g)),Infinity)
  const leash=(p.screen?2600:1550)+(captain(g)==='Bold'?450:captain(g)==='Protective'?-300:0)
  const detached=convoy.length&&gap>leash&&p.time-g.sortie>28
@@ -295,7 +296,7 @@ export function alarm(p,source,record,fix=p){
  if(p.mode==='training'||!source)return
  let fresh=false
  for(const s of p.ships){
- if(s.convoy!==source.convoy||s.sunk!==null||s.type===3)continue
+ if(s.convoy!==source.convoy||s.sunk!==null||isEscort(s))continue
  if(s.docked||s.disabled)continue
  const local=s===source||dist(s,source)<480
  if(!local&&fix!==p){
@@ -313,7 +314,7 @@ export function alarm(p,source,record,fix=p){
  delete p.ships[p.guard].sweepStart
  }
  if(p.escort&&p.ships[p.guard]?.convoy!==source.convoy){
- for(const a of p.ships)if(a.type===3&&a.convoy===source.convoy&&a.sunk===null&&!a.disabled&&!a.docked&&a.i!==p.screen?.i){
+ for(const a of p.ships)if(isEscort(a)&&a.convoy===source.convoy&&a.sunk===null&&!a.disabled&&!a.docked&&a.i!==p.screen?.i){
  a.coverReport={x:fix.x,z:fix.z,time:p.time}
  a.excursion??={x:a.x,z:a.z}
  }

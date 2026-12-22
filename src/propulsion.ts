@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -27,7 +28,7 @@ function screw(hand:number){
 export function propulsion(type:number){
  const group=new T.Group(),plane=new T.Plane()
  const bronze=new T.MeshStandardMaterial({color:0xe9aa57,metalness:.39,roughness:.36,clippingPlanes:[plane]})
- const twin=type===2||type===3
+ const twin=type===2||type===3||type>=6
  for(const sign of twin?[-1,1]:[1]){
  const rotor=new T.Mesh(screw(sign),bronze)
  rotor.position.set(twin?69:71,-4.25,twin?sign*3.35:0)
@@ -43,7 +44,7 @@ export function propulsion(type:number){
 // Integrate distance rather than multiplying a changing speed by global time.
 // The integral of the coast-down curve is finite and reversible in replay.
 export function screwAngle(s,time,speed){
- const rate=s.type===3?1.26:1.04
+ const rate=isEscort(s)?1.26:1.04
  if(s.sunk===null)return (s.shaftPhase??time*speed*rate)
  const age=T.MathUtils.clamp(time-s.sunk,0,22)
  const start=s.lastDrive??(s.docked?0:s.pace||0)
@@ -55,7 +56,7 @@ export function drive(s,old,dt){
  const turn=((s.course-(old.course??s.course)+540)%360-180)/Math.max(dt,.001)
  s.rudder=T.MathUtils.lerp(s.rudder||0,T.MathUtils.clamp(turn*.09,-.55,.55),1-Math.exp(-dt*2))
  s.lastDrive=s.docked||Math.abs(speed)>24?0:speed
- s.shaftPhase=((s.shaftPhase||0)+dt*s.lastDrive*(s.type===3?1.26:1.04))%(2*Math.PI)
+ s.shaftPhase=((s.shaftPhase||0)+dt*s.lastDrive*(isEscort(s)?1.26:1.04))%(2*Math.PI)
 }
 
 export function trail(s,time,speed,length){
@@ -69,12 +70,12 @@ export function trail(s,time,speed,length){
 }
 
 export function machinery(s,m){
- if(m.y>9||Math.abs(m.x-[10,51,14,10,47,8][s.type])>11&&m.x<51)return
+ if(m.y>9||Math.abs(m.x-[10,51,14,10,47,8,4,8,5,10][s.type])>11&&m.x<51)return
  s.engineDamage=true
  if(m.x>49||m.r>4){
- const side=s.type===2||s.type===3?m.side:1
+ const side=s.type===2||isEscort(s)||s.type>=6?m.side:1
  if(s.failedSide&&s.failedSide!==side)s.disabled=true
  else if(!s.failedSide){s.failedSide=side;s.lockAngle=s.shaftPhase||0}
- if(s.type!==2&&s.type!==3)s.disabled=true
+ if(s.type!==2&&!isEscort(s)&&s.type<6)s.disabled=true
  }
 }

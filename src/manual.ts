@@ -42,9 +42,9 @@ Silent running is automatic at 3 kt or less, ahead or astern. Press H or choose 
 The Engine page estimates battery time at your current speed. Air is a separate limit. Full submerged power drains a fresh battery in about 34 minutes aboard Petrel, 54 aboard Nautilus and 89 aboard Atlas. Petrel accelerates fastest and Atlas takes longer to gather speed.
 |
 A flat battery forces an ascent. Empty fuel prevents further surface propulsion. If all propulsion is lost, the patrol ends. Visit a port before your reserves run dry.`],
-['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate all six ship models. Recognition school shuffles the models for a six-round identification challenge. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
+['The watch','Ships and sea traffic',`Open <strong>Ship gallery</strong> on the title screen to rotate all ten ship models. Recognition school shuffles the models for a ten-round identification challenge. The chart marks nearby vessels in coral. Click a vessel symbol to turn the glass to its current position. It will keep moving after you switch stations. Use the name and range in the lower right to check which vessel is selected.
 |
-Independent speeds are 5–8 kt for a small coastal freighter, 7–10 kt for an older cargo steamer, 11 kt for a Liberty ship, 9–13 kt for an oil tanker, 15–25 kt for a passenger liner and 30–37 kt for a responding destroyer. A ship in convoy can travel below these speeds. Liberty ships join local career traffic from 1942.
+Independent speeds are 5–8 kt for a small coastal freighter, 7–10 kt for an older cargo steamer, 11 kt for a Liberty ship, 9–13 kt for an oil tanker, 15–25 kt for a passenger liner and 30–37 kt for a responding destroyer. A ship in convoy can travel below these speeds. Liberty ships join local career traffic from 1942. Fleet destroyers can hunt at 31–38 kt. Try Flight deck for an escort carrier (15–19 kt), Iron line for a battleship (20–28 kt) and Fast division for a heavy cruiser (22–32 kt). These are fictional encounters. Aircraft stay on deck. The larger ships follow convoy orders while destroyers pursue contacts.
 |
 Alarmed captains remember recent sightings and attacks. They check the approach and the next stretch of their shipping lane before returning. A tanker may turn for its departure port. A fast liner may simply leave the area. A turn toward the lane does not mean they have spotted you.
 |
@@ -164,7 +164,7 @@ Select <strong>Chart → Ports</strong> to read port notices and check the next 
 |
 A number marks an unidentified vessel. Keep it near the centre of the glass for a few seconds. Darkness and rain slow recognition. The lookout report shows estimated distance, then speed after a short observation. Identification adds name, class and tonnage. Practice vessels stay at 0 kt.
 |
-The ship gallery illustrates all six classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
+The ship gallery illustrates all ten classes. Many vessels share a class. A port notice can expire while you are crossing the sea.`],
 ['Sailing orders','Your first career patrols',`At a submarine base, choose <strong>Watch departure</strong> in your opening orders for a short view of the boat leaving its pen. Skip goes straight to the watch. Your first two watches open at sea in the area you select. The first pair sails without an escort. On the second watch a destroyer accompanies a steamer and an oil tanker.
 |
 One hit completes either watch. If you miss, you can still finish after two and a half minutes as long as you have fired. Select <strong>Finish patrol</strong> to choose shore leave. From patrol three, <strong>Cast off</strong> follows your plotted route from port. Choose <strong>Review chart</strong> to inspect it.
@@ -194,7 +194,7 @@ When watching a sinking, select <strong>Below water</strong> for a submerged vie
 |
 The watch menu has a separate <strong>Music</strong> switch. It controls the title theme and patrol music while leaving voices and ambient sounds on.
 |
-Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Drag to orbit, scroll to change distance and use W A S D to move. Save PNG captures the view without the controls. Return resumes the watch.
+Choose <strong>Photo mode</strong> from the watch menu to freeze the action. Drag to orbit, scroll to change distance and use W A S D to move. Next ship cycles through identified vessels in sight. Choose Own boat to return. Save PNG captures the view without the controls. Return resumes the watch.
 |
 Select <strong>Watch replay</strong> during play to review up to 150 simulation seconds of recent views. Drag to orbit, scroll to zoom, or switch Camera to a nearby contact. Use the speed button for slow motion, double speed and hold. Scrubbing holds the picture. Loading a game clears this temporary recording.
 |

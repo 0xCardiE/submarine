@@ -159,7 +159,7 @@ export function seabed(scene){
  const root=new T.Object3D()
  const depth=bottom(q.x,q.z)
  if(depth<6)continue
- if(Number.isInteger(q.type)&&q.type>=0&&q.type<6){
+ if(Number.isInteger(q.type)&&q.type>=0&&q.type<sizeOf.length){
  const n=used.get(q.type)||0;used.set(q.type,n+1)
  const rest=landing(q,1,0,0,0,q.split?1:0),span=sizeOf[q.type]
  for(const part of rest.parts){

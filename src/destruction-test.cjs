@@ -16,7 +16,7 @@ for(const arc of [0,20,50,80,100]){
  assert.equal(shellPoint(q,1).y,0)
  console.log('elevation',arc,(elevation(arc)*180/Math.PI).toFixed(2),m.y.toFixed(2))
 }
-for(let type=0;type<6;type++){
+for(let type=0;type<10;type++){
  const {geometry,sections,ids}=plan(type)
  const s={type}
  // An edge fire must stay above the tapered deck, even from a legacy hit

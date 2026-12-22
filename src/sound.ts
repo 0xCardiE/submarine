@@ -564,8 +564,8 @@ export function detail(id,d=0,pan=0,power=1,type=0,rate=1,failed=false,delay=0){
  for(let i=0;i<11;i++){const f=120+rand()*440;h(f,f*1.72,.1+rand()*.18,.032,.8+rand()*2)}
  }else if(id==='diesel'||id==='screw'||id==='ship'||id==='hydro'){
  const diesel=id==='diesel',hyd=id==='hydro'
- const f=(diesel?49:[58,42,76,108,88,64][type])*rate
- const step=(diesel?.092:[.31,.38,.19,.124,.24,.28][type])/rate
+ const f=(diesel?49:[58,42,76,108,88,64,46,34,52,96][type])*rate
+ const step=(diesel?.092:[.31,.38,.19,.124,.24,.28,.32,.41,.22,.13][type])/rate
  h(f,f*1.01,step*4,.062);h(f*2.04,f*2,step*4,.028)
  for(let i=0;i<4;i++){
  const t=step*i

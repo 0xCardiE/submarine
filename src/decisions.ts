@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {dist,move,az,wrap,delta,clamp,land,bottom,rad} from './world'
 import {temperament,setback} from './seamanship'
 import {classes} from './ships'
@@ -10,7 +11,7 @@ export const captain=s=>traits[Math.floor(temperament(s)*traits.length)]
 export const condition=s=>clamp(s.hp/(s.maxHp||2),0,1)
 export function margin(s,p){
  const trait=captain(s)
- return [1330,1690,1530,600,1110,1260][s.type]+(trait==='Cautious'||trait==='Nervous'?170:trait==='Bold'?-100:0)+
+ return [1330,1690,1530,600,1110,1260,1850,2100,1800,680][s.type]+(trait==='Cautious'||trait==='Nervous'?170:trait==='Bold'?-100:0)+
  (p.difficulty||0)*85+(s.burning||condition(s)<.6?180:0)
 }
 export function remember(s,p,fix,event=false){
@@ -43,7 +44,7 @@ export function decide(s,p,order,reason){
 export function safeLeg(a,b,risks){
  return risks.every(q=>setback(a,b,q)>=Math.min(dist(a,q)-3,q.radius)&&dist(b,q)>=q.radius)
 }
-export function draftFor(s){return [6,8,8,4,3,7][s.type]}
+export function draftFor(s){return [6,8,8,4,3,7,8,10,8,5][s.type]}
 export function seaLeg(s,a,b){
  if(!clearWater(a,b)||land(b.x,b.z))return false
  const length=dist(a,b),min=Math.min(draftFor(s),bottom(a.x,a.z))
@@ -103,8 +104,8 @@ export function escapeIntent(p,s,heading,threats){
  if(!danger)return heading
  const trait=captain(s)
  const convoy=p.ships.filter(b=>b!==s&&b.convoy===s.convoy&&b.sunk===null&&!b.disabled)
- const cover=convoy.find(b=>b.type===3&&b.i!==p.guard&&dist(b,s)<2200)
- const leader=convoy.find(b=>b.type!==3&&b.i<s.i&&b.breakAt&&dist(b,s)<1100)
+ const cover=convoy.find(b=>isEscort(b)&&b.i!==p.guard&&dist(b,s)<2200)
+ const leader=convoy.find(b=>!isEscort(b)&&b.i<s.i&&b.breakAt&&dist(b,s)<1100)
  const damaged=condition(s)<.55||s.engineDamage||s.burning
  const away=az(danger,s)
  if(trait==='Inexperienced')heading+=Math.sin(p.time*.1)*13

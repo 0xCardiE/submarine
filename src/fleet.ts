@@ -8,7 +8,7 @@ const up=new T.Vector3(0,1,0)
 const pi=Math.PI
 const sides=[-1,1]
 export const sizeOf=classes.map(c=>c.span)
-export const funnel=[[10,31],[51,30],[14,38],[10,27],[47,26],[8,30]]
+export const funnel=[[10,31],[51,30],[14,38],[10,27],[47,26],[8,30],[4,27],[8,26],[5,26],[10,27]]
 export const stays=new Map()
 export const layouts=new Map()
 export function hullWidth(kind,x){
@@ -40,11 +40,11 @@ export function shipModel(kind:number){
  cursor+=count
  }
 
- const escort=kind===3,liner=kind===2,tanker=kind===1
+ const escort=kind===3||kind===9,liner=kind===2,tanker=kind===1
  const iron=0x32383a, charcoal=0x151f25, glass=0x193039, canvas=0xd4c3a3, wood=0x826b50
- const base=[0x273940,0x353c3e,0x26323c,0x81949a,0x44332d,0x57646a][kind]
- const house=[0xd3cbb6,0xd1cbbb,0xe6dcc0,0x9ca9aa,0xe1cfaa,0xa3ada9][kind]
- const deck=escort?0x535f60:tanker?0x754937:wood
+ const base=[0x273940,0x353c3e,0x26323c,0x81949a,0x44332d,0x57646a,0x626e76,0x485862,0x697880,0x546a76][kind]
+ const house=[0xd3cbb6,0xd1cbbb,0xe6dcc0,0x9ca9aa,0xe1cfaa,0xa3ada9,0xadb4af,0x879597,0x9ca8a7,0xa2adb0][kind]
+ const deck=escort||kind===8?0x535f60:tanker?0x754937:wood
  const rail=liner?canvas:0x5c6360
  function add(geo:T.BufferGeometry,x,y,z,tint,labels=null){
  const a=geo.index?geo.toNonIndexed():geo
@@ -161,7 +161,7 @@ export function shipModel(kind:number){
  round(x,top-1,0,r*.98,2.4,charcoal)
  round(x,top+.24,0,r*1.03,.22,iron)
  round(x,top+.4,0,r*.82,.13,0x101514)
- if(!escort&&!liberty){
+ if(!escort&&!liberty&&kind<6){
  round(x,top-4.9,0,r*.991,2.4,cargo?0xac4928:0x67332b)
  for(const h of [3.8,6])round(x,top-h,0,r,.28,canvas)
  }
@@ -179,12 +179,34 @@ export function shipModel(kind:number){
  }
  tag=prior
  }
+ function aerial(x,y,z,X,Y,Z,sag){
+ const point=u=>new T.Vector3(x+(X-x)*u,y+(Y-y)*u-4*sag*u*(1-u),z+(Z-z)*u)
+ for(let j=0;j<10;j++){
+ const a=point(j/10),b=point((j+1)/10)
+ wire(a.x,a.y,a.z,b.x,b.y,b.z,.055,charcoal)
+ }
+ for(const u of [.08,.92]){
+ const v=point(u)
+ add(new T.SphereGeometry(.14,6,4),v.x,v.y,v.z,canvas)
+ }
+ }
  function mast(x,h,y=9){
  const prior=tag;tag='mast '+x
  const c=escort?iron:0x968363
  round(x,(h+y)/2,0,.68,h-y,c,.19)
  for(const k of [h-7,h-3])wire(x,k,-5,x,k,5,.25,c)
  round(x,h-9,0,1.18,.97,rail)
+ // Append detail after existing faces so older damage anchors remain valid.
+ fittings.push(()=>{
+ tag='mast '+x
+ round(x,h-8.52,0,1.36,.15,iron)
+ for(let j=y+.5;j<h-9;j+=.55)box(x+.6,j,0,.13,.09,.78,rail)
+ for(const sign of sides){
+ aerial(x,h-3,sign*4.85,x,h-10,sign*1.1,.19)
+ aerial(x,h-7,sign*4.9,x+5,y,sign*3.1,.53)
+ wire(x+.6,y,.38*sign,x+.6,h-9,.38*sign,.072,iron)
+ }
+ })
  for(const sign of sides){
  const end=x+sign*(x>45?10:16)
  stays.get(kind).push([x,h-2,end,height(end),sign*Math.min(6,width(end)*.82)])
@@ -231,7 +253,130 @@ export function shipModel(kind:number){
  }
  tag=''
  }
- if(liner){
+ if(kind===6){
+ // Hangar, overhanging flight deck and offset island.
+ gallery(0,9,112,16,5.6)
+ for(const x of [-65,-59,59,65])for(const z of [-3,3])
+ wire(x,height(x),z,x,15,z*2,.68,rail)
+ tag='house 0 15'
+ box(0,15.2,0,149,1.5,23,base)
+ box(0,15.97,0,148,.06,22.7,0x806e54)
+ for(const z of [-10.8,10.8])box(0,16.04,z,147,.07,.27,canvas)
+ for(let x=-70;x<=70;x+=6)box(x,16.04,0,3,.07,.29,canvas)
+ for(const x of [-39,36]){
+ box(x,16.06,0,11,.12,12,iron)
+ box(x,16.14,0,10.6,.06,11.6,0x786952)
+ }
+ for(let x=48;x<67;x+=3)box(x,16.09,0,.14,.12,20,charcoal)
+ tag='house -5 16'
+ box(-3,18.3,-10,19,4.6,4,house)
+ box(-5,21,-10,12,1.6,4,house)
+ box(-5,22,-10,12.1,.64,4.1,charcoal)
+ box(-5,22.5,-10,13,.4,5,rail)
+ tag='mast -5'
+ wire(-5,22,-10,-5,35,-10,.38)
+ for(const h of [28,32])box(-5,h,-10,.26,.28,7,iron)
+ tag='funnel 4'
+ round(4,23,-10,1.9,7,base);round(4,27,-10,1.96,1,charcoal)
+ for(const [x,z] of [[-60,5],[-49,5],[16,5],[26,5],[16,-5],[26,-5]]){
+ tag='airframe '+x+' '+z
+ const paint=0x516367
+ add(new T.SphereGeometry(1,12,8).scale(4,.69,.66),x,17.22,z,paint)
+ box(x-.6,17,z,2,.22,9.2,paint)
+ box(x+3,17.4,z,1,.16,3.8,paint)
+ box(x+3,18,z,1.25,1.6,.18,paint)
+ add(new T.SphereGeometry(.65,8,6).scale(1.7,1,.83),x,17.74,z,0x263e48)
+ wire(x-3.95,16.3,z-.5,x-3.95,18.2,z+.5,.14,charcoal)
+ for(const side of sides){
+ round(x-.6,17.12,z+side*3.4,.48,.05,canvas)
+ box(x-1,16.5,z+side,.38,1,.23,iron)
+ }
+ }
+ tag=''
+ }else if(kind===7||kind===8){
+ const heavy=kind===7
+ // Armoured casemate with an angled face and recessed scuttles.
+ tag='house 0 9'
+ const armoured=heavy?8.5:6.5
+ for(const [x,y,length,b] of [[0,9,58,armoured],[-1,12.5,44,5.5],[-16,16,13,5]]){
+ const plan=new T.Shape(),l=length/2
+ plan.moveTo(-l,-b*.57);plan.lineTo(-l+2,-b);plan.lineTo(l-2,-b);plan.lineTo(l,-b*.55)
+ plan.lineTo(l,b*.55);plan.lineTo(l-2,b);plan.lineTo(-l+2,b);plan.lineTo(-l,b*.57);plan.closePath()
+ add(new T.ExtrudeGeometry(plan,{depth:3.34,bevelSegments:1,bevelSize:.08,bevelThickness:.08}).rotateX(-pi/2),x,y+.08,0,house)
+ for(const sign of sides){
+ wire(x-l+2,y+3.46,b*sign,x+l-2,y+3.46,b*sign,.22,iron)
+ for(let k=-l+3;k<l-2;k+=3.4){
+ add(new T.CylinderGeometry(.28,.28,.18,10).rotateX(pi/2),x+k,y+2,sign*(b+.07),iron)
+ add(new T.CylinderGeometry(.21,.21,.21,10).rotateX(pi/2),x+k,y+2,sign*(b+.08),charcoal)
+ }
+ }
+ }
+ tag=''
+ round(-17,25.9,0,3.8,5.8,base,3.22)
+ round(-17,28.92,0,3.55,.45,iron)
+ box(-17,29.8,0,3.7,1.4,8.9,house)
+ for(const side of sides)box(-17,29.8,side*4.5,2.1,1.77,.91,base)
+ gallery(-16,19.5,13,heavy?15:12)
+ if(heavy)gallery(-16,23,9,9)
+ mast(-13,heavy?37:33,heavy?26:23)
+ mast(26,28,12)
+ aerial(-13,heavy?36:32,0,26,27,0,1.4)
+ aerial(26,25,0,68,height(68)+6,0,.75)
+ for(const sign of sides){
+ aerial(-13,heavy?34:30,sign*4.9,26,25,sign*4.9,1.75)
+ aerial(-13,heavy?36:32,0,-59,11,sign*3,.86)
+ // Bridge screens, braces and signal lamps.
+ for(const [x,y,z] of [[-16,23,heavy?7.88:6.38],[-16,19.5,5.38],[0,12.5,heavy?8.88:6.88]]){
+ for(let j=-6;j<6;j++)box(x+j+.5,y+.81,sign*(z+.11+.056*Math.sin(2.4*j)),1.016,1.04,.09,j%2?0xb7ac94:0xc2b8a1)
+ for(const dx of [-5,0,5])wire(x+dx,y-2,sign*(z-2.6),x+dx,y,sign*z,.19,iron)
+ }
+ for(const x of [-21,20]){
+ const z=sign*5.15
+ round(x,16.9,z,.32,1.85,rail)
+ add(new T.CylinderGeometry(.8,.73,1.3,12).rotateX(pi/2),x,18,z,base)
+ add(new T.CylinderGeometry(.64,.64,.06,12).rotateX(pi/2),x,18,z+sign*.68,0x95afb2)
+ }
+ }
+ tag='mast -13'
+ for(let j=-4;j<=4;j++)box(-13,heavy?32:28,j*.6,.11,2,.07,iron)
+ for(const y of [-1,0,1])box(-13,(heavy?32:28)+y,0,.12,.08,5,iron)
+ tag=''
+
+ stack(heavy?8:5,26,heavy?3.7:2.55,base)
+ if(!heavy)stack(19,26,2.55,base)
+ for(const x of [-49,-34,34,49]){
+ tag='mount '+x
+ const h=Math.abs(x)===34?15:10,r=heavy?4.7:4
+ round(x,(h+9)/2,0,r,h-8,rail)
+ for(const offset of [0,.38])round(x,h-offset,0,r+.18,.13,iron)
+ const dir=Math.sign(x)
+ add(new T.CylinderGeometry(r*.94,r*1.19,3.8,8,1,false,pi/8).scale(1.09,1,1),x,h+2,0,house)
+ round(x,h+4.12,0,1.23,.52,rail)
+ round(x,h+4.45,0,1,.16,house)
+ box(x-dir*1.65,h+3.78,0,1.36,.86,r*2.35,base)
+ for(const side of sides){
+ box(x-dir*1.65,h+3.83,side*r*1.16,1.59,1.1,.74,house)
+ box(x-dir*.89,h+3.87,side*r*1.16,.19,.32,.49,glass)
+ }
+ for(const z of heavy?[-2,0,2]:[-1.3,1.3]){
+ const barrel=(start,end,r1,r2,c)=>{
+ const mid=(start+end)/2
+ add(new T.CylinderGeometry(r2,r1,(end-start)*1.005,14).rotateZ(-dir*(pi/2-.1)),x+dir*mid,h+2+.1*mid,z,c)
+ }
+ barrel(2,6,.99,.61,0x786e5d)
+ for(let j=0;j<5;j++)barrel(4+j*.38,4.14+j*.38,.86-j*.052,.83-j*.052,0x958975)
+ barrel(5.9,9,.57,.45,base);barrel(9,15,.41,.32,house)
+ barrel(8.7,9.1,.5,.5,rail);barrel(14.55,15,.38,.38,iron)
+ barrel(15,15.04,.26,.26,0x080c10)
+ }
+ }
+ tag=''
+ for(const side of sides)for(const x of [-23,-5,14,23]){
+ const z=side*(heavy?7:5.8)
+ round(x,13.4,z,1.6,2,house)
+ wire(x,14,z,x+2,15,z+side*4,.31,iron)
+ }
+ }else if(liner){
  // Recessed promenade with an open colonnade below the boat deck.
  for(let k=0;k<4;k++)gallery(k*1.6,9+k*3.5,102-k*10,k===2?10:16-k)
  for(const side of sides){
@@ -289,7 +434,14 @@ export function shipModel(kind:number){
  stack(10,27,3.45,0x626e72);mast(-9,43,16)
  for(const z of [-4,4])wire(-9,36,0,1,13,z,.59,rail)
  wire(-9,41,0,46,19,0);mast(46,20)
- boats(19,15,8.3)
+ if(kind===9){
+ box(25,11,0,7,4,7,base)
+ stack(25,25,2.45,base)
+ round(-37,12,0,3,6,rail)
+ box(-37,16,0,5,3,6,house)
+ for(const z of [-.8,.8])wire(-37,16,z,-47,17,z,.4,iron)
+ for(let j=-2;j<=2;j++)wire(34,13,j,42,13.5,j,.72,iron)
+ }else boats(19,15,8.3)
  for(const z of [-5,5]){
  for(let x of [-38,-33,34,48])round(x,10.2,z,.86,2.4,rail)
  wire(-9,38,0,-49,10,z,.12)
@@ -533,7 +685,7 @@ export function shipModel(kind:number){
  }
  tag=''
  // The propeller disc clears the tapered stern at every blade angle.
- const twins=liner||escort
+ const twins=liner||escort||kind>=6
  const post=twins?72:74
  const pivot=post-1,bladeStart=cursor
  const foil=new T.Shape()
@@ -588,6 +740,8 @@ export function shipModel(kind:number){
  material.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 steel;varying float deckFace;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsteel=position;deckFace=abs(normal.y);')
  shader.uniforms.patina??={value:.45}
+ shader.uniforms.livery??={value:0}
+ shader.fragmentShader='uniform float livery;\n'+shader.fragmentShader
  shader.fragmentShader='uniform float patina; varying vec3 steel;varying float deckFace;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float detail=1.-smoothstep(.2,1.6,fwidth(steel.x));
  float plank=fract(steel.z*3.2);
@@ -624,15 +778,31 @@ export function shipModel(kind:number){
  float soot=.5+.5*sin(steel.x*.62+sin(steel.x*.25)*.46+steel.y*.085);
  diffuseColor.rgb*=1.-lower*(.1*soot+.08*smoothstep(.81,1.,soot));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.084,.033),lower*detail*.52*smoothstep(.72,1.5,runoff)*smoothstep(1.,8.,steel.y));
+ float wetBand=1.-smoothstep(.3,2.4,steel.y+.18*runoff);
+ float rustLine=pow(max(0.,sin(steel.x*3.19+patina*11.)),12.)*detail*sidewall;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.083,.036),rustLine*.32*lower);
+ diffuseColor.rgb*=1.-.19*wetBand;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.073,.042),.38*wetBand*(1.-smoothstep(-2.,-.3,steel.y))*(.6+.4*sin(steel.x*1.87+oxide)));
+ if(livery>.5 && steel.y>1.3 && steel.y<16. && deckFace<.6){
+ float stripe=fract(.035*steel.x+.022*steel.y+.18*abs(sin(.16*steel.x))+.35*patina);
+ diffuseColor.rgb*=stripe<.24?vec3(.61,.74,.77):stripe<.48?vec3(1.18,1.14,1.05):vec3(1.);
+ }
+ diffuseColor.rgb*=1.-.21*sidewall*step(9.,steel.y)*smoothstep(2.64,3.49,ledge);
+ `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ roughnessFactor=clamp(roughnessFactor+.1*oxide*detail-.38*wetBand-.12*deckFace,.24,.94);
  `)
  }
  const ship=new T.Mesh(mergeGeometries(pieces),material)
  const xyz=ship.geometry.attributes.position,point=new T.Vector3(),ids=new Uint16Array(xyz.count/3)
+ const mount=new Int8Array(xyz.count)
+ ship.geometry.setAttribute('mount',new T.BufferAttribute(mount,1))
  const rudder=new Uint8Array(xyz.count)
  rudder.fill(1,bladeStart,bladeEnd)
  ship.geometry.setAttribute('rudder',new T.BufferAttribute(rudder,1))
  for(const section of sections){
  for(const [a,b] of section.runs){
+ if(section.name.startsWith('mount '))mount.fill(Number(section.name.split(' ')[1]),a,b)
+ if(section.name==='flag 68')mount.fill(100,a,b)
  ids.fill(section.id,a/3,b/3)
  for(let j=a;j<b;j++)section.bounds.expandByPoint(point.fromBufferAttribute(xyz,j))
  }
@@ -712,6 +882,10 @@ export function inspectFleet(host:HTMLElement,initial:number,titles:string[]){
  host.prepend(canvas)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,2,1,1000)
  const key=new T.DirectionalLight(0xffe6c1,2.4),back=new T.DirectionalLight(0xa6cfff,1.3)
+ studio.shadowMap.enabled=true;studio.shadowMap.type=T.PCFShadowMap
+ key.castShadow=true;key.shadow.mapSize.set(1536,1536)
+ Object.assign(key.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:300})
+ key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.06
  key.position.set(-80,110,70);back.position.set(45,34,-66)
  scene.add(key,back,new T.HemisphereLight(0xe4efff,0x82919c,1.58))
  const buttons=Array.from(host.querySelectorAll<HTMLButtonElement>('[data-class]'))
@@ -723,14 +897,14 @@ export function inspectFleet(host:HTMLElement,initial:number,titles:string[]){
  const ratio=Math.min(2,devicePixelRatio)
  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))studio.setSize(w*ratio,h*ratio,false)
  camera.aspect=w/h
- const r=Math.max(172,408/camera.aspect)/zoom
+ const r=Math.max(146,375/camera.aspect)/zoom
  camera.position.set(Math.sin(angle)*r*Math.cos(rise),14+r*Math.sin(rise),Math.cos(angle)*r*Math.cos(rise))
  camera.lookAt(0,14,0);camera.updateProjectionMatrix()
  studio.render(scene,camera)
  }
  const show=(i:number)=>{
  if(mesh)scene.remove(mesh)
- mesh=shipModel(i);scene.add(mesh)
+ mesh=shipModel(i);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
  buttons.forEach((b,j)=>b.classList.toggle('on',j===i))
  host.querySelector('strong').textContent=titles[i]
  draw()

@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {warnMerchant,impactReport} from './encounter'
 import {contactSense as shipContact} from './lookout'
 declare const PLAYER_BUILD:boolean
@@ -131,7 +132,10 @@ const episodes=[
  ['Last crossing',5,2,2,4,'The last convoy of the season.'],
  ['The island pair',0,0,0,2,'Two small coasters at dawn. The slower one sets a 5 kt pace.'],
  ['Midnight express',1,3,0,1,'A 20 kt liner and a destroyer cross the northern gulf by moonlight.'],
- ['Liberty run',2,1,1,2,'A Liberty ship leads an oil tanker out of Pula at 11 kt.']
+ ['Liberty run',2,1,1,2,'A Liberty ship leads an oil tanker out of Pula at 11 kt.'],
+ ['Flight deck',5,0,0,2,'Fictional encounter · Intercept an escort carrier and its tanker under destroyer protection.'],
+ ['Iron line',5,1,1,2,'A battleship and heavy cruiser steam through the strait at 22 kt.'],
+ ['Fast division',2,2,0,1,'Catch a heavy cruiser and fleet destroyer at dusk.']
 ]
 let chosen='patrol',episode=0,service=-1,missionDifficulty=1
 function captainName(value){
@@ -228,11 +232,10 @@ function crossingText(){
  return c.route+' · '+c.knots+' kt · '+c.side+' across the bow. First crossing expected at '+watchTime(c.at)+'.'
 }
 function contactCard(){
- const count=p.ships.filter(s=>s.sunk===null).length
  open('Contact report','<small id="seen"></small><p id="report"></p><div class="row"><button id="accept" class="gold">Take the watch</button><button id="decline">View chart</button></div>')
  $('seen').textContent='Hidden · '+clock()+' · '+zones[p.zone].name+' · '+conditions(p).name
- const escorts=p.ships.filter(s=>s.type===3&&s.sunk===null).length
- $('report').textContent=(count-escorts)+(count-escorts===1?' merchant':' merchants')+' and '+escorts+(escorts===1?' destroyer. ':' destroyers. ')+crossingText()+' Sink the entire convoy, including all escorts. You can stay on station after the last ship sinks.'+(p.difficulty?' Stay submerged to avoid radar. At 3 kt or less you automatically run silent. Press H to slow down.':'')
+ const escorts=p.ships.filter(s=>isEscort(s)&&s.sunk===null).length
+ $('report').textContent=p.ships.filter(s=>s.sunk===null&&!isEscort(s)).map(s=>classes[s.type].name).join(', ')+' and '+escorts+(escorts===1?' destroyer. ':' destroyers. ')+crossingText()+' Sink the entire convoy, including all escorts. You can stay on station after the last ship sinks.'+(p.difficulty?' Stay submerged to avoid radar. At 3 kt or less you automatically run silent. Press H to slow down.':'')
  if(p.convoyDrill){
  $('seen').textContent='Convoy drill · Istria'
  $('report').textContent='Three merchants have received a submarine warning. Watch the column scatter on the chart, or take the scope. Escorts investigate the report. Choose Easy for passive escorts.'
@@ -374,10 +377,10 @@ function checkDuty(dt){
  }
  if(a.task===2&&!a.arrived&&dist(p,a.point)<210){
  a.arrived=true
- const near=p.ships.filter(s=>s.sunk===null&&(!a.eta||s.convoy===0&&s.type!==3)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ const near=p.ships.filter(s=>s.sunk===null&&(!a.eta||s.convoy===0&&!isEscort(s))).sort((a,b)=>dist(p,a)-dist(p,b))[0]
  if(near){p.bearing=az(p,near);record('Rendezvous · check the glass for passing traffic')}
  }
- if(dist(p,a.point)<210&&(a.task===0||a.task===2&&p.ships.some(s=>s.known&&(!a.eta||s.convoy===0&&s.type!==3))||a.task!==2&&p.depth===0)){
+ if(dist(p,a.point)<210&&(a.task===0||a.task===2&&p.ships.some(s=>s.known&&(!a.eta||s.convoy===0&&!isEscort(s)))||a.task!==2&&p.depth===0)){
  a.done=true;halt()
  record('Assignment complete · return to '+a.port);reply('Assignment complete.');cue(360,900,.65)
  }
@@ -436,7 +439,7 @@ function fresh(n=1,score=0,drill=false){
  p.veteran=prev?.veteran||false
  }
  p.climateX=p.x;p.climateZ=p.z;populate(p,chosen==='career'?prev:null)
- if(chosen!=='training'&&!(chosen==='career'&&n===1)&&!p.ships.some(s=>!s.convoy&&s.type===3)){
+ if(chosen!=='training'&&!(chosen==='career'&&n===1)&&!p.ships.some(s=>!s.convoy&&isEscort(s))){
  const guard=createShip(3,true)
  Object.assign(guard,{i:p.ships.length,type:3,line:p.ships[0].line,progress:0,observed:0,known:false,convoy:0,name:'Vento',independent:cruise(3,p.zone),pace:p.ships[0].pace})
  const anchor=p.ships[p.ships.findLastIndex(s=>!s.convoy)]
@@ -1531,7 +1534,7 @@ function action(gun=false){
  if(!gun&&p.mode!=='training'&&p.difficulty!==0){
  p.launchPair=count===2
  p.launchUntil=p.time+(p.launchPair?6:4)
- const heard=p.ships.filter(a=>a.type===3&&a.sunk===null&&!a.disabled&&!a.docked&&shipContact(p,a,weather)?.kind==='Launch noise')
+ const heard=p.ships.filter(a=>isEscort(a)&&a.sunk===null&&!a.disabled&&!a.docked&&shipContact(p,a,weather)?.kind==='Launch noise')
  .sort((a,b)=>dist(p,a)-dist(p,b))
  if(heard.length){
  p.coolOff=0
@@ -1613,7 +1616,7 @@ function sinkShip(s,mark,cause=''){
  if(s.sunk!==null)return
  if(p.mode!=='training'&&!p.assignment?.intro){
  for(const b of p.ships){
- if(b===s||b.type===3||b.sunk!==null||b.disabled||b.docked||b.convoy!==s.convoy||dist(b,s)>1250)continue
+ if(b===s||isEscort(b)||b.sunk!==null||b.disabled||b.docked||b.convoy!==s.convoy||dist(b,s)>1250)continue
  // Keep the last submarine report distinct from the position of a lost ship.
  if(!b.danger)warnMerchant(p,b,s,true)
  else{
@@ -2330,7 +2333,7 @@ document.addEventListener('pointerdown',()=>{startSound();if(!active)overture(tr
 const overlay=$('departure')
 function cut(){
  if(!film)return
- $('strip')?.remove();film=null;document.body.classList.remove('casting')
+ $('photoTarget')?.remove();$('strip')?.remove();film=null;document.body.classList.remove('casting')
  overlay.querySelector('small').textContent='CASTING OFF  /  PEN 02'
  $('skipPen').textContent='Skip ›';$('photoSave')?.remove()
  last=performance.now();stamp=0
@@ -2338,7 +2341,7 @@ function cut(){
 function playReel(){
  if(reel.frames.length<2)return
  watchFilm()
- $('photoSave').remove()
+ $('photoTarget')?.remove();$('photoSave').remove()
  const start=reel.frames[0].body.time,end=reel.frames.at(-1).body.time
  Object.assign(film,{playback:true,start,end,pos:start,rate:1,track:0,radius:180})
  overlay.querySelector('small').textContent='PATROL REPLAY'
@@ -2372,6 +2375,21 @@ function watchFilm(shot=null){
  if(!shot){
  overlay.insertAdjacentHTML('beforeend','<button id="photoSave">Save PNG</button>')
  $('photoSave').onclick=()=>film.save=true
+ const subjects=targets.filter(s=>s.visible&&s.sunk===null&&s.known)
+ if(subjects.length){
+ $('photoSave').insertAdjacentHTML('beforebegin','<button id="photoTarget">Next ship</button>')
+ let cursor=0
+ $('photoTarget').onclick=()=>{
+ const f=film,q=f.subject=subjects[cursor++]
+ if(!q)cursor=0
+ f.dx=q?q.x-p.x:0;f.dz=q?q.z-p.z:0
+ f.radius=q?129*classes[q.type].span:90
+ f.rise=q?.065:.22
+ f.orbit=q?(q.course-p.heading)*rad+Math.PI+.56:-.83
+ $('departurePort').textContent=q?q.name+' · '+classes[q.type].name:'Own boat'
+ $('photoTarget').textContent=cursor===subjects.length?'Own boat':'Next ship'
+ }
+ }
  mix(p,false)
  }
 }
@@ -2390,7 +2408,7 @@ overlay.onwheel=e=>{if(film?.photo){e.preventDefault();film.radius=clamp(film.ra
 function filmFrame(dt){
  const f=film,b=f.body
  if(f.photo){
- Object.assign(b,p,{follow:null})
+ Object.assign(b,p,{follow:null,depth:f.subject?0:p.depth})
  }else{
  if(!f.impact&&!p.runs.includes(f.shot))return cut()
  const pos=f.impact||at(f.shot,p.time)
@@ -2403,7 +2421,7 @@ function filmFrame(dt){
  }
  mix(b,true)
  }
- render(w,h,b,targets,1.31,t,weather,'view',f.orbit,f.rise,false,1,true,enhanced,{radius:f.radius,remote:!f.photo,dx:f.dx,dz:f.dz})
+ render(w,h,b,targets,1.31,t,weather,'view',f.orbit,f.rise,false,1,true,enhanced,{radius:f.radius,subject:f.subject,aimY:f.subject?11*classes[f.subject.type].span:undefined,remote:!f.photo||!!f.subject,dx:f.dx,dz:f.dz})
  if(f.save){
  f.save=false
  $('sea').toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Eternal-Patrol-Adriatic.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)})
@@ -2594,7 +2612,7 @@ function startExercise(index){
  if(job!==8)Object.assign(p,{x:a.point.x,z:a.point.z})
  atDepth(job===3||job===4?8:0);drive(0)
  if(job===4){
- const ship=p.ships.find(s=>!s.convoy&&s.type!==3)
+ const ship=p.ships.find(s=>!s.convoy&&!isEscort(s))
  p.bearing=az(p,ship);station('scope')
  }else chart()
  record(voyages[job][0]+' · '+serviceHint(p))
@@ -2641,7 +2659,7 @@ function startExercise(index){
  }
  if(crossing){
  p.start=43200;p.front=0;p.time=1
- const guard=p.ships.find(s=>s.type===3)
+ const guard=p.ships.find(s=>isEscort(s))
  if(name==='Paired escorts'){
  p.difficulty=2;rearEscort(p);atDepth(0);drive(0)
  alarm(p,target,record);chart();scale=4750;return

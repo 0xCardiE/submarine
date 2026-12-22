@@ -7,7 +7,7 @@ export function radius(v,time){
 }
 export function leakOil(p,s,m,x,z){
  const tanker=s.type===1
- const bunker=Math.abs(m.x-[10,51,14,10,47,8][s.type])<15
+ const bunker=Math.abs(m.x-[10,51,14,10,47,8,4,8,5,10][s.type])<15
  if(!tanker&&(!bunker||m.y-m.r>3))return
  const pos=Number.isFinite(x+z)?{x,z}:move(move(s,s.course,-m.x*classes[s.type].span),s.course-90,m.side*classes[s.type].beam*classes[s.type].span)
  const pools=p.slicks??=[]

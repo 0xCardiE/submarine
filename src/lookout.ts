@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {dist,land,clamp,move} from './world'
 import {conditions,visibility} from './conditions'
 
@@ -17,7 +18,7 @@ export function machinery(p){
 // Game sensor ranges. Radar sees exposed hulls only. Passive listening
 // depends on machinery, while a brief active echo can reveal a quiet boat.
 export function contactSense(p,g,w=conditions(p.front==null?{...p,front:0,start:p.start??43200}:p)){
- const d=dist(p,g),escort=g.type===3,level=p.difficulty??1
+ const d=dist(p,g),escort=isEscort(g),level=p.difficulty??1
  // A launch transient is audible even with the motors stopped.
  if(escort&&level&&p.time<p.launchUntil&&d<(p.launchPair?3500:3000)*(1-.22*w.storm)*(g.bridgeDamage?.75:1)&&clearWater(p,g))
  return {kind:'Launch noise',strength:.95}

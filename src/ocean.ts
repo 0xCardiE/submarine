@@ -93,7 +93,7 @@ export function makeOcean(uniforms,fragmentShader){
  uniforms.origins={value:origin}
  uniforms.scales={value:field.scales}
  uniforms.hulls={value:Array.from({length:6},()=>new T.Vector4())}
- uniforms.drives={value:Array.from({length:6},()=>new T.Vector2())}
+ uniforms.drives={value:Array.from({length:6},()=>new T.Vector4())}
  uniforms.hullCount={value:0}
  const geometry=new T.PlaneGeometry(2,1,224,184)
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,fragmentShader,side:T.DoubleSide,
@@ -118,10 +118,10 @@ export function makeOcean(uniforms,fragmentShader){
  if(i>=hullCount)break;
  vec2 st=hullSpace(i,q);
  float off=abs(st.y);
- float arc=abs(off-1.6-.28*st.x);
+ float arc=abs(off-(1.6+.28*st.x)*drives[i].z/9.4);
  float lift=(1.-smoothstep(0.,6.,arc))*smoothstep(-2.,10.,st.x)*(1.-smoothstep(18.,96.,st.x));
  float trough=(1.-smoothstep(2.,16.,off))*(1.-smoothstep(0.,37.,abs(st.x-145.)));
- y+=drives[i].y*drives[i].x*(lift*.83-.28*trough)*(1.-smoothstep(260.,790.,r));
+ y+=drives[i].y*drives[i].x*(lift*(.94+.14*sin(st.x*.4-t*3.)+sign(st.y)*drives[i].w*9.)-.28*trough)*(1.-smoothstep(260.,790.,r));
  }
  // Player wake in boat space. The keel displaces less water as it submerges.
  if(boat.w>0.&&immersion<4.&&r<320.){
@@ -147,7 +147,7 @@ export const oceanglsl=`
  uniform vec2 origins[4];
  uniform vec4 scales;
  uniform vec4 hulls[6];
- uniform vec2 drives[6];
+ uniform vec4 drives[6];
  uniform int hullCount;
  // Longitudinal distance aft of the stem and lateral distance in model metres.
  vec2 hullSpace(int i,vec2 point){

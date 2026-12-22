@@ -1,3 +1,4 @@
+import {isEscort} from './ships'
 import {clearWater,machinery,quietGain} from './lookout'
 import {az,delta,move,dist,wrap,clamp} from './world'
 import {conditions} from './conditions'
@@ -19,7 +20,7 @@ export function regional(p,prev){
  }
 }
 export function disruption(p,s){
- if(p.mode!=='career'||!s.destination||s.type===3)return
+ if(p.mode!=='career'||!s.destination||isEscort(s))return
  p.fronts??={}
  p.fronts[s.destination]=Math.min(4,1+(p.fronts[s.destination]||0))
 }
@@ -54,7 +55,7 @@ export function airWatch(p,record,slow,call,burst=()=>{}){
  }
  if(!q.seen&&p.depth<1&&dist(at,p)<1150){
  q.seen=true;slow();record('Air patrol sighted us · dive');call('We have been spotted!')
- const escort=p.ships.find(s=>s.type===3&&s.sunk===null&&dist(s,p)<3500)
+ const escort=p.ships.find(s=>isEscort(s)&&s.sunk===null&&dist(s,p)<3500)
  if(escort)alarm(p,escort,record)
  }
  // Automatic crew defence. Keep the forward sector clear of the bridge.

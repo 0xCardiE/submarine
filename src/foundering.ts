@@ -51,9 +51,11 @@ export function billow(){
  vec3 v=vec3(q,.8-.4*float(i));
  vec3 p=v*2.7+vec3(time*.28,-time*.67,time*.24);
  float n=field(p)+.49*field(p*2.21)+.21*field(p*5.31);
- float density=smoothstep(.03,.58,1.-dot(v,v)+.73*(n-.96));
+ float density=smoothstep(.03,.58,1.-dot(v,v)+.79*(n-.96));
  float a=(1.-alpha)*density*.52;
- shine+=a*(.11+.17*v.y+.17*v.z+.31*(n-.69));
+ // Short light probe toward the upper rim of the smoke.
+ float lit=clamp(.65+1.25*(n-field(p+vec3(.27,.42,.13))-.36),.12,1.);
+ shine+=a*(.065+.17*v.y+.13*v.z+.27*(n-.69)+.13*lit);
  alpha+=a;
  }
  float rim=1.-smoothstep(.72,1.,length(q));

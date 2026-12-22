@@ -18,7 +18,7 @@ export function admit(c,mark,rate){
 export function pump(s,c,dt,crew){
  spaces(c,s.scars?.at(-1)?.x??0)
  const w=c.cells,h=c.holes
- const engine=2*bay([10,51,14,10,47,8][s.type])
+ const engine=2*bay([10,51,14,10,47,8,4,8,5,10][s.type])
  const power=crew*(s.disabled?.62:s.engineDamage?.82:1)*(1-.45*clamp((w[engine]+w[engine+1])*3,0,1))
  const seal=Math.min(c.leak,.032*crew*dt)
  const remaining=c.leak>0?1-seal/c.leak:0
