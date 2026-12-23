@@ -2,7 +2,7 @@
 
 A single-player submarine game set in the Adriatic. Choose one of three boats, explore the coastline, or take on a career with changing weather, single-captain control and port calls. Built with Three.js, TypeScript and Web Audio.
 
-**[Play in the browser](https://0xcardie.github.io/submarine/)** · [Download the game](output/Eternal-Patrol-Adriatic.html?raw=true) · [Developer guide](src/README.md)
+**[Play in the browser](https://eternal-service.cardie.games/)** · [Download the game](output/Eternal-Patrol-Adriatic.html?raw=true) · [Developer guide](src/README.md)
 
 ![Dawn on the deck during the opening career assignment](docs/deck.jpg)
 
